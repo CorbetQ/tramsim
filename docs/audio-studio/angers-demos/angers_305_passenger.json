@@ -1,0 +1,429 @@
+{
+  "audio_code_sha256": "c8489ba1e8af9a6fdf083b0cc0350b517414fc7e6ac31e6159296e3d9f6acd6e",
+  "bank": "citadis305_model",
+  "baseline_path": "",
+  "channels": 2,
+  "driver": "ALSA",
+  "duration_s": 11.808,
+  "engine": "4.6.3-stable (official)",
+  "family": "citadis_x05",
+  "listener_mode": "passenger",
+  "method": "Godot Master AudioEffectRecord; imposed kinematic state, not physics/physical-speaker capture",
+  "sample_rate": 48000,
+  "source_policy": "approved banks unchanged; no exact Angers recording added",
+  "stream_paths": {
+    "air": "res://data/audio/free_sfx/air_movement.ogg",
+    "ambience": "res://data/audio/ambience.ogg",
+    "birds": "res://data/audio/free_sfx/garden_day.ogg",
+    "brake_mech": "res://data/audio/brake_mech.ogg",
+    "brake_release": "res://data/audio/brake_release.ogg",
+    "carrier": "res://data/audio/carrier.ogg",
+    "door_chime": "res://data/audio/door_chime.ogg",
+    "door_close": "res://data/audio/door_close.ogg",
+    "door_open": "res://data/audio/door_open.ogg",
+    "emergency": "res://data/audio/emergency.ogg",
+    "hvac": "res://data/audio/hvac.ogg",
+    "joint": "res://data/audio/joint.ogg",
+    "motor": "res://data/audio/banks/citadis305_motor.ogg",
+    "motor_hum": "res://data/audio/banks/citadis305_motor_hum.ogg",
+    "real_rail": "res://data/audio/banks/real_rail_designed.ogg",
+    "regen": "res://data/audio/regen.ogg",
+    "rolling": "res://data/audio/rolling.ogg",
+    "squeal": "res://data/audio/squeal.ogg",
+    "gong": "res://data/audio/gong.ogg"
+  },
+  "timeline": [
+    {
+      "global_voices": 4,
+      "mode": "passenger",
+      "notch": 0.7,
+      "seconds": 0.1,
+      "speed_ms": 0.0,
+      "voices": 4
+    },
+    {
+      "global_voices": 4,
+      "mode": "passenger",
+      "notch": 0.7,
+      "seconds": 0.601850444444443,
+      "speed_ms": 0.0,
+      "voices": 4
+    },
+    {
+      "global_voices": 7,
+      "mode": "passenger",
+      "notch": 0.7,
+      "seconds": 1.10879488888889,
+      "speed_ms": 0.0,
+      "voices": 7
+    },
+    {
+      "global_voices": 9,
+      "mode": "passenger",
+      "notch": 0.7,
+      "seconds": 1.61573933333333,
+      "speed_ms": 0.0,
+      "voices": 9
+    },
+    {
+      "global_voices": 11,
+      "mode": "passenger",
+      "notch": 0.7,
+      "seconds": 2.11963433333333,
+      "speed_ms": 0.239268666666657,
+      "voices": 11
+    },
+    {
+      "global_voices": 13,
+      "mode": "passenger",
+      "notch": 0.7,
+      "seconds": 2.62335233333333,
+      "speed_ms": 1.24670466666666,
+      "voices": 13
+    },
+    {
+      "global_voices": 12,
+      "mode": "passenger",
+      "notch": 0.7,
+      "seconds": 3.12703833333333,
+      "speed_ms": 2.25407666666667,
+      "voices": 12
+    },
+    {
+      "global_voices": 10,
+      "mode": "passenger",
+      "notch": 0.7,
+      "seconds": 3.63071533333334,
+      "speed_ms": 3.26143066666667,
+      "voices": 10
+    },
+    {
+      "global_voices": 10,
+      "mode": "passenger",
+      "notch": 0.7,
+      "seconds": 4.13445633333333,
+      "speed_ms": 4.26891266666667,
+      "voices": 10
+    },
+    {
+      "global_voices": 9,
+      "mode": "passenger",
+      "notch": 0.7,
+      "seconds": 4.63815233333333,
+      "speed_ms": 5.27630466666667,
+      "voices": 9
+    },
+    {
+      "global_voices": 9,
+      "mode": "passenger",
+      "notch": 0.7,
+      "seconds": 5.14183733333333,
+      "speed_ms": 6.28367466666667,
+      "voices": 9
+    },
+    {
+      "global_voices": 10,
+      "mode": "passenger",
+      "notch": 0.7,
+      "seconds": 5.64554633333333,
+      "speed_ms": 7.29109266666667,
+      "voices": 10
+    },
+    {
+      "global_voices": 9,
+      "mode": "passenger",
+      "notch": 0.7,
+      "seconds": 6.14925133333334,
+      "speed_ms": 8.29850266666667,
+      "voices": 9
+    },
+    {
+      "global_voices": 8,
+      "mode": "passenger",
+      "notch": 0.7,
+      "seconds": 6.65295233333334,
+      "speed_ms": 9.30590466666667,
+      "voices": 8
+    },
+    {
+      "global_voices": 9,
+      "mode": "passenger",
+      "notch": -0.6,
+      "seconds": 7.15663233333333,
+      "speed_ms": 9.47684800666667,
+      "voices": 9
+    },
+    {
+      "global_voices": 9,
+      "mode": "passenger",
+      "notch": -0.6,
+      "seconds": 7.66035233333333,
+      "speed_ms": 7.79442320666667,
+      "voices": 9
+    },
+    {
+      "global_voices": 9,
+      "mode": "passenger",
+      "notch": -0.6,
+      "seconds": 8.16403833333333,
+      "speed_ms": 6.11211196666669,
+      "voices": 9
+    },
+    {
+      "global_voices": 9,
+      "mode": "passenger",
+      "notch": -0.6,
+      "seconds": 8.66762333333331,
+      "speed_ms": 4.43013806666676,
+      "voices": 9
+    },
+    {
+      "global_voices": 9,
+      "mode": "passenger",
+      "notch": -0.6,
+      "seconds": 9.17103133333326,
+      "speed_ms": 2.74875534666692,
+      "voices": 9
+    },
+    {
+      "global_voices": 10,
+      "mode": "passenger",
+      "notch": -0.6,
+      "seconds": 9.67456233333321,
+      "speed_ms": 1.06696180666707,
+      "voices": 10
+    },
+    {
+      "global_voices": 11,
+      "mode": "passenger",
+      "notch": 0.0,
+      "seconds": 10.1779703333332,
+      "speed_ms": 0.0,
+      "voices": 11
+    },
+    {
+      "global_voices": 11,
+      "mode": "passenger",
+      "notch": 0.0,
+      "seconds": 10.6813783333331,
+      "speed_ms": 0.0,
+      "voices": 11
+    },
+    {
+      "global_voices": 0,
+      "mode": "passenger",
+      "notch": 0.0,
+      "seconds": 11.1847863333331,
+      "speed_ms": 0.0,
+      "voices": 0
+    },
+    {
+      "global_voices": 0,
+      "mode": "passenger",
+      "notch": 0.0,
+      "seconds": 11.688194333333,
+      "speed_ms": 0.0,
+      "voices": 11
+    }
+  ],
+  "variant_id": "angers__citadis_x05",
+  "label": "305 — salon spatial",
+  "original_wav_sha256": "6d47b35709a7d962434e9ee02887cdd2bb8e58a66c4dbf299185e166e8eff6e4",
+  "preview_sha256": "3f7101fc85e9e154ed58e023a34801e3a64cc8d242a5e61e28a357d3eae501f4",
+  "master_metrics": {
+    "path": "angers_305_passenger.wav",
+    "sha256": "6d47b35709a7d962434e9ee02887cdd2bb8e58a66c4dbf299185e166e8eff6e4",
+    "bytes": 2267180,
+    "duration_s": 11.808,
+    "sample_rate": 48000,
+    "channels": 2,
+    "rms_dbfs": -25.850330045507807,
+    "peak_dbfs": -12.460427760289761,
+    "true_peak_dbfs_4x": -12.45490038525869,
+    "integrated_lufs": -23.94,
+    "clipped_samples": 0,
+    "silent_fraction_20ms": 0.038917089678511,
+    "seam_delta": 0.085784912109375,
+    "seam_to_peak": 0.3601076095311299,
+    "derivative_p95": 0.006500244140625,
+    "spectral_centroid_hz": 328.48331076987273,
+    "energy_above_12khz": 1.1031689623104036e-08
+  },
+  "encoded_metrics": {
+    "path": "angers_305_passenger.ogg",
+    "sha256": "3f7101fc85e9e154ed58e023a34801e3a64cc8d242a5e61e28a357d3eae501f4",
+    "bytes": 128362,
+    "duration_s": 11.808,
+    "sample_rate": 48000,
+    "channels": 2,
+    "rms_dbfs": -25.9392745505113,
+    "peak_dbfs": -12.396964038650626,
+    "true_peak_dbfs_4x": -12.391436663619555,
+    "integrated_lufs": -24.03,
+    "clipped_samples": 0,
+    "silent_fraction_20ms": 0.038917089678511,
+    "seam_delta": 0.08518696570158246,
+    "seam_to_peak": 0.3549942766020529,
+    "derivative_p95": 0.0063641928136348724,
+    "spectral_centroid_hz": 325.78302602037365,
+    "energy_above_12khz": 2.4698328765749337e-09
+  },
+  "attributions": {
+    "res://data/audio/free_sfx/air_movement.ogg": {
+      "author": "TramSim contributors",
+      "license": "LicenseRef-TramSim-Original",
+      "license_url": "",
+      "source_url": "https://github.com/CorbetQ/tramsim",
+      "kind": "synthetic",
+      "sha256": "671a6662e7671d4d4c63548d87ff4330daa3a242cf3cb248231f010da2d7688d"
+    },
+    "res://data/audio/ambience.ogg": {
+      "author": "TramSim contributors",
+      "license": "LicenseRef-TramSim-Original",
+      "license_url": "",
+      "source_url": "https://github.com/CorbetQ/tramsim",
+      "kind": "synthetic",
+      "sha256": "f7ed2b9252ad21221867cb8932ecb501e0bfcfc38fff1938022702c99ee94c5a"
+    },
+    "res://data/audio/free_sfx/garden_day.ogg": {
+      "author": "Joseph Sardin",
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "source_url": "https://commons.wikimedia.org/wiki/File:Réveil_des_oiseaux.ogg",
+      "kind": "recorded_related",
+      "sha256": "500cd085340996b341e2b89ef3aef2d41bd454a3d6de9e3a98170a59310dd301"
+    },
+    "res://data/audio/brake_mech.ogg": {
+      "author": "TramSim contributors",
+      "license": "LicenseRef-TramSim-Original",
+      "license_url": "",
+      "source_url": "https://github.com/CorbetQ/tramsim",
+      "kind": "synthetic",
+      "sha256": "23d5153ed1a0ed77aa8ec814ca86e157dc29a1f6a86a570477a861ddc0ec0c30"
+    },
+    "res://data/audio/brake_release.ogg": {
+      "author": "TramSim contributors",
+      "license": "LicenseRef-TramSim-Original",
+      "license_url": "",
+      "source_url": "https://github.com/CorbetQ/tramsim",
+      "kind": "synthetic",
+      "sha256": "7cfad3078bebbfb70ad6ca7b662c11150ce73d6097b706faf6bdda90c1a8325b"
+    },
+    "res://data/audio/carrier.ogg": {
+      "author": "TramSim contributors",
+      "license": "LicenseRef-TramSim-Original",
+      "license_url": "",
+      "source_url": "https://github.com/CorbetQ/tramsim",
+      "kind": "synthetic",
+      "sha256": "8c340a45f76f43135fc94910680d3da78bcfd5fdf66bbf2e0a61e876878b2e63"
+    },
+    "res://data/audio/door_chime.ogg": {
+      "author": "TramSim contributors",
+      "license": "LicenseRef-TramSim-Original",
+      "license_url": "",
+      "source_url": "https://github.com/CorbetQ/tramsim",
+      "kind": "synthetic",
+      "sha256": "cb002453f323c3abd1d9e44d09ebf8d8feac1ae70e24c644d95bbdb6699f81ca"
+    },
+    "res://data/audio/door_close.ogg": {
+      "author": "TramSim contributors",
+      "license": "LicenseRef-TramSim-Original",
+      "license_url": "",
+      "source_url": "https://github.com/CorbetQ/tramsim",
+      "kind": "synthetic",
+      "sha256": "dbaaa7da021c1fc29df86b8dbac0a666ce8a43c51843f8e499ff3323bbd5b6f1"
+    },
+    "res://data/audio/door_open.ogg": {
+      "author": "TramSim contributors",
+      "license": "LicenseRef-TramSim-Original",
+      "license_url": "",
+      "source_url": "https://github.com/CorbetQ/tramsim",
+      "kind": "synthetic",
+      "sha256": "790550ac5515825edc94aa129ec1e913dfb6a366304ca20c371491554595b4c5"
+    },
+    "res://data/audio/emergency.ogg": {
+      "author": "TramSim contributors",
+      "license": "LicenseRef-TramSim-Original",
+      "license_url": "",
+      "source_url": "https://github.com/CorbetQ/tramsim",
+      "kind": "synthetic",
+      "sha256": "237da90883a6c99717c8d57ce50deeac28177c97f9afd7a017b9a9dca4d1db7c"
+    },
+    "res://data/audio/hvac.ogg": {
+      "author": "TramSim contributors",
+      "license": "LicenseRef-TramSim-Original",
+      "license_url": "",
+      "source_url": "https://github.com/CorbetQ/tramsim",
+      "kind": "synthetic",
+      "sha256": "70cc387f53819659ee8bd55aeb89fccbc2ecec0d0683be6be8a5c2db02aa8164"
+    },
+    "res://data/audio/joint.ogg": {
+      "author": "TramSim contributors",
+      "license": "LicenseRef-TramSim-Original",
+      "license_url": "",
+      "source_url": "https://github.com/CorbetQ/tramsim",
+      "kind": "synthetic",
+      "sha256": "04f1cc141f5917e7f251640acdc32d27e35353fb808d22f25e90d1233713928a"
+    },
+    "res://data/audio/banks/citadis305_motor.ogg": {
+      "author": "TramSim contributors",
+      "license": "LicenseRef-TramSim-Original",
+      "license_url": "",
+      "source_url": "https://github.com/CorbetQ/tramsim",
+      "kind": "modeled",
+      "sha256": "7ee8f8ba4c6a0e4657e789ee0e43968f8bd392d1f2fabd4d01f395d029178b92"
+    },
+    "res://data/audio/banks/citadis305_motor_hum.ogg": {
+      "author": "TramSim contributors",
+      "license": "LicenseRef-TramSim-Original",
+      "license_url": "",
+      "source_url": "https://github.com/CorbetQ/tramsim",
+      "kind": "modeled",
+      "sha256": "f44131496c6344073c50a3809fd5d5e93512a40dc866bdc124b64090ade99fb7"
+    },
+    "res://data/audio/banks/real_rail_designed.ogg": {
+      "author": "Glaneur de sons",
+      "license": "CC-BY-3.0",
+      "license_url": "https://creativecommons.org/licenses/by/3.0/",
+      "source_url": "https://commons.wikimedia.org/wiki/File:Tram_sound_in_Lyon,_France.ogg",
+      "kind": "recorded_related",
+      "sha256": "5573d5817f8aec4fe5cb95206a37facd6fafed4d7df0842a92fa7908af49896a"
+    },
+    "res://data/audio/regen.ogg": {
+      "author": "TramSim contributors",
+      "license": "LicenseRef-TramSim-Original",
+      "license_url": "",
+      "source_url": "https://github.com/CorbetQ/tramsim",
+      "kind": "synthetic",
+      "sha256": "e1282e7a85f94579f1236689aa752df4f7be24ebcdccaeef8cde67489f1b0482"
+    },
+    "res://data/audio/rolling.ogg": {
+      "author": "TramSim contributors",
+      "license": "LicenseRef-TramSim-Original",
+      "license_url": "",
+      "source_url": "https://github.com/CorbetQ/tramsim",
+      "kind": "synthetic",
+      "sha256": "9f3b60bc6b7e4f44ba012226af5df4f6f51fd9a1be480c02e7e504511def2d57"
+    },
+    "res://data/audio/squeal.ogg": {
+      "author": "TramSim contributors",
+      "license": "LicenseRef-TramSim-Original",
+      "license_url": "",
+      "source_url": "https://github.com/CorbetQ/tramsim",
+      "kind": "synthetic",
+      "sha256": "c0d53f239a5a228328c319b605dd83db0ba614539bf7ec2b7364ac1e19176f4f"
+    },
+    "res://data/audio/gong.ogg": {
+      "author": "TramSim contributors",
+      "license": "LicenseRef-TramSim-Original",
+      "license_url": "",
+      "source_url": "https://github.com/CorbetQ/tramsim",
+      "kind": "synthetic",
+      "sha256": "1c10fa0c769615ad0d3b4636e1893b72398bbeea760c1059e5a888bb432be9dc"
+    }
+  },
+  "level_processing": "No normalization; original PCM Master encoded once to Vorbis",
+  "human_audition": "not performed; pending",
+  "authenticity": "302: related Rotterdam capture; 305: modeled. No exact Angers recording added.",
+  "provenance_note": "Gong resolved from unchanged approved bank/default gong.ogg; attributions cover all participating layers."
+}

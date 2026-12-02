@@ -1,0 +1,164 @@
+{
+  "captures": {
+    "angers_302_driver_baseline": {
+      "duration_s": 11.818666666666667,
+      "sample_rate": 48000,
+      "integrated_lufs": -30.28,
+      "true_peak_dbfs_4x": -13.375491863469788,
+      "clipped_samples": 0
+    },
+    "angers_302_driver": {
+      "duration_s": 11.818666666666667,
+      "sample_rate": 48000,
+      "integrated_lufs": -30.26,
+      "true_peak_dbfs_4x": -13.804042101689422,
+      "clipped_samples": 0
+    },
+    "angers_302_passenger": {
+      "duration_s": 11.808,
+      "sample_rate": 48000,
+      "integrated_lufs": -24.24,
+      "true_peak_dbfs_4x": -10.988152040509565,
+      "clipped_samples": 0
+    },
+    "angers_302_exterior": {
+      "duration_s": 11.818666666666667,
+      "sample_rate": 48000,
+      "integrated_lufs": -28.77,
+      "true_peak_dbfs_4x": -15.710742433324898,
+      "clipped_samples": 0
+    },
+    "studio_angers_listener_302": {
+      "duration_s": 47.808,
+      "sample_rate": 48000,
+      "integrated_lufs": -30.8,
+      "true_peak_dbfs_4x": -15.94008321633715,
+      "clipped_samples": 0
+    },
+    "angers_305_driver_baseline": {
+      "duration_s": 11.818666666666667,
+      "sample_rate": 48000,
+      "integrated_lufs": -29.84,
+      "true_peak_dbfs_4x": -14.550012030413427,
+      "clipped_samples": 0
+    },
+    "angers_305_driver": {
+      "duration_s": 11.818666666666667,
+      "sample_rate": 48000,
+      "integrated_lufs": -29.83,
+      "true_peak_dbfs_4x": -13.264857751357937,
+      "clipped_samples": 0
+    },
+    "angers_305_passenger": {
+      "duration_s": 11.808,
+      "sample_rate": 48000,
+      "integrated_lufs": -23.94,
+      "true_peak_dbfs_4x": -12.45490038525869,
+      "clipped_samples": 0
+    },
+    "angers_305_exterior": {
+      "duration_s": 11.818666666666667,
+      "sample_rate": 48000,
+      "integrated_lufs": -28.75,
+      "true_peak_dbfs_4x": -15.29021840148217,
+      "clipped_samples": 0
+    },
+    "studio_angers_listener_305": {
+      "duration_s": 47.82933333333333,
+      "sample_rate": 48000,
+      "integrated_lufs": -30.61,
+      "true_peak_dbfs_4x": -15.284051635416912,
+      "clipped_samples": 0
+    }
+  },
+  "driver_comparisons": {
+    "302": {
+      "first": {
+        "path": "angers_302_driver_baseline.wav",
+        "sha256": "f8ba4f8cda02304a29a4cda8495aa02b7ec22478eecbe1304f9755270feef14b",
+        "bytes": 2269228,
+        "duration_s": 11.818666666666667,
+        "sample_rate": 48000,
+        "channels": 2,
+        "rms_dbfs": -33.004480877388,
+        "peak_dbfs": -13.38101923850086,
+        "true_peak_dbfs_4x": -13.375491863469788,
+        "integrated_lufs": -30.28,
+        "clipped_samples": 0,
+        "silent_fraction_20ms": 0.04060913705583756,
+        "seam_delta": 0.0360107421875,
+        "seam_to_peak": 0.16806722689075632,
+        "derivative_p95": 0.0047607421875,
+        "spectral_centroid_hz": 540.2516910609025,
+        "energy_above_12khz": 1.0568774608923579e-07
+      },
+      "second": {
+        "path": "angers_302_driver.wav",
+        "sha256": "3abfae05a7c718ea0f3c0b1bba0879ed2282a69a27676b8ed9544432b8550db8",
+        "bytes": 2269228,
+        "duration_s": 11.818666666666667,
+        "sample_rate": 48000,
+        "channels": 2,
+        "rms_dbfs": -32.97804312325787,
+        "peak_dbfs": -13.809569476720494,
+        "true_peak_dbfs_4x": -13.804042101689422,
+        "integrated_lufs": -30.26,
+        "clipped_samples": 0,
+        "silent_fraction_20ms": 0.04060913705583756,
+        "seam_delta": 0.020355224609375,
+        "seam_to_peak": 0.09980547658237318,
+        "derivative_p95": 0.004791259765625,
+        "spectral_centroid_hz": 529.7943153861297,
+        "energy_above_12khz": 1.0354801600074471e-07
+      },
+      "log_spectrum_shape_rmse_db": 0.32908923122493505,
+      "spectrum_correlation": 0.9999296155759411,
+      "warning": "Spectral similarity does not prove motor identity or perceptual realism. Human audition required.",
+      "limits": "Technical comparison of actual Godot/ALSA output; no audition, hardware latency or authenticity certification."
+    },
+    "305": {
+      "first": {
+        "path": "angers_305_driver_baseline.wav",
+        "sha256": "a78cbde747fa5ee600b57cfc22296bfa4f869f37eed7e696161227893a0ff262",
+        "bytes": 2269228,
+        "duration_s": 11.818666666666667,
+        "sample_rate": 48000,
+        "channels": 2,
+        "rms_dbfs": -31.422646110438247,
+        "peak_dbfs": -14.555539405444499,
+        "true_peak_dbfs_4x": -14.550012030413427,
+        "integrated_lufs": -29.84,
+        "clipped_samples": 0,
+        "silent_fraction_20ms": 0.04060913705583756,
+        "seam_delta": 0.036468505859375,
+        "seam_to_peak": 0.194847546062286,
+        "derivative_p95": 0.003875732421875,
+        "spectral_centroid_hz": 349.23452933557286,
+        "energy_above_12khz": 6.602333784471644e-08
+      },
+      "second": {
+        "path": "angers_305_driver.wav",
+        "sha256": "743a87ec180d55f28a3ba44dd6e667ae0175bbe75391f701f5c5c36a225cc7ff",
+        "bytes": 2269228,
+        "duration_s": 11.818666666666667,
+        "sample_rate": 48000,
+        "channels": 2,
+        "rms_dbfs": -31.39898661004986,
+        "peak_dbfs": -13.270385126389009,
+        "true_peak_dbfs_4x": -13.264857751357937,
+        "integrated_lufs": -29.83,
+        "clipped_samples": 0,
+        "silent_fraction_20ms": 0.04060913705583756,
+        "seam_delta": 0.039520263671875,
+        "seam_to_peak": 0.18211222050344536,
+        "derivative_p95": 0.00390625,
+        "spectral_centroid_hz": 341.78695101277964,
+        "energy_above_12khz": 6.080220728496249e-08
+      },
+      "log_spectrum_shape_rmse_db": 0.31314278482636665,
+      "spectrum_correlation": 0.9999406901242158,
+      "warning": "Spectral similarity does not prove motor identity or perceptual realism. Human audition required.",
+      "limits": "Technical comparison of actual Godot/ALSA output; no audition, hardware latency or authenticity certification."
+    }
+  }
+}

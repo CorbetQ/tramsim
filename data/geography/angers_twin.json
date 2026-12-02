@@ -1,0 +1,268 @@
+{
+  "schema": 1,
+  "lock_id": "angers-existing-geodata-2026-12-02-v1",
+  "source_code_reference": "a1478c25bd62deedea30134f57667f9e0fb98b4b",
+  "scope": "Angers A/B/C, physical network, stations and Raymond-Perron depot only",
+  "status": "preparation_and_audit; no new city geometry imported",
+  "target_epoch": null,
+  "target_epoch_note": "Product epoch not selected. Current delivered archives have several acquisition dates; consultation is not acquisition.",
+  "frame_policy": {
+    "canonical_preparation_xy": "EPSG:2154 RGF93 / Lambert-93",
+    "canonical_preparation_height": "EPSG:5720 NGF-IGN69 normal height",
+    "runtime": "existing spherical local frame retained, R=6371008.8 m, +x east, +z south, y=H-alt0",
+    "migration_active": false,
+    "rule": "Convert all Angers layers, missions, checkpoints and spatial metadata together before any runtime switch. An isolated layer switch is prohibited.",
+    "datum_epoch_transform": "not applied; legacy WGS84 numbers treated as RGF93 geographic for preparation only",
+    "vertical_transform": "not applied; existing source heights assumed IGN69, ellipsoidal heights require an explicit geoid transformation"
+  },
+  "sources": [
+    {
+      "id": "osm-angers",
+      "url": "https://www.openstreetmap.org/copyright",
+      "license": "ODbL-1.0",
+      "archived_source": "data/geography/osm/angers.json.gz",
+      "snapshot": "2026-10-25T14:06:36Z",
+      "verified": "local archived source and delivered geometry",
+      "absolute_accuracy_m": null,
+      "uncertainty": "community mapping; source-node displacement measures smoothing, not absolute ground truth"
+    },
+    {
+      "id": "irigo-gtfs",
+      "url": "https://transport.data.gouv.fr/datasets/angers-loire-metropole-reseau-irigo-gtfs-gtfs-rt-siri",
+      "license": "ODbL-1.0",
+      "snapshot": "2026-11-11 as stated in delivered network provenance",
+      "verified": "delivered network provenance; public catalogue availability checked 2026-12-02",
+      "original_gtfs_archive_locked": false,
+      "absolute_accuracy_m": null,
+      "uncertainty": "shapes are commercial route geometry, not separate surveyed rail centerlines or elevations"
+    },
+    {
+      "id": "ign-bdtopo",
+      "url": "https://www.data.gouv.fr/datasets/bd-topo-r",
+      "license": "Licence Ouverte 2.0",
+      "archived_source": "data/geography/ign_rail/angers.json.gz",
+      "verified": "local archived rail features retain per-object precision attributes",
+      "absolute_accuracy_m": null,
+      "uncertainty": "per-object source precision is reported separately; do not assume decimetric rails"
+    },
+    {
+      "id": "ign-bdortho",
+      "url": "https://www.data.gouv.fr/datasets/bd-ortho-r",
+      "license": "Licence Ouverte 2.0",
+      "verified": "national catalogue and existing reference URLs; local acquisition mosaic not pinned",
+      "native_pixel_size_m_catalogue": 0.2,
+      "local_acquisition_date": null,
+      "absolute_accuracy_m": null,
+      "uncertainty": "mosaic acquisition date and source edition must be established before a photoreal rebuild"
+    },
+    {
+      "id": "ign-lidarhd-catalogue-sample",
+      "url": "https://www.data.gouv.fr/datasets/nuages-de-points-lidar-hd",
+      "license": "Licence Ouverte 2.0",
+      "archived_source": "docs/angers-twin/lidar-metadata-sample.json",
+      "verified": "metadata only, two central tiles, 2026-12-02; no LAZ/raster downloaded",
+      "published_specification_absolute_emq_xy_m": 0.5,
+      "published_specification_absolute_emq_z_m": 0.1,
+      "local_independent_accuracy_m": null,
+      "uncertainty": "specification is not a measured rail accuracy; full corridor validity, nodata and classifications still need validation"
+    },
+    {
+      "id": "ign-rgealti",
+      "url": "https://www.data.gouv.fr/datasets/rge-alti-r",
+      "license": "Licence Ouverte 2.0",
+      "verified": "delivered terrain provenance and national catalogue",
+      "update_stopped_year": 2024,
+      "uncertainty": "fallback data; native resolution differs from delivered importer sampling; source-dependent accuracy"
+    },
+    {
+      "id": "panoramax-reference-registry",
+      "url": "https://docs.panoramax.fr/how-to-contribute/use-panoramax/",
+      "archived_source": "tools/import/angers_station_references.json",
+      "license": "per photograph: LO 2.0 or CC-BY-SA 4.0; one legacy Commons reference needs explicit license resolution",
+      "verified": "existing authors/dates/licenses locked; two API metadata records checked 2026-12-02",
+      "absolute_accuracy_m": null,
+      "uncertainty": "visual references only without control-point adjustment; sample GPS accuracy metadata 4-5 m"
+    },
+    {
+      "id": "alm-existing-digital-twin",
+      "url": "https://www.angersloiremetropole.fr/medias/66059-anticiper-les-crues-grace-au-jumeau-numerique/index.html",
+      "verified": "official project existence; access, commercial redistribution rights and export availability unconfirmed",
+      "license": null,
+      "use_in_game": false
+    }
+  ],
+  "open_gaps": [
+    {
+      "id": "epoch",
+      "severity": "product_decision",
+      "detail": "Select the represented network/urban epoch before replacing imagery or geometry."
+    },
+    {
+      "id": "survey-control",
+      "severity": "data_gap",
+      "detail": "No independent survey control, rail-top profile or measured absolute accuracy is available in this lock."
+    },
+    {
+      "id": "platforms",
+      "severity": "data_gap",
+      "detail": "All delivered platform widths and heights are estimates; internal visual consistency is not surveyed platform clearance."
+    },
+    {
+      "id": "physical-vs-mission",
+      "severity": "data_gap",
+      "detail": "Mission horizontal axes remain GTFS while physical rails are OSM; nearest-line divergence is reported, not silently corrected."
+    },
+    {
+      "id": "signals",
+      "severity": "data_gap",
+      "detail": "Real signal positions, operating aspects and detailed interlocking are not acquired."
+    },
+    {
+      "id": "ortho-epoch",
+      "severity": "data_gap",
+      "detail": "IGN reference access dates do not establish local orthophoto acquisition dates; pin the mosaic before a rebuild."
+    },
+    {
+      "id": "imagery-gaps",
+      "severity": "data_gap",
+      "detail": "Bascule has a specific 2012 street reference; St-Gilles references date from 2021; depot photographs include 2019 reference-only material."
+    },
+    {
+      "id": "facades",
+      "severity": "data_gap",
+      "detail": "Current neighboring facades, ornament, materials and depot details are reconstructed; no new photogrammetry is claimed."
+    },
+    {
+      "id": "lidar-corridor",
+      "severity": "data_gap",
+      "detail": "Two metadata tiles demonstrate local catalogue availability only; validate full corridor density, nodata, deck classes and dates before extraction."
+    },
+    {
+      "id": "gtfs-original",
+      "severity": "provenance_gap",
+      "detail": "Delivered GTFS-derived network files are locked; original November GTFS zip is not present in the repository."
+    },
+    {
+      "id": "alm-export",
+      "severity": "access_gap",
+      "detail": "Availability and reusable rights for ALM oblique photographs/textured mesh and engineering plans remain unconfirmed."
+    },
+    {
+      "id": "mission-turnbacks",
+      "severity": "geometry_gap",
+      "detail": "Delivered mission endpoint-node continuity includes simplified turnbacks with approximately 60 m gaps; the audit records node and edge IDs before any repair."
+    },
+    {
+      "id": "reference-license",
+      "severity": "provenance_gap",
+      "detail": "One Bascule Commons reference states only See Commons file page. Resolve its exact license before embedding the photograph or a derived texture."
+    }
+  ],
+  "frozen_inputs": [
+    {
+      "path": "data/free/angers.json",
+      "sha256": "42018386368030b1dc6d7ec4fb727b65b8745275358707f84fcd89393fb26331",
+      "bytes": 670979
+    },
+    {
+      "path": "data/networks/angers_a.json",
+      "sha256": "e38765516cb450115fb2a40487266db6f8c5f13dda347ae6fc35b3a38cdc1178",
+      "bytes": 217685
+    },
+    {
+      "path": "data/networks/angers_b.json",
+      "sha256": "3aa9f83fd987a9433ad950d062b0cf442604ba58b905b05e27a66698d8c62f43",
+      "bytes": 161864
+    },
+    {
+      "path": "data/networks/angers_c.json",
+      "sha256": "db982a9a43f94bc3a162e08364e1c55b769d12efeb4ecfb699a2c140c1db4e48",
+      "bytes": 195428
+    },
+    {
+      "path": "data/geography/osm/angers.json.gz",
+      "sha256": "b30607fd78f8c44fabe6a296c83ba276058e8b3602b7e1b80ca3ad7b155beed6",
+      "bytes": 67690
+    },
+    {
+      "path": "data/geography/osm/angers_shelters.json.gz",
+      "sha256": "01fbd0ad6d1958cd18f81faf24655b5ca28e06306e437cf1310120c41b834006",
+      "bytes": 83690
+    },
+    {
+      "path": "data/geography/ign_rail/angers.json.gz",
+      "sha256": "00d0564f8ae58fa9ddc1aeb9c47c7575d3d86fb4a8336138fe7c6fcc7bbf7fcf",
+      "bytes": 10731
+    },
+    {
+      "path": "data/geography/depot_buildings/angers.json.gz",
+      "sha256": "8169dabbf7f4375be871e63a3fc678ee6d9a45ee6a6d34e0c01106dc8dfd7b4e",
+      "bytes": 4223
+    },
+    {
+      "path": "data/geography/reference/angers.json.gz",
+      "sha256": "1296de5308378a36901739b2a2c07289620f6d384f7f303b40909bd85b33ead8",
+      "bytes": 50861
+    },
+    {
+      "path": "data/scenes/angers.json",
+      "sha256": "b91c5a71e4ca123d26c5a211c3bba72132baba4b78f46dd204d630f4763a4ddf",
+      "bytes": 6789
+    },
+    {
+      "path": "data/scenes/angers.bin",
+      "sha256": "2a39c342ca7de0783e8ddd4fd0ad2203e04c51170e37a66bce5abc1022b82eb0",
+      "bytes": 3752330
+    },
+    {
+      "path": "data/scenes/angers_terrain.json",
+      "sha256": "2ee40eda060f5832fe7c28478765a3df22b625a4e96214337e9727122d1c4293",
+      "bytes": 623
+    },
+    {
+      "path": "data/scenes/angers_ground.bin",
+      "sha256": "4bd60f37a79006bb8d5d36e593c5bb831adb8d28a597886b4ae7a360cff52ace",
+      "bytes": 2259651
+    },
+    {
+      "path": "data/scenes/angers_land.bin",
+      "sha256": "b9e8748c84ec49daef58fcb58d674220535182b39a9ee9138f2c776d0e4ad426",
+      "bytes": 31221
+    },
+    {
+      "path": "data/scenes/angers_bridges.json",
+      "sha256": "6866f745975256fc17710fab5b0b5e18f6c83f0dda5524f6819f7caa265b47ca",
+      "bytes": 251
+    },
+    {
+      "path": "data/scenes/angers_road_levels.json",
+      "sha256": "00d7ca03e61013be7577b56b98ea4f2f5d8cbfe6d62c5263d4dd082582e2a8e1",
+      "bytes": 134
+    },
+    {
+      "path": "data/scenes/angers_track.json",
+      "sha256": "43f4c92cbb536febb5a43a36d6ec6a2d0487f0cb19a52366da25d4bb1ee1b155",
+      "bytes": 43194
+    },
+    {
+      "path": "data/station_models/angers.json",
+      "sha256": "6737e9ffe6df71dc4040e5ce180fa31f5ec4fa3f67e213ac8b6111f968773a46",
+      "bytes": 692373
+    },
+    {
+      "path": "data/station_models/angers_landmarks.source.json",
+      "sha256": "94151a75a88247f8b1ca1db8b6c435552f7d7d75b8872ff007b1cdbd7c13c30d",
+      "bytes": 71140
+    },
+    {
+      "path": "tools/import/angers_station_references.json",
+      "sha256": "27ca7d5b93c27cdcbdef0b0c8cc5f422fe2210b1d9955b938b86a608bd96d49f",
+      "bytes": 156758
+    },
+    {
+      "path": "docs/angers-twin/lidar-metadata-sample.json",
+      "sha256": "f84d12c01171f4de4638850cc7faa4ae13888db14cd34386f67c08bf00ce71ef",
+      "bytes": 5906
+    }
+  ]
+}

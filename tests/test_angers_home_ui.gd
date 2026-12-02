@@ -1,0 +1,79 @@
+extends SceneTree
+## Edition navigation uses the actual menu and asynchronous local data preparation.
+var failures := 0
+
+func check(condition: bool, message: String) -> void:
+	if condition:print("ok: ",message)
+	else:failures+=1;printerr("ECHEC: ",message)
+
+func _initialize() -> void:
+	root.disable_3d=true
+	run.call_deferred()
+
+func settle() -> void:
+	for i in 6:await process_frame
+
+func event(key: Key) -> InputEventKey:
+	var e := InputEventKey.new();e.keycode=key;e.physical_keycode=key;e.pressed=true
+	return e
+
+func run() -> void:
+	OS.set_environment("TRAMSIM_EDITION","angers")
+	Engine.set_meta("tramsim_benchmark",true)
+	Engine.set_meta("tramsim_benchmark_city","Angers")
+	var main=load("res://src/ui/main.tscn").instantiate();root.add_child(main)
+	main.save.settings.home_bg=false;main.save.settings.intro=false
+	var deadline := Time.get_ticks_msec()+30000
+	while not main._ready_for_launch("Angers") and Time.get_ticks_msec()<deadline:await process_frame
+	check(main._ready_for_launch("Angers"),"Angers prepares from installed local data")
+	for dimensions in [Vector2i(640,360),Vector2i(800,450),Vector2i(1280,720)]:
+		root.size=dimensions;UiLayout.configure(root);await settle()
+		main.menu_page="home";main._build_menu();await settle()
+		for spec in [["card_drive","Conduire"],["card_passenger","Voyager"],["card_explore","Explorer"]]:
+			var button := main.find_child(str(spec[0]),true,false) as Button
+			check(button!=null and button.get_meta("title","")==spec[1],"%s primary action %s" % [dimensions,spec[1]])
+			if button:
+				check(button.focus_mode==Control.FOCUS_ALL and button.accessibility_name==spec[1],"%s keyboard and accessibility label" % spec[1])
+		check(main.find_child("card_free",true,false)==null and main.find_child("card_catalogue",true,false)==null,"free driving and catalogue no longer duplicate primary actions")
+		var catalogue := main.find_child("catalogue_secondary",true,false) as Button
+		check(catalogue!=null and catalogue.size.y>=48,"catalogue and livery editor remain accessible as a secondary action")
+		if catalogue:
+			catalogue.grab_focus()
+			check(not main._menu_key(KEY_ENTER,event(KEY_ENTER)),"Enter is delivered to the focused control instead of starting driving")
+			catalogue.release_focus()
+		var drive := main.find_child("card_drive",true,false) as Button
+		if drive:drive.pressed.emit()
+		await settle()
+		check(main.menu_page=="setup" and main._menu.picker==null,"Angers driving setup removes the redundant city picker")
+		check(main.find_child("edition_identity",true,false)!=null,"setup identifies the installed Angers network")
+		check(main._menu.b_mis!=null and main._menu.b_free!=null,"mission and free driving remain available in setup")
+		main._menu.b_free.button_pressed=true;await settle()
+		var lines := main.find_child("line_choice",true,false) as TouchChoice
+		var stops := main.find_child("stop_choice",true,false) as TouchChoice
+		check(main.free_mode and lines!=null and stops!=null and stops.is_visible_in_tree(),"free mode retains line then stop selection")
+		var depot := false
+		if lines:
+			for item in lines.items:
+				if str(item.text).to_lower().contains("dépôt"):depot=true
+		check(depot,"depot remains selectable alongside the lines")
+		main._menu_key(KEY_SLASH,event(KEY_SLASH));await settle()
+		check(lines!=null and is_instance_valid(lines.popup),"search shortcut opens the line choice when no city picker exists")
+		if lines:lines.close_picker()
+		main._menu.b_mis.button_pressed=true;await settle()
+		check(not main.free_mode,"mission toggle remains functional")
+		main._menu_key(KEY_ESCAPE,event(KEY_ESCAPE));await settle()
+		check(main.menu_page=="home","Escape returns from setup to the Angers home")
+	# France retains the original actions and the 1/2 driving shortcuts.
+	OS.set_environment("TRAMSIM_EDITION","france")
+	main.menu_city="Angers";main.menu_page="home";main._build_menu();await settle()
+	check(main.find_child("card_mission",true,false)!=null and main.find_child("card_free",true,false)!=null,"France retains the original mission and free cards")
+	check(main.find_child("card_catalogue",true,false)!=null,"France retains the original catalogue card")
+	main._menu_key(KEY_1,event(KEY_1));await settle()
+	check(main.menu_page=="setup" and not main.free_mode and main._menu.picker!=null,"France key 1 opens mission setup with a city picker")
+	main._menu_key(KEY_2,event(KEY_2));await settle()
+	check(main.free_mode,"France key 2 still selects free driving")
+	main.queue_free();await settle();await CityScene.drain_background_jobs(self)
+	StockHD.reset_cache()
+	Engine.remove_meta("tramsim_benchmark");Engine.remove_meta("tramsim_benchmark_city")
+	print("TOTAL_ECHECS|",failures)
+	quit(1 if failures else 0)

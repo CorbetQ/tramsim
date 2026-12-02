@@ -20,15 +20,23 @@ func settle(ta: TramAudio, s: Dictionary, frames: int = 90) -> void:
 		if i % 30 == 0: await process_frame
 func _run() -> void:
 	var catalog: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/rolling_stock/variants/index.json"))
-	check(catalog.entries.size() == 76,"76 variantes attendues")
+	var entries := GameEdition.stocks(catalog.entries)
+	check(not entries.is_empty(), "catalogue réel de l’édition non vide")
+	var seen := {}
 	var net := NetworkLoader.new(); net.load_file("res://data/networks/angers_a.json")
 	var sched: Array[float] = []
 	for i in net.stations.size(): sched.append(120.0+140*i)
-	for entry in catalog.entries:
+	for entry in entries:
 		var before := failures
+		check(not seen.has(entry.id), entry.id + " : identité unique du catalogue")
+		seen[entry.id] = true
 		var view := AudioView.new(); view.family = entry.family; view.livery = {"variant_id":entry.id}; root.add_child(view)
 		var bell := AudioStreamPlayer.new(); root.add_child(bell)
 		var ta := TramAudio.new(view,bell,entry.family); root.add_child(ta)
+		check(not ta.sound_profile.is_empty() and ta.sound_profile.has("bank"), entry.id + " : profil audio explicite")
+		check(str(ta.sound_profile.get("quality", "")) in ["exact_family", "related_family", "modeled", "synthetic"], entry.id + " : fidélité déclarée")
+		if ta.sound_profile.get("quality") in ["exact_family", "related_family"]:
+			check(bool(ta.sound_bank.get("recorded", false)) and not str(ta.sound_bank.get("source", {}).get("license", "")).is_empty(), entry.id + " : captation avec provenance et licence")
 		check(ta.players.size()==TramAudio.LOOPS.size()+TramAudio.SHOTS.size(),entry.id+" : tous lecteurs chargés")
 		await settle(ta,state(0,0))
 		var idle := ta.gain.duplicate()
@@ -78,7 +86,8 @@ func _run() -> void:
 		rows.append({"variant":entry.id,"family":entry.family,"quality":ta.sound_profile.get("quality","synthetic"),"idle":idle,"traction_50kmh":traction,"coasting_50kmh":coast,"shots":ta.shots.duplicate(),"failures":failures-before})
 		print("VARIANT|",entry.id,"|",failures-before)
 		ta.queue_free(); view.queue_free(); bell.queue_free(); await process_frame
-	var report := {"variants":rows.size(),"failures":failures,"scope":"instrumentation and real MissionSession; no audible output claims in Dummy mode","rows":rows}
+	check(rows.size() == entries.size() and seen.size() == entries.size(), "chaque variante réelle de l’édition a été auditée")
+	var report := {"edition": GameEdition.id(), "expected_variants": entries.size(), "variants":rows.size(),"failures":failures,"scope":"instrumentation and real MissionSession; no audible output claims in Dummy mode","rows":rows}
 	var f := FileAccess.open("res://samples/tests/audio_variants.json",FileAccess.WRITE); f.store_string(JSON.stringify(report,"\t")); f.close()
 	await create_timer(0.1).timeout
 	print("TOTAL_ECHECS|",failures); quit(1 if failures else 0)

@@ -48,6 +48,9 @@ func start(city_name: String, path: String, hour_: float, view_distance: float =
 	var vehicle := VehicleLibrary.default_for(net.meta)
 	view = LineView.new(); view.view_distance = view_distance
 	add_child(view); view.build(net, first, vehicle)
+	if view.city:
+		view.city.activation_budget_usec = 1000 if OS.has_feature("mobile") else 2000
+		view.city.enable_async_lod()
 	view.tram.visible = false
 	if view.headlight: view.headlight.visible = false
 	view.set_hour(hour)
@@ -60,7 +63,7 @@ func start(city_name: String, path: String, hour_: float, view_distance: float =
 	var start_at: Vector3 = places[0].pos if not places.is_empty() else view.pos3(first, 0.0)
 	fly.yaw = 0.6
 	fly.jump_to(start_at, 180.0, 110.0)
-	if view.city: view.city.warm(fly.pos)
+	if view.city: view.city.update(fly.pos, 0)
 	if with_trams: _start_trams(vehicle)
 	compact = UiLayout.compact(self)
 	_build_ui()
@@ -216,7 +219,9 @@ func toggle_list() -> void:
 
 func go_to(target: Vector3) -> void:
 	fly.jump_to(target, 110.0, 55.0)
-	if view.city: view.city.warm(fly.pos)
+	if view.city:
+		view.city.cancel_streaming()
+		view.city.update(fly.pos, 0)
 
 # --- Boucle et entrées ---------------------------------------------------------------------------
 

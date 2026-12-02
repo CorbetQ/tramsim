@@ -1,5 +1,31 @@
 # TramSim
 
+## Édition Angers
+
+Cette branche utilise `data/editions/angers.json` et `GameEdition` comme contrat
+de catalogue. Seulement Angers A/B/C et les variantes réelles
+`angers__citadis_302` / `angers__citadis_x05` sont livrées, toutes données locales.
+Conserver les sources France et exécuter leurs régressions avec
+`TRAMSIM_EDITION=france`. Les tests spécifiques Angers choisissent leur édition.
+
+Production : `python tools/edition/build.py stage --platform pc --output build/angers/pc`
+(ou `mobile`), puis `validate --stage …`. Lire `docs/angers-twin/BUILD.md`.
+Ne jamais lancer `tools/packs/packs.py stock` sur le staging autonome : cela
+réexclurait les données embarquées. Ne pas supprimer les autres villes du dépôt
+pour gagner de la place dans le paquet ; le staging calcule les dépendances.
+
+Géographie : `python tools/qa/angers_twin.py --check --output build/angers-geodata.json`.
+Lire `docs/angers-twin/GEODATA.md` ; aucune modification d'un seul repère/couche
+sans migration de l'ensemble et des checkpoints. Les lacunes restent signalées.
+
+Streaming : ne jamais attendre activement un worker graphique depuis le thread
+principal. Les préparations complètes passent par `await prepare_region(...)` ;
+le gameplay utilise l'ordonnanceur asynchrone, avec cache et métriques bornés.
+
+Livraison : commits de sauvegarde `[skip ci]`, commit final + workflow `angers.yml`.
+Aucune PR ni fusion automatique. Les captures logicielles et bancs Dummy ne
+prouvent pas des FPS Android/ARM64 ni une validation perceptive des sons.
+
 Pour les modifications audio, lire [tools/audio/AGENTS.md](tools/audio/AGENTS.md)
 et [docs/audio-studio/README.md](docs/audio-studio/README.md).
 La commande de production est `python tools/audio/studio.py`.

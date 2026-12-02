@@ -1,0 +1,33 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+PASS|salon can be configured before _ready
+PASS|explicit pre-ready variant wins over view livery
+PASS|approved 302 bank preserved
+PASS|legacy exterior flag does not override salon
+PASS|salon sources use spatial readers
+PASS|salon anchor follows actual occupied modules
+PASS|salon uses its own onboard route
+PASS|no invented salon filter or train signature
+PASS|outside ambience is separated from onboard emitters
+PASS|driver keeps the established 2D cabin mix
+PASS|driver cabin filter is retained
+PASS|exterior retains established spatial mix
+PASS|simultaneous listeners have independent cabin buses
+PASS|second listener cannot overwrite foreground bridge acoustics
+PASS|second listener independently keeps tunnel acoustics
+PASS|24-voice mobile envelope includes multiple trains, gong and view fades
+PASS|global pressure preserves every active foreground loop
+PASS|foreground emergency wins over background readers
+PASS|UI confirmations share the same admission budget
+PASS|paused listeners release active mixer capacity
+PASS|resume re-admits foreground readers without exceeding capacity
+PASS|focus loss stays silent despite session updates
+PASS|focus return preserves manual pause
+PASS|focus return resumes only from an unpaused session state
+PASS|desktop admits additional sources within its actual 32-voice limit
+PASS|teardown removes every reserved voice
+PASS|teardown removes per-listener buses
+PASS|production device budgets are 24 mobile and 32 desktop
+GLOBAL_VOICE_PEAK|24
+DESKTOP_VOICE_PEAK|26
+TOTAL_ECHECS|0

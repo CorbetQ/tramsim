@@ -6,6 +6,12 @@ var info: Label
 var action: Button
 var seat_button: Button
 var touch_move := Vector2.ZERO
+var walk_pad: PassengerWalkPad
+var _passenger_panel: PanelContainer
+var _touch_hint: Label
+## Tests and embedded views may supply logical safe insets without a physical cutout.
+var safe_insets_override := Vector4(-1, -1, -1, -1)
+var force_touch_controls := false
 var _look_finger := -1
 var _mouse_look := false
 var _candidate: Dictionary = {}
@@ -23,31 +29,91 @@ func start(city_name: String, path: String, hour_: float, distance: float = 400.
 	return true
 
 func _build_ui() -> void:
-	var safe := UiLayout.safe_insets(self)
-	var top := _panel();top.position=Vector2(14+safe.x,14+safe.y);top.custom_minimum_size.x=minf(560,get_viewport_rect().size.x-28-safe.x-safe.z);add_child(top)
+	name = "passenger"
+	var top := _panel();top.name="passenger_bar";add_child(top)
+	_passenger_panel=top
 	var v := VBoxContainer.new();top.add_child(v)
 	v.add_child(UiTheme.label_("PASSAGER · "+city,UiTheme.SIZE_BODY,UiTheme.TEXT,true))
 	info=UiTheme.label_("Marchez jusqu’à une porte ouverte",UiTheme.SIZE_SMALL,UiTheme.TEXT);v.add_child(info)
 	var row := HFlowContainer.new();v.add_child(row)
-	action=_btn("Monter / descendre","tram",interact);row.add_child(action)
-	seat_button=_btn("S’asseoir","free",toggle_seat);row.add_child(seat_button)
+	action=_btn("Monter","tram",interact);action.name="passenger_interact";row.add_child(action)
+	seat_button=_btn("S’asseoir","free",toggle_seat);seat_button.name="passenger_seat";row.add_child(seat_button)
 	row.add_child(_btn("Stations","search",toggle_list));row.add_child(_btn("Accueil","home",leave))
-	if OS.has_feature("mobile"):
-		var controls := HBoxContainer.new();controls.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT);controls.position=Vector2(16,-140);add_child(controls)
-		for item in [["←",Vector2.LEFT],["↑",Vector2.UP],["↓",Vector2.DOWN],["→",Vector2.RIGHT]]:
-			var b := Button.new();b.text=item[0];b.custom_minimum_size=Vector2(64,64);controls.add_child(b)
-			var value: Vector2 = item[1]
-			b.button_down.connect(func():touch_move=value);b.button_up.connect(func():touch_move=Vector2.ZERO)
+	walk_pad=PassengerWalkPad.new();walk_pad.name="passenger_walk_pad"
+	walk_pad.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
+	walk_pad.movement_changed.connect(func(value: Vector2): touch_move=value)
+	add_child(walk_pad)
+	_touch_hint=UiTheme.label_("Glissez à droite pour regarder",UiTheme.SIZE_SMALL,UiTheme.TEXT)
+	_touch_hint.name="passenger_look_hint";_touch_hint.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	_touch_hint.clip_text=true;_touch_hint.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
+	_touch_hint.horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT
+	_touch_hint.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT);add_child(_touch_hint)
+	if not resized.is_connected(_layout_passenger_ui):resized.connect(_layout_passenger_ui)
+	_layout_passenger_ui()
+	_refresh_actions(null)
+
+func _safe_insets() -> Vector4:
+	return safe_insets_override if safe_insets_override.x >= 0 else UiLayout.safe_insets(self)
+
+func _layout_passenger_ui() -> void:
+	if not is_instance_valid(_passenger_panel):return
+	var safe := _safe_insets()
+	var viewport := get_viewport_rect().size
+	var available := maxf(240.0,viewport.x-safe.x-safe.z-28)
+	_passenger_panel.position=Vector2(14+safe.x,14+safe.y)
+	_passenger_panel.custom_minimum_size.x=minf(560,available)
+	_passenger_panel.size.x=minf(560,available)
+	info.custom_minimum_size.x=0;info.clip_text=true
+	info.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
+	var touch := force_touch_controls or OS.has_feature("mobile") or DisplayServer.is_touchscreen_available() or UiLayout.compact(self)
+	walk_pad.visible=touch
+	var pad_size := 128.0 if viewport.y<500 else 160.0
+	walk_pad.offset_left=16+safe.x;walk_pad.offset_right=16+safe.x+pad_size
+	walk_pad.offset_top=-16-safe.w-pad_size;walk_pad.offset_bottom=-16-safe.w
+	_touch_hint.visible=touch
+	_touch_hint.offset_left=-minf(310,viewport.x*.48)-safe.z-16
+	_touch_hint.offset_right=-16-safe.z
+	_touch_hint.offset_top=-48-safe.w;_touch_hint.offset_bottom=-16-safe.w
+	if is_instance_valid(_list_layer):_list_layer.offset_top=_passenger_panel.position.y+_passenger_panel.size.y+8
+
+func _refresh_actions(train: AiTram) -> void:
+	if not is_instance_valid(action):return
+	var aboard := not walker.train_id.is_empty()
+	var usable := not _candidate.is_empty()
+	if aboard and usable:usable=str(_candidate.train.train_id)==walker.train_id
+	action.text="Descendre" if aboard else "Monter"
+	action.accessibility_name=action.text
+	action.disabled=not usable
+	action.tooltip_text=("La rame doit être à l’arrêt, avec une porte ouverte à proximité" if aboard else "Approchez une porte ouverte d’une rame à l’arrêt") if not usable else action.text+" (E)"
+	seat_button.text="Se lever" if walker.seated else "S’asseoir"
+	seat_button.accessibility_name=seat_button.text
+	seat_button.disabled=train==null
+	seat_button.tooltip_text="S’asseoir près d’un siège ou se lever (F)" if train!=null else "Montez dans une rame pour vous asseoir"
+	info.text=("À bord · ligne "+train.line+" · "+("assis" if walker.seated else "debout")) if train!=null else "À pied · approchez une porte ouverte à l’arrêt"
+	if train!=null and not train.driver.station.is_empty():info.text+=" · "+str(train.driver.station.get("name",""))
 
 func _btn(text_: String, icon_name: String, callback: Callable, kind: String = "normal") -> Button:
 	var button := super._btn(text_,icon_name,callback,kind)
 	button.icon=null;button.custom_minimum_size=Vector2(110,48)
+	button.focus_mode=Control.FOCUS_ALL
+	button.accessibility_name=text_
 	return button
+
+func toggle_list() -> void:
+	_release_controls()
+	super.toggle_list()
+	_layout_passenger_ui()
+
+func _release_controls() -> void:
+	touch_move=Vector2.ZERO;_mouse_look=false;_look_finger=-1
+	if is_instance_valid(walk_pad):walk_pad.reset()
 
 func go_to(target: Vector3) -> void:
 	if walker.train_id!="":return
 	walker.position=target+Vector3(3,0,0);walker.position.y=view.ground_at(walker.position)+PassengerController.EYE
-	if view.city:view.city.warm(walker.position)
+	if view.city:
+		view.city.cancel_streaming()
+		view.city.update(walker.position, 0)
 
 func _walking_clear(a: Vector3,b: Vector3) -> bool:
 	if ai!=null:
@@ -106,7 +172,10 @@ func interact() -> void:
 		TramInterior.show(rig,true)
 		if is_instance_valid(onboard_audio):onboard_audio.queue_free()
 		# Own the 3D anchor inside the audio node so alighting releases all voices.
-		onboard_audio=TramAudio.new(null,null,rig.family);add_child(onboard_audio);onboard_audio.view=view
+		onboard_audio=TramAudio.new(view,null,rig.family,t.phys.profile.variant_id)
+		onboard_audio.source_modules.assign(rig.modules)
+		onboard_audio.set_listener_mode("passenger")
+		add_child(onboard_audio)
 		walker.train_id=t.train_id;walker.ride_distance=rig.module_starts[int(_candidate.module)]+float(_candidate.local.z)+rig.module_lengths[int(_candidate.module)]*.5
 		walker.lateral=0;walker.seated=false
 		# Keep the actual occupied session from arbitrary anti-deadlock retirement.
@@ -143,8 +212,9 @@ func _process(dt: float) -> void:
 	dt=minf(dt,.1)
 	hour=fposmod(hour+dt*time_rate_hours_per_second,24.0)
 	weather.step(dt)
-	var movement := touch_move
-	if not get_viewport().gui_get_focus_owner() is LineEdit:
+	var browsing := is_instance_valid(_list_layer)
+	var movement := Vector2.ZERO if browsing else touch_move
+	if not browsing and not get_viewport().gui_get_focus_owner() is LineEdit:
 		if Input.is_physical_key_pressed(KEY_W) or Input.is_physical_key_pressed(KEY_Z):movement.y-=1
 		if Input.is_physical_key_pressed(KEY_S):movement.y+=1
 		if Input.is_physical_key_pressed(KEY_A) or Input.is_physical_key_pressed(KEY_Q):movement.x-=1
@@ -181,17 +251,19 @@ func _process(dt: float) -> void:
 	if view.city:view.city.update(walker.position,1)
 	view.day_night.set_hour(hour);view.day_night.set_ground(view.ground_at(walker.position))
 	weather_view.apply(weather,view,t!=null)
-	_candidate=_near_door();action.disabled=_candidate.is_empty()
-	seat_button.disabled=t==null
-	info.text=("À bord · ligne "+t.line+" · "+("assis" if walker.seated else "debout")) if t!=null else "À pied · approchez une porte ouverte à l’arrêt"
+	_candidate=_near_door();_refresh_actions(t)
 
 func _unhandled_input(ev: InputEvent) -> void:
 	if ev is InputEventKey and ev.pressed and not ev.echo:
-		if ev.keycode==KEY_ESCAPE:leave()
-		elif ev.keycode==KEY_E:interact()
-		elif ev.keycode==KEY_F:toggle_seat()
-	elif ev is InputEventMouseButton and ev.button_index==MOUSE_BUTTON_RIGHT:_mouse_look=ev.pressed
-	elif ev is InputEventMouseMotion and _mouse_look:walker.look(ev.relative)
+		var key: int = ev.physical_keycode if ev.physical_keycode!=0 else ev.keycode
+		if get_viewport().gui_get_focus_owner() is LineEdit and key!=KEY_ESCAPE:return
+		if key==KEY_ESCAPE:
+			if is_instance_valid(_list_layer):toggle_list()
+			else:leave()
+		elif key==KEY_E:interact()
+		elif key==KEY_F:toggle_seat()
+	elif ev is InputEventMouseButton and ev.device!=-1 and ev.button_index==MOUSE_BUTTON_RIGHT:_mouse_look=ev.pressed
+	elif ev is InputEventMouseMotion and ev.device!=-1 and _mouse_look:walker.look(ev.relative)
 	elif ev is InputEventScreenTouch:
 		if ev.pressed and _look_finger<0:_look_finger=ev.index
 		elif not ev.pressed and ev.index==_look_finger:_look_finger=-1
@@ -200,9 +272,10 @@ func _unhandled_input(ev: InputEvent) -> void:
 func _input(ev: InputEvent) -> void:
 	# Always release the looking finger, including releases consumed by a UI button.
 	if ev is InputEventScreenTouch and not ev.pressed and ev.index==_look_finger:_look_finger=-1
+	elif ev is InputEventMouseButton and ev.button_index==MOUSE_BUTTON_RIGHT and not ev.pressed:_mouse_look=false
 
 func _notification(what: int) -> void:
-	if what==NOTIFICATION_APPLICATION_FOCUS_OUT:touch_move=Vector2.ZERO;_mouse_look=false;_look_finger=-1
+	if what==NOTIFICATION_APPLICATION_FOCUS_OUT:_release_controls()
 
 func _exit_tree() -> void:
 	if ai!=null:

@@ -413,7 +413,7 @@ func _resume_info() -> Dictionary:
 	var r = save.settings.get("last_run", {})
 	if not r is Dictionary or not r.has("net_path") or not r.has("free") or not r.has("vehicle"): return {}
 	var current_path := SaveResume.network_path(r)
-	if current_path.is_empty(): return {}
+	if current_path.is_empty() or not GameEdition.allows_path(current_path): return {}
 	var restored: Dictionary = r.duplicate(true); restored.net_path = current_path
 	return restored
 
@@ -428,8 +428,9 @@ func _build_home() -> void:
 	logo.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	logo.add_child(UiTheme.icon_rect("tram", 40, Color("#04201c")))
 	var tv := VBoxContainer.new(); tv.add_theme_constant_override("separation", -4); brand.add_child(tv)
-	tv.add_child(UiTheme.label_("Tram Sim France", UiTheme.SIZE_H1 if UiLayout.compact(self) else UiTheme.SIZE_DISPLAY, UiTheme.TEXT, true))
-	var sub := UiTheme.label_("Conduisez les tramways de %d villes françaises" % NetworkRegistry.cities().size(), UiTheme.SIZE_SMALL, UiTheme.MUTED)
+	tv.add_child(UiTheme.label_(GameEdition.title(), UiTheme.SIZE_H1 if UiLayout.compact(self) else UiTheme.SIZE_DISPLAY, UiTheme.TEXT, true))
+	var subtitle := "Angers · lignes A, B et C · Citadis 302 et 305" if GameEdition.restricted() else "Conduisez les tramways de %d villes françaises" % NetworkRegistry.cities().size()
+	var sub := UiTheme.label_(subtitle, UiTheme.SIZE_SMALL, UiTheme.MUTED)
 	sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; tv.add_child(sub)
 	var r := _resume_info()
 	if not r.is_empty():
@@ -442,10 +443,28 @@ func _build_home() -> void:
 		["camera", "Explorer la ville", "Caméra libre au-dessus de %s : stations, monuments, jour et nuit.   ·   3" % menu_city, func(): _start_explore()],
 		["tram", "Mode passager", "À pied, montez dans une rame à l’arrêt et voyagez à bord. Intérieurs estimés.", func(): _start_explore(true)],
 		["catalogue", "Catalogue des rames", "Fiches techniques, livrées et lignes de chaque matériel.   ·   C", func(): _open_catalogue("")]]
+	if GameEdition.restricted():
+		cards=[
+			["mission","Conduire","Choisissez la ligne et votre départ, en mission ou en mode libre.   ·   1",func():_open_setup(free_mode)],
+			["tram","Voyager","Marchez en ville et montez dans les Citadis Irigo à l’arrêt.   ·   2",func():_start_explore(true)],
+			["camera","Explorer","Découvrez Angers, ses stations et ses monuments en vue libre.   ·   3",func():_start_explore()]]
+	var edition_card_names: Array[String]=["card_drive","card_passenger","card_explore"]
+	var card_index := 0
 	for c in cards:
 		var b := _card_button(c[0], c[1], c[2]); b.pressed.connect(c[3]); left.add_child(b)
+		if GameEdition.restricted():b.name=edition_card_names[card_index]
 		if UiLayout.compact(self): b.custom_minimum_size.y = 72
-	var tools := HBoxContainer.new(); tools.add_theme_constant_override("separation", 10); left.add_child(tools)
+		card_index+=1
+	var tools: Container
+	if GameEdition.restricted():
+		tools=HFlowContainer.new();tools.add_theme_constant_override("h_separation",10);tools.add_theme_constant_override("v_separation",8)
+	else:
+		tools=HBoxContainer.new();tools.add_theme_constant_override("separation",10)
+	left.add_child(tools)
+	if GameEdition.restricted():
+		var catalogue := UiTheme.button("Rames et livrées","catalogue","ghost",Vector2(0,48));catalogue.name="catalogue_secondary"
+		catalogue.accessibility_name="Catalogue des Citadis et éditeur de livrée";catalogue.tooltip_text="Catalogue des rames (C)"
+		catalogue.pressed.connect(func():_open_catalogue(menu_city));tools.add_child(catalogue)
 	var bs := UiTheme.button("Réglages", "switch", "normal", Vector2(0, 48)); bs.name = "settings"; bs.tooltip_text = "Réglages (G)"
 	bs.pressed.connect(_open_settings); tools.add_child(bs)
 	var bh := UiTheme.button("Aide", "help", "ghost", Vector2(0, 48)); bh.tooltip_text = "Aide clavier (F1)"; bh.pressed.connect(_toggle_help); tools.add_child(bh)
@@ -511,6 +530,7 @@ func _spacer(h: float) -> Control:
 func _card_button(icon_name: String, title: String, desc: String) -> Button:
 	var b := Button.new(); b.custom_minimum_size = Vector2(0, 84); b.name = "card_" + icon_name
 	b.tooltip_text = desc; b.set_meta("title", title)
+	b.focus_mode=Control.FOCUS_ALL;b.accessibility_name=title;b.accessibility_description=desc
 	b.add_theme_stylebox_override("normal", UiTheme.box(Color(UiTheme.SURFACE_2, 0.8), 18, 16, UiTheme.BORDER, 1))
 	b.add_theme_stylebox_override("hover", UiTheme.box(UiTheme.SURFACE_3, 18, 16, Color(UiTheme.ACCENT, 0.7), 2))
 	b.add_theme_stylebox_override("pressed", UiTheme.box(Color(UiTheme.ACCENT, 0.3), 18, 16, UiTheme.ACCENT, 2))
@@ -610,26 +630,32 @@ func _build_setup() -> void:
 	sc.size_flags_stretch_ratio = 1.0; body.add_child(sc)
 	var box := VBoxContainer.new(); box.size_flags_horizontal = Control.SIZE_EXPAND_FILL; box.add_theme_constant_override("separation", 10)
 	sc.add_child(box)
-	var s1 := _step(box, 1, "Ville")
 	# grand écran : liste filtrable + carte de France ; compact : sélecteur plein écran avec recherche
 	var picker: Control
-	if compact:
-		var co := _opt(s1, "Ville"); co.choice_title = "Ville"
-		for c in cities: co.add_item(c)
-		co.selected = maxi(0, cities.find(city_ref[0])); picker = co
+	if GameEdition.restricted():
+		var identity := UiTheme.panel(Color(UiTheme.SURFACE,.8),16,14);identity.name="edition_identity";box.add_child(identity)
+		var label := UiTheme.label_("Angers · lignes A, B et C · réseau installé",UiTheme.SIZE_SMALL,UiTheme.TEXT,true)
+		label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;identity.add_child(label)
 	else:
-		picker = CityPicker.new(cities, city_ref[0], true); s1.add_child(picker)
-	var s2 := _step(box, 2, "Ligne et départ")
+		var s1 := _step(box, 1, "Ville")
+		if compact:
+			var co := _opt(s1, "Ville"); co.choice_title = "Ville"
+			for c in cities: co.add_item(c)
+			co.selected = maxi(0, cities.find(city_ref[0])); picker = co
+		else:
+			picker = CityPicker.new(cities, city_ref[0], true); s1.add_child(picker)
+	var first_step := 1 if GameEdition.restricted() else 2
+	var s2 := _step(box, first_step, "Ligne et départ")
 	var line_row := _row(s2, "Ligne"); var line_opt: TouchChoice = line_row.get_child(1); line_opt.name = "line_choice"
 	var scen_box := VBoxContainer.new(); scen_box.add_theme_constant_override("separation", 6); scen_box.name = "missions"; s2.add_child(scen_box)
 	var mis_row := _row(s2, "Service"); var mis_opt: TouchChoice = mis_row.get_child(1)
 	var st_row := _row(s2, "Départ"); var st_opt: TouchChoice = st_row.get_child(1); st_opt.name = "stop_choice"
-	var s3 := _step(box, 3, "Rame")
+	var s3 := _step(box, first_step+1, "Rame")
 	var veh_opt := _opt(s3, "Matériel")
 	var specs := HFlowContainer.new(); specs.add_theme_constant_override("h_separation", 8); specs.add_theme_constant_override("v_separation", 8)
 	s3.add_child(specs)
 	var est := UiTheme.label_("", UiTheme.SIZE_CAPTION, UiTheme.MUTED); est.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; s3.add_child(est)
-	var s4 := _step(box, 4, "Ambiance")
+	var s4 := _step(box, first_step+2, "Ambiance")
 	var time_opt := _opt(s4, "Heure")
 	for t in ["Heure réelle du service", "Jour (12 h)", "Coucher de soleil (20 h)", "Nuit (23 h)", "Cycle accéléré (1 h = 1 min)"]: time_opt.add_item(t)
 	time_opt.selected = int(save.settings.get("time_mode", 0))
@@ -658,7 +684,7 @@ func _build_setup() -> void:
 	var spacer_ := Control.new(); spacer_.size_flags_vertical = Control.SIZE_EXPAND_FILL; sv.add_child(spacer_)
 	var go := UiTheme.button("Lancer", "play", "primary", Vector2(0, 64 if compact else 72)); go.add_theme_font_size_override("font_size", 22 if compact else 28)
 	go.name = "start"; go.tooltip_text = "Lancer (Entrée)"; sv.add_child(go)
-	_menu = {"go": go, "picker": picker, "b_mis": b_mis, "b_free": b_free, "back": back}
+	_menu = {"go": go, "picker": picker, "line":line_opt, "b_mis": b_mis, "b_free": b_free, "back": back}
 	# état du menu (tableaux partagés : modifiés en place depuis les lambdas)
 	var all_nets: Array = NetworkRegistry.entries()
 	var city_nets: Array = []
@@ -783,7 +809,7 @@ func _build_setup() -> void:
 		_show_bg(c)
 		if city_preload.is_ready(c): reload_city.call()
 	if picker is CityPicker: picker.chosen.connect(city_changed)
-	else: (picker as TouchChoice).item_selected.connect(func(i): city_changed.call(cities[i]))
+	elif picker is TouchChoice: (picker as TouchChoice).item_selected.connect(func(i): city_changed.call(cities[i]))
 	line_opt.item_selected.connect(full)
 	b_mis.toggled.connect(func(on): if on: free_mode = false; build_scen.call(); full.call())
 	b_free.toggled.connect(func(on): if on: free_mode = true; build_scen.call(); full.call())
@@ -802,7 +828,8 @@ func _build_setup() -> void:
 		if pick.get("free",false):b_free.button_pressed=true;b_mis.button_pressed=false;free_mode=true
 		if str(pick.city) in cities:
 			if picker is CityPicker: picker.pick(str(pick.city))
-			else: picker.select(cities.find(str(pick.city))); city_changed.call(str(pick.city))
+			elif picker is TouchChoice: picker.select(cities.find(str(pick.city))); city_changed.call(str(pick.city))
+			else: city_changed.call(str(pick.city))
 			for i in city_nets.size():
 				if city_nets[i].path != pick.path or city_nets[i].get("free_only", false): continue
 				if b_free.button_pressed:
@@ -948,6 +975,24 @@ func _close_settings() -> void:
 
 ## Réglages : données des villes téléchargées (espace, suppression, mises à jour) et serveur de données (avancé).
 func _data_settings(v: VBoxContainer) -> void:
+	if GameEdition.offline():
+		v.add_child(UiTheme.label_("Angers embarqué", UiTheme.SIZE_H2, UiTheme.TEXT, true))
+		var description := UiTheme.label_("Réseau et ressources installés avec le jeu. Aucune connexion nécessaire pour jouer.", UiTheme.SIZE_SMALL, UiTheme.MUTED)
+		description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; v.add_child(description)
+		var copy := UiTheme.button("Importer une copie de sauvegarde…", "folder", "normal", Vector2(0, 48))
+		copy.name = "import_save"; v.add_child(copy)
+		copy.pressed.connect(func():
+			var dialog := FileDialog.new(); dialog.title = "Copier une sauvegarde TramSim"
+			dialog.access = FileDialog.ACCESS_FILESYSTEM; dialog.file_mode = FileDialog.FILE_MODE_OPEN_FILE
+			dialog.filters = PackedStringArray(["*.json ; Sauvegardes TramSim"])
+			add_child(dialog); dialog.popup_centered_ratio(0.85)
+			dialog.file_selected.connect(func(path):
+				var result := GameEdition.import_save(path)
+				if result.get("ok", false): save = result.data
+				description.text = str(result.get("message", "Import impossible ; fichiers conservés."))
+				dialog.queue_free())
+			dialog.canceled.connect(dialog.queue_free))
+		return
 	_ensure_city_preload()
 	var box := VBoxContainer.new(); box.name = "data_settings"; box.add_theme_constant_override("separation", 8); v.add_child(box)
 	var fill := func(self_ref: Callable) -> void:
@@ -1000,6 +1045,8 @@ func _menu_key(k: int, ev: InputEventKey) -> bool:
 	if focus is LineEdit:
 		if k == KEY_ESCAPE: focus.release_focus(); return true
 		return false
+	# Let the focused button consume Enter instead of launching another mode behind it.
+	if focus is BaseButton and k in [KEY_ENTER,KEY_KP_ENTER]:return false
 	var setup := menu_page == "setup"
 	match k:
 		KEY_ESCAPE, KEY_BACKSPACE:
@@ -1012,10 +1059,11 @@ func _menu_key(k: int, ev: InputEventKey) -> bool:
 			return true
 		KEY_1, KEY_KP_1:
 			if setup: _menu.b_mis.button_pressed = true
-			else: _open_setup(false)
+			else: _open_setup(free_mode if GameEdition.restricted() else false)
 			return true
 		KEY_2, KEY_KP_2:
 			if setup: _menu.b_free.button_pressed = true
+			elif GameEdition.restricted():_start_explore(true)
 			else: _open_setup(true)
 			return true
 		KEY_3, KEY_KP_3:
@@ -1027,7 +1075,8 @@ func _menu_key(k: int, ev: InputEventKey) -> bool:
 		KEY_SLASH, KEY_KP_DIVIDE, KEY_F:
 			if setup and (k != KEY_F or ev.ctrl_pressed):
 				if _menu.picker is CityPicker: _menu.picker.search.grab_focus()
-				else: _menu.picker.open_picker()
+				elif _menu.picker is TouchChoice: _menu.picker.open_picker()
+				elif _menu.get("line") is TouchChoice:_menu.line.open_picker()
 				return true
 		KEY_PAGEUP, KEY_PAGEDOWN:
 			if setup and _menu.picker is CityPicker: _menu.picker.step(-1 if k == KEY_PAGEUP else 1); return true
@@ -1171,14 +1220,14 @@ func _start_prepared(with_intro: bool = false) -> void:
 	# DayNight applique déjà le budget d’ombres mobile.
 	if OS.has_feature("mobile") and view.city: view.city.radius = 450.0
 	_intro_radius = view.city.radius if view.city else 0.0
-	if with_intro and view.city:
-		view.city.radius = minf(_intro_radius, 450.0)
+	if view.city:
+		view.city.activation_budget_usec = 1000 if OS.has_feature("mobile") else 2000
 		view.city.enable_async_lod()
+		if with_intro: view.city.radius = minf(_intro_radius, 450.0)
 	view.update_from(session, true)
 	# Near detail streams during the aerial move; large-area geography is already resident.
 	if view.city:
-		if with_intro: view.city.update(view.cam.global_position, 0)
-		else: view.city.warm(view.cam.global_position)
+		view.city.update(view.cam.global_position, 0)
 	view.cam.current = true
 	tram_audio = TramAudio.new(view, bell); add_child(tram_audio)   # moteur sonore de la rame
 	_build_hud()

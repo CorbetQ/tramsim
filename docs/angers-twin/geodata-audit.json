@@ -1,0 +1,2809 @@
+{
+  "schema": 1,
+  "dataset": "angers_digital_twin_preflight",
+  "report_version": 1,
+  "scope": "Angers only; offline audit and preparation coordinates, shipped geometry unchanged",
+  "source_lock_id": "angers-existing-geodata-2026-12-02-v1",
+  "source_code_reference": "a1478c25bd62deedea30134f57667f9e0fb98b4b",
+  "frozen_inputs": [
+    {
+      "path": "data/free/angers.json",
+      "sha256": "42018386368030b1dc6d7ec4fb727b65b8745275358707f84fcd89393fb26331",
+      "bytes": 670979,
+      "status": "locked"
+    },
+    {
+      "path": "data/networks/angers_a.json",
+      "sha256": "e38765516cb450115fb2a40487266db6f8c5f13dda347ae6fc35b3a38cdc1178",
+      "bytes": 217685,
+      "status": "locked"
+    },
+    {
+      "path": "data/networks/angers_b.json",
+      "sha256": "3aa9f83fd987a9433ad950d062b0cf442604ba58b905b05e27a66698d8c62f43",
+      "bytes": 161864,
+      "status": "locked"
+    },
+    {
+      "path": "data/networks/angers_c.json",
+      "sha256": "db982a9a43f94bc3a162e08364e1c55b769d12efeb4ecfb699a2c140c1db4e48",
+      "bytes": 195428,
+      "status": "locked"
+    },
+    {
+      "path": "data/geography/osm/angers.json.gz",
+      "sha256": "b30607fd78f8c44fabe6a296c83ba276058e8b3602b7e1b80ca3ad7b155beed6",
+      "bytes": 67690,
+      "status": "locked"
+    },
+    {
+      "path": "data/geography/osm/angers_shelters.json.gz",
+      "sha256": "01fbd0ad6d1958cd18f81faf24655b5ca28e06306e437cf1310120c41b834006",
+      "bytes": 83690,
+      "status": "locked"
+    },
+    {
+      "path": "data/geography/ign_rail/angers.json.gz",
+      "sha256": "00d0564f8ae58fa9ddc1aeb9c47c7575d3d86fb4a8336138fe7c6fcc7bbf7fcf",
+      "bytes": 10731,
+      "status": "locked"
+    },
+    {
+      "path": "data/geography/depot_buildings/angers.json.gz",
+      "sha256": "8169dabbf7f4375be871e63a3fc678ee6d9a45ee6a6d34e0c01106dc8dfd7b4e",
+      "bytes": 4223,
+      "status": "locked"
+    },
+    {
+      "path": "data/geography/reference/angers.json.gz",
+      "sha256": "1296de5308378a36901739b2a2c07289620f6d384f7f303b40909bd85b33ead8",
+      "bytes": 50861,
+      "status": "locked"
+    },
+    {
+      "path": "data/scenes/angers.json",
+      "sha256": "b91c5a71e4ca123d26c5a211c3bba72132baba4b78f46dd204d630f4763a4ddf",
+      "bytes": 6789,
+      "status": "locked"
+    },
+    {
+      "path": "data/scenes/angers.bin",
+      "sha256": "2a39c342ca7de0783e8ddd4fd0ad2203e04c51170e37a66bce5abc1022b82eb0",
+      "bytes": 3752330,
+      "status": "locked"
+    },
+    {
+      "path": "data/scenes/angers_terrain.json",
+      "sha256": "2ee40eda060f5832fe7c28478765a3df22b625a4e96214337e9727122d1c4293",
+      "bytes": 623,
+      "status": "locked"
+    },
+    {
+      "path": "data/scenes/angers_ground.bin",
+      "sha256": "4bd60f37a79006bb8d5d36e593c5bb831adb8d28a597886b4ae7a360cff52ace",
+      "bytes": 2259651,
+      "status": "locked"
+    },
+    {
+      "path": "data/scenes/angers_land.bin",
+      "sha256": "b9e8748c84ec49daef58fcb58d674220535182b39a9ee9138f2c776d0e4ad426",
+      "bytes": 31221,
+      "status": "locked"
+    },
+    {
+      "path": "data/scenes/angers_bridges.json",
+      "sha256": "6866f745975256fc17710fab5b0b5e18f6c83f0dda5524f6819f7caa265b47ca",
+      "bytes": 251,
+      "status": "locked"
+    },
+    {
+      "path": "data/scenes/angers_road_levels.json",
+      "sha256": "00d7ca03e61013be7577b56b98ea4f2f5d8cbfe6d62c5263d4dd082582e2a8e1",
+      "bytes": 134,
+      "status": "locked"
+    },
+    {
+      "path": "data/scenes/angers_track.json",
+      "sha256": "43f4c92cbb536febb5a43a36d6ec6a2d0487f0cb19a52366da25d4bb1ee1b155",
+      "bytes": 43194,
+      "status": "locked"
+    },
+    {
+      "path": "data/station_models/angers.json",
+      "sha256": "6737e9ffe6df71dc4040e5ce180fa31f5ec4fa3f67e213ac8b6111f968773a46",
+      "bytes": 692373,
+      "status": "locked"
+    },
+    {
+      "path": "data/station_models/angers_landmarks.source.json",
+      "sha256": "94151a75a88247f8b1ca1db8b6c435552f7d7d75b8872ff007b1cdbd7c13c30d",
+      "bytes": 71140,
+      "status": "locked"
+    },
+    {
+      "path": "tools/import/angers_station_references.json",
+      "sha256": "27ca7d5b93c27cdcbdef0b0c8cc5f422fe2210b1d9955b938b86a608bd96d49f",
+      "bytes": 156758,
+      "status": "locked"
+    },
+    {
+      "path": "docs/angers-twin/lidar-metadata-sample.json",
+      "sha256": "f84d12c01171f4de4638850cc7faa4ae13888db14cd34386f67c08bf00ce71ef",
+      "bytes": 5906,
+      "status": "locked"
+    }
+  ],
+  "frame": {
+    "version": 1,
+    "runtime_frame": "legacy_spherical_local_x_east_z_south",
+    "runtime_migration_active": false,
+    "origin_lat_lon": [
+      47.443902,
+      -0.554032
+    ],
+    "alt0_m": 37.9,
+    "earth_radius_m": 6371008.8,
+    "preparation_horizontal_crs": "EPSG:2154",
+    "preparation_vertical_crs": "EPSG:5720",
+    "geographic_projection_input": "EPSG:4171 RGF93; WGS84 archive numbers assumed RGF93",
+    "datum_epoch_transform_applied": false,
+    "vertical_transform_applied": false,
+    "height_policy": "IGN69 normal heights assumed from source; never accept GNSS ellipsoidal heights implicitly",
+    "adapter_order": {
+      "legacy": [
+        "x_east",
+        "z_south",
+        "y_relative"
+      ],
+      "projected": [
+        "easting",
+        "northing",
+        "height_IGN69"
+      ]
+    }
+  },
+  "layer_frames": [
+    {
+      "layer": "angers_libre",
+      "origin_lat_lon": [
+        47.443902,
+        -0.554032
+      ],
+      "alt0_m": 37.9,
+      "to_physical_legacy": {
+        "scale_xyz": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "translation_xyz_m": [
+          0.0,
+          0.0,
+          -0.0
+        ]
+      }
+    },
+    {
+      "layer": "angers_a",
+      "origin_lat_lon": [
+        47.443902,
+        -0.554032
+      ],
+      "alt0_m": 37.9,
+      "to_physical_legacy": {
+        "scale_xyz": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "translation_xyz_m": [
+          0.0,
+          0.0,
+          -0.0
+        ]
+      }
+    },
+    {
+      "layer": "angers_b",
+      "origin_lat_lon": [
+        47.489111,
+        -0.526948
+      ],
+      "alt0_m": 37.9,
+      "to_physical_legacy": {
+        "scale_xyz": [
+          1.0008604526325837,
+          1.0,
+          1.0
+        ],
+        "translation_xyz_m": [
+          2036.7855687620822,
+          0.0,
+          -5027.018382277771
+        ]
+      }
+    },
+    {
+      "layer": "angers_c",
+      "origin_lat_lon": [
+        47.443902,
+        -0.554032
+      ],
+      "alt0_m": 37.9,
+      "to_physical_legacy": {
+        "scale_xyz": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "translation_xyz_m": [
+          0.0,
+          0.0,
+          -0.0
+        ]
+      }
+    }
+  ],
+  "frame_mismatches": [],
+  "adapter_roundtrip_m": {
+    "count": 14091,
+    "p50_m": 0.0,
+    "p95_m": 0.0,
+    "max_m": 0.0,
+    "tolerance_m": 1e-06,
+    "all_within_tolerance": true,
+    "meaning": "numerical adapter reversibility only; not source or surveyed accuracy"
+  },
+  "corridor": {
+    "horizontal_crs": "EPSG:2154",
+    "buffer_m": 200,
+    "bounds_en_m": [
+      428445.387,
+      6710609.783,
+      434727.102,
+      6718802.689
+    ],
+    "area_method": "union of projected buffered polylines; cell centers and conservative half-diagonal bounds",
+    "area_grid_m": 25.0,
+    "estimated_area_m2": 8739375.0,
+    "area_lower_bound_m2": 8012500.0,
+    "area_upper_bound_m2": 9465000.0,
+    "audit_tile_m": 400.0,
+    "audit_tile_origin_en_m": [
+      0,
+      0
+    ],
+    "audit_tiles": [
+      [
+        1071,
+        16785
+      ],
+      [
+        1071,
+        16786
+      ],
+      [
+        1071,
+        16787
+      ],
+      [
+        1072,
+        16785
+      ],
+      [
+        1072,
+        16786
+      ],
+      [
+        1072,
+        16787
+      ],
+      [
+        1072,
+        16796
+      ],
+      [
+        1073,
+        16785
+      ],
+      [
+        1073,
+        16786
+      ],
+      [
+        1073,
+        16795
+      ],
+      [
+        1073,
+        16796
+      ],
+      [
+        1073,
+        16797
+      ],
+      [
+        1074,
+        16785
+      ],
+      [
+        1074,
+        16786
+      ],
+      [
+        1074,
+        16793
+      ],
+      [
+        1074,
+        16794
+      ],
+      [
+        1074,
+        16795
+      ],
+      [
+        1074,
+        16796
+      ],
+      [
+        1075,
+        16785
+      ],
+      [
+        1075,
+        16786
+      ],
+      [
+        1075,
+        16791
+      ],
+      [
+        1075,
+        16792
+      ],
+      [
+        1075,
+        16793
+      ],
+      [
+        1075,
+        16794
+      ],
+      [
+        1075,
+        16795
+      ],
+      [
+        1076,
+        16784
+      ],
+      [
+        1076,
+        16785
+      ],
+      [
+        1076,
+        16786
+      ],
+      [
+        1076,
+        16790
+      ],
+      [
+        1076,
+        16791
+      ],
+      [
+        1076,
+        16792
+      ],
+      [
+        1076,
+        16793
+      ],
+      [
+        1077,
+        16784
+      ],
+      [
+        1077,
+        16785
+      ],
+      [
+        1077,
+        16790
+      ],
+      [
+        1077,
+        16791
+      ],
+      [
+        1077,
+        16792
+      ],
+      [
+        1078,
+        16776
+      ],
+      [
+        1078,
+        16777
+      ],
+      [
+        1078,
+        16778
+      ],
+      [
+        1078,
+        16779
+      ],
+      [
+        1078,
+        16784
+      ],
+      [
+        1078,
+        16785
+      ],
+      [
+        1078,
+        16790
+      ],
+      [
+        1078,
+        16791
+      ],
+      [
+        1078,
+        16792
+      ],
+      [
+        1079,
+        16776
+      ],
+      [
+        1079,
+        16777
+      ],
+      [
+        1079,
+        16778
+      ],
+      [
+        1079,
+        16779
+      ],
+      [
+        1079,
+        16784
+      ],
+      [
+        1079,
+        16785
+      ],
+      [
+        1079,
+        16786
+      ],
+      [
+        1079,
+        16790
+      ],
+      [
+        1079,
+        16791
+      ],
+      [
+        1079,
+        16792
+      ],
+      [
+        1080,
+        16776
+      ],
+      [
+        1080,
+        16777
+      ],
+      [
+        1080,
+        16778
+      ],
+      [
+        1080,
+        16779
+      ],
+      [
+        1080,
+        16780
+      ],
+      [
+        1080,
+        16781
+      ],
+      [
+        1080,
+        16782
+      ],
+      [
+        1080,
+        16783
+      ],
+      [
+        1080,
+        16784
+      ],
+      [
+        1080,
+        16785
+      ],
+      [
+        1080,
+        16786
+      ],
+      [
+        1080,
+        16787
+      ],
+      [
+        1080,
+        16788
+      ],
+      [
+        1080,
+        16789
+      ],
+      [
+        1080,
+        16790
+      ],
+      [
+        1080,
+        16791
+      ],
+      [
+        1081,
+        16776
+      ],
+      [
+        1081,
+        16777
+      ],
+      [
+        1081,
+        16779
+      ],
+      [
+        1081,
+        16780
+      ],
+      [
+        1081,
+        16781
+      ],
+      [
+        1081,
+        16782
+      ],
+      [
+        1081,
+        16783
+      ],
+      [
+        1081,
+        16784
+      ],
+      [
+        1081,
+        16785
+      ],
+      [
+        1081,
+        16786
+      ],
+      [
+        1081,
+        16787
+      ],
+      [
+        1081,
+        16788
+      ],
+      [
+        1081,
+        16789
+      ],
+      [
+        1081,
+        16790
+      ],
+      [
+        1081,
+        16791
+      ],
+      [
+        1082,
+        16783
+      ],
+      [
+        1082,
+        16784
+      ],
+      [
+        1082,
+        16785
+      ],
+      [
+        1082,
+        16786
+      ],
+      [
+        1082,
+        16787
+      ],
+      [
+        1082,
+        16789
+      ],
+      [
+        1082,
+        16790
+      ],
+      [
+        1083,
+        16784
+      ],
+      [
+        1083,
+        16785
+      ],
+      [
+        1084,
+        16783
+      ],
+      [
+        1084,
+        16784
+      ],
+      [
+        1084,
+        16785
+      ],
+      [
+        1085,
+        16783
+      ],
+      [
+        1085,
+        16784
+      ],
+      [
+        1085,
+        16785
+      ],
+      [
+        1085,
+        16786
+      ],
+      [
+        1085,
+        16787
+      ],
+      [
+        1085,
+        16788
+      ],
+      [
+        1085,
+        16789
+      ],
+      [
+        1085,
+        16790
+      ],
+      [
+        1086,
+        16784
+      ],
+      [
+        1086,
+        16785
+      ],
+      [
+        1086,
+        16786
+      ],
+      [
+        1086,
+        16787
+      ],
+      [
+        1086,
+        16788
+      ],
+      [
+        1086,
+        16789
+      ],
+      [
+        1086,
+        16790
+      ]
+    ],
+    "audit_tile_count": 114,
+    "tile_policy": "preparation inventory only; these Lambert93 indices are NOT runtime scenery tile indices"
+  },
+  "graphs": [
+    {
+      "network_id": "angers_libre",
+      "edges": 326,
+      "nodes": 290,
+      "stations_directional": 84,
+      "station_names": [
+        "Acacias",
+        "Allonneau-Dunant",
+        "Avrillé-Ardenne",
+        "Bamako",
+        "Bascule",
+        "Beaussier",
+        "Belle-Beille Campus",
+        "Berges de Maine",
+        "Bois du Roy",
+        "Brisepotière",
+        "CHU-Hôpital",
+        "Capucins",
+        "Centre de Congrès",
+        "Conservatoire",
+        "Deux-Croix",
+        "Doutre-Maine",
+        "Europe",
+        "Farcy",
+        "Foch-Haras",
+        "Foch-Maison Bleue",
+        "Hauts de St-Aubin",
+        "Hôtel de Ville",
+        "Jean Moulin",
+        "Jean Vilar",
+        "Jean XXIII",
+        "La Barre",
+        "La Fayette",
+        "Le Quai",
+        "Les Gares",
+        "Molière",
+        "Monplaisir",
+        "Montaigne",
+        "Patton",
+        "Plateau Mayenne",
+        "Ralliement",
+        "Roseraie",
+        "St-Gilles",
+        "St-Serge Université",
+        "Strasbourg",
+        "Terra Botanica",
+        "Verneau",
+        "Élysée"
+      ],
+      "service_edges": 64,
+      "polyline_length_sum_m": 47933.162,
+      "length_semantics": "sum of supplied edges; not advertised route length or deduplicated track-km",
+      "height_range_assumed_IGN69_m": [
+        19.876,
+        57.735
+      ],
+      "max_abs_grade_segments_at_least_1m": 0.08046,
+      "undirected_component_node_counts": [
+        290
+      ],
+      "dead_end_nodes": 16,
+      "source_endpoint_displacement_m": {
+        "count": 652,
+        "p50_m": 0.065077,
+        "p95_m": 0.293173,
+        "max_m": 0.641291
+      },
+      "junction_horizontal_gap_m": {
+        "count": 451,
+        "p50_m": 0.0,
+        "p95_m": 0.000224,
+        "max_m": 0.000583
+      },
+      "junction_vertical_gap_m": {
+        "count": 451,
+        "p50_m": 0.0,
+        "p95_m": 0.0,
+        "max_m": 0.0
+      },
+      "junction_gaps_over_1cm": [],
+      "structural_errors": [],
+      "warnings": [
+        {
+          "kind": "declared_length_differs_from_polyline",
+          "edge": "osm:119067312:0",
+          "polyline_m": 575.39073,
+          "declared_m": 576.263
+        },
+        {
+          "kind": "declared_length_differs_from_polyline",
+          "edge": "osm:119143305:0",
+          "polyline_m": 57.002907,
+          "declared_m": 57.509
+        },
+        {
+          "kind": "declared_length_differs_from_polyline",
+          "edge": "osm:243232989:0",
+          "polyline_m": 47.753896,
+          "declared_m": 48.277
+        },
+        {
+          "kind": "declared_length_differs_from_polyline",
+          "edge": "osm:243233000:0",
+          "polyline_m": 109.24248,
+          "declared_m": 109.897
+        },
+        {
+          "kind": "declared_length_differs_from_polyline",
+          "edge": "osm:243443524:1",
+          "polyline_m": 142.77383,
+          "declared_m": 143.401
+        },
+        {
+          "kind": "declared_length_differs_from_polyline",
+          "edge": "osm:243472124:5",
+          "polyline_m": 175.713205,
+          "declared_m": 176.926
+        },
+        {
+          "kind": "declared_length_differs_from_polyline",
+          "edge": "osm:244957586:1",
+          "polyline_m": 1743.121843,
+          "declared_m": 1744.011
+        },
+        {
+          "kind": "declared_length_differs_from_polyline",
+          "edge": "osm:245419323:1",
+          "polyline_m": 735.467072,
+          "declared_m": 736.126
+        },
+        {
+          "kind": "declared_length_differs_from_polyline",
+          "edge": "osm:246328258:1",
+          "polyline_m": 2218.047906,
+          "declared_m": 2220.185
+        },
+        {
+          "kind": "declared_length_differs_from_polyline",
+          "edge": "osm:573568163:1",
+          "polyline_m": 118.746225,
+          "declared_m": 119.411
+        },
+        {
+          "kind": "declared_length_differs_from_polyline",
+          "edge": "osm:677703900:0",
+          "polyline_m": 754.735525,
+          "declared_m": 755.252
+        },
+        {
+          "kind": "declared_length_differs_from_polyline",
+          "edge": "osm:677703900:1",
+          "polyline_m": 663.679955,
+          "declared_m": 664.212
+        },
+        {
+          "kind": "declared_length_differs_from_polyline",
+          "edge": "osm:677703901:3",
+          "polyline_m": 1764.61303,
+          "declared_m": 1765.432
+        },
+        {
+          "kind": "declared_length_differs_from_polyline",
+          "edge": "osm:700726261:0",
+          "polyline_m": 132.232304,
+          "declared_m": 132.953
+        },
+        {
+          "kind": "declared_length_differs_from_polyline",
+          "edge": "osm:755747406:0",
+          "polyline_m": 159.087963,
+          "declared_m": 159.972
+        },
+        {
+          "kind": "declared_length_differs_from_polyline",
+          "edge": "osm:866803099:1",
+          "polyline_m": 1033.187316,
+          "declared_m": 1034.002
+        },
+        {
+          "kind": "declared_length_differs_from_polyline",
+          "edge": "osm:866803100:0",
+          "polyline_m": 1063.227052,
+          "declared_m": 1063.859
+        },
+        {
+          "kind": "declared_length_differs_from_polyline",
+          "edge": "osm:890141478:0",
+          "polyline_m": 69.777643,
+          "declared_m": 70.284
+        },
+        {
+          "kind": "declared_length_differs_from_polyline",
+          "edge": "osm:890151133:0",
+          "polyline_m": 909.773034,
+          "declared_m": 910.445
+        },
+        {
+          "kind": "declared_length_differs_from_polyline",
+          "edge": "osm:890151137:0",
+          "polyline_m": 256.244358,
+          "declared_m": 257.476
+        },
+        {
+          "kind": "declared_length_differs_from_polyline",
+          "edge": "osm:890151138:0",
+          "polyline_m": 643.56595,
+          "declared_m": 644.85
+        },
+        {
+          "kind": "declared_length_differs_from_polyline",
+          "edge": "osm:973053075:0",
+          "polyline_m": 535.7076,
+          "declared_m": 536.39
+        },
+        {
+          "kind": "declared_length_differs_from_polyline",
+          "edge": "osm:973053076:0",
+          "polyline_m": 534.224043,
+          "declared_m": 534.909
+        },
+        {
+          "kind": "declared_length_differs_from_polyline",
+          "edge": "osm:987055790:0",
+          "polyline_m": 56.039404,
+          "declared_m": 56.617
+        },
+        {
+          "kind": "declared_length_differs_from_polyline",
+          "edge": "osm:998204617:0",
+          "polyline_m": 115.30729,
+          "declared_m": 115.814
+        },
+        {
+          "kind": "declared_length_differs_from_polyline",
+          "edge": "osm:1038264513:0",
+          "polyline_m": 68.286821,
+          "declared_m": 68.828
+        },
+        {
+          "kind": "declared_length_differs_from_polyline",
+          "edge": "osm:1038264514:0",
+          "polyline_m": 63.220119,
+          "declared_m": 63.781
+        }
+      ]
+    },
+    {
+      "network_id": "angers_a",
+      "edges": 50,
+      "nodes": 50,
+      "stations_directional": 50,
+      "station_names": [
+        "Acacias",
+        "Avrillé-Ardenne",
+        "Bamako",
+        "Bascule",
+        "Berges de Maine",
+        "Bois du Roy",
+        "CHU-Hôpital",
+        "Capucins",
+        "Centre de Congrès",
+        "Foch-Haras",
+        "Foch-Maison Bleue",
+        "Hauts de St-Aubin",
+        "Hôtel de Ville",
+        "Jean Moulin",
+        "Jean Vilar",
+        "Jean XXIII",
+        "La Fayette",
+        "Les Gares",
+        "Plateau Mayenne",
+        "Roseraie",
+        "St-Gilles",
+        "St-Serge Université",
+        "Strasbourg",
+        "Terra Botanica",
+        "Verneau"
+      ],
+      "service_edges": 0,
+      "polyline_length_sum_m": 24167.41,
+      "length_semantics": "sum of supplied edges; not advertised route length or deduplicated track-km",
+      "height_range_assumed_IGN69_m": [
+        20.296,
+        57.749
+      ],
+      "max_abs_grade_segments_at_least_1m": 0.071403,
+      "undirected_component_node_counts": [
+        50
+      ],
+      "dead_end_nodes": 0,
+      "source_endpoint_displacement_m": {
+        "count": 0,
+        "p50_m": null,
+        "p95_m": null,
+        "max_m": null
+      },
+      "junction_horizontal_gap_m": {
+        "count": 50,
+        "p50_m": 0.0,
+        "p95_m": 0.0005,
+        "max_m": 60.001342
+      },
+      "junction_vertical_gap_m": {
+        "count": 50,
+        "p50_m": 0.0,
+        "p95_m": 0.0,
+        "max_m": 0.089
+      },
+      "junction_gaps_over_1cm": [
+        {
+          "node": "av0_1_S24",
+          "edges": [
+            "av0_0_appr",
+            "av0_1_24"
+          ],
+          "horizontal_m": 59.931703,
+          "vertical_m": 0.089,
+          "classification": "delivered graph discontinuity; review simplified turnbacks before repair"
+        },
+        {
+          "node": "av0_0_S24",
+          "edges": [
+            "av0_0_24",
+            "av0_1_appr"
+          ],
+          "horizontal_m": 60.001342,
+          "vertical_m": 0.0,
+          "classification": "delivered graph discontinuity; review simplified turnbacks before repair"
+        }
+      ],
+      "structural_errors": [],
+      "warnings": [
+        {
+          "kind": "declared_length_differs_from_polyline",
+          "edge": "av0_0_1",
+          "polyline_m": 800.527128,
+          "declared_m": 801.2
+        },
+        {
+          "kind": "declared_length_differs_from_polyline",
+          "edge": "av0_0_2",
+          "polyline_m": 500.537158,
+          "declared_m": 502.1
+        },
+        {
+          "kind": "declared_length_differs_from_polyline",
+          "edge": "av0_0_3",
+          "polyline_m": 679.023461,
+          "declared_m": 679.7
+        },
+        {
+          "kind": "declared_length_differs_from_polyline",
+          "edge": "av0_0_7",
+          "polyline_m": 358.149387,
+          "declared_m": 359.2
+        },
+        {
+          "kind": "declared_length_differs_from_polyline",
+          "edge": "av0_0_10",
+          "polyline_m": 326.595507,
+          "declared_m": 327.1
+        },
+        {
+          "kind": "declared_length_differs_from_polyline",
+          "edge": "av0_0_12",
+          "polyline_m": 455.196786,
+          "declared_m": 458.0
+        },
+        {
+          "kind": "declared_length_differs_from_polyline",
+          "edge": "av0_0_13",
+          "polyline_m": 448.973853,
+          "declared_m": 449.7
+        },
+        {
+          "kind": "declared_length_differs_from_polyline",
+          "edge": "av0_0_14",
+          "polyline_m": 664.1368,
+          "declared_m": 665.4
+        },
+        {
+          "kind": "declared_length_differs_from_polyline",
+          "edge": "av0_0_16",
+          "polyline_m": 736.507554,
+          "declared_m": 737.5
+        },
+        {
+          "kind": "declared_length_differs_from_polyline",
+          "edge": "av0_0_18",
+          "polyline_m": 757.432054,
+          "declared_m": 758.8
+        },
+        {
+          "kind": "declared_length_differs_from_polyline",
+          "edge": "av0_0_19",
+          "polyline_m": 599.30113,
+          "declared_m": 600.0
+        },
+        {
+          "kind": "declared_length_differs_from_polyline",
+          "edge": "av0_0_24",
+          "polyline_m": 454.384738,
+          "declared_m": 454.9
+        },
+        {
+          "kind": "declared_length_differs_from_polyline",
+          "edge": "av0_1_2",
+          "polyline_m": 291.620072,
+          "declared_m": 292.2
+        },
+        {
+          "kind": "declared_length_differs_from_polyline",
+          "edge": "av0_1_6",
+          "polyline_m": 610.309238,
+          "declared_m": 611.2
+        },
+        {
+          "kind": "declared_length_differs_from_polyline",
+          "edge": "av0_1_7",
+          "polyline_m": 756.945816,
+          "declared_m": 758.1
+        },
+        {
+          "kind": "declared_length_differs_from_polyline",
+          "edge": "av0_1_9",
+          "polyline_m": 731.258576,
+          "declared_m": 732.3
+        },
+        {
+          "kind": "declared_length_differs_from_polyline",
+          "edge": "av0_1_11",
+          "polyline_m": 663.889618,
+          "declared_m": 665.3
+        },
+        {
+          "kind": "declared_length_differs_from_polyline",
+          "edge": "av0_1_12",
+          "polyline_m": 456.970038,
+          "declared_m": 457.8
+        },
+        {
+          "kind": "declared_length_differs_from_polyline",
+          "edge": "av0_1_13",
+          "polyline_m": 458.485231,
+          "declared_m": 461.0
+        },
+        {
+          "kind": "declared_length_differs_from_polyline",
+          "edge": "av0_1_15",
+          "polyline_m": 319.597212,
+          "declared_m": 320.1
+        },
+        {
+          "kind": "declared_length_differs_from_polyline",
+          "edge": "av0_1_18",
+          "polyline_m": 361.150928,
+          "declared_m": 362.1
+        },
+        {
+          "kind": "declared_length_differs_from_polyline",
+          "edge": "av0_1_22",
+          "polyline_m": 678.775763,
+          "declared_m": 679.6
+        },
+        {
+          "kind": "declared_length_differs_from_polyline",
+          "edge": "av0_1_23",
+          "polyline_m": 481.54939,
+          "declared_m": 483.1
+        },
+        {
+          "kind": "declared_length_differs_from_polyline",
+          "edge": "av0_1_24",
+          "polyline_m": 820.789792,
+          "declared_m": 821.4
+        }
+      ]
+    },
+    {
+      "network_id": "angers_b",
+      "edges": 36,
+      "nodes": 36,
+      "stations_directional": 36,
+      "station_names": [
+        "Allonneau-Dunant",
+        "Beaussier",
+        "Belle-Beille Campus",
+        "Brisepotière",
+        "Centre de Congrès",
+        "Conservatoire",
+        "Deux-Croix",
+        "Doutre-Maine",
+        "Europe",
+        "Farcy",
+        "La Barre",
+        "Le Quai",
+        "Molière",
+        "Monplaisir",
+        "Montaigne",
+        "Patton",
+        "St-Serge Université",
+        "Élysée"
+      ],
+      "service_edges": 0,
+      "polyline_length_sum_m": 18020.089,
+      "length_semantics": "sum of supplied edges; not advertised route length or deduplicated track-km",
+      "height_range_assumed_IGN69_m": [
+        19.869,
+        51.321
+      ],
+      "max_abs_grade_segments_at_least_1m": 0.053101,
+      "undirected_component_node_counts": [
+        36
+      ],
+      "dead_end_nodes": 0,
+      "source_endpoint_displacement_m": {
+        "count": 0,
+        "p50_m": null,
+        "p95_m": null,
+        "max_m": null
+      },
+      "junction_horizontal_gap_m": {
+        "count": 36,
+        "p50_m": 0.0,
+        "p95_m": 59.99811,
+        "max_m": 60.001377
+      },
+      "junction_vertical_gap_m": {
+        "count": 36,
+        "p50_m": 0.0,
+        "p95_m": 0.0,
+        "max_m": 0.071
+      },
+      "junction_gaps_over_1cm": [
+        {
+          "node": "bv0_1_S17",
+          "edges": [
+            "bv0_0_appr",
+            "bv0_1_17"
+          ],
+          "horizontal_m": 59.99811,
+          "vertical_m": 0.071,
+          "classification": "delivered graph discontinuity; review simplified turnbacks before repair"
+        },
+        {
+          "node": "bv0_0_S17",
+          "edges": [
+            "bv0_0_17",
+            "bv0_1_appr"
+          ],
+          "horizontal_m": 60.001377,
+          "vertical_m": 0.0,
+          "classification": "delivered graph discontinuity; review simplified turnbacks before repair"
+        }
+      ],
+      "structural_errors": [],
+      "warnings": [
+        {
+          "kind": "declared_length_differs_from_polyline",
+          "edge": "bv0_0_1",
+          "polyline_m": 265.435299,
+          "declared_m": 266.4
+        },
+        {
+          "kind": "declared_length_differs_from_polyline",
+          "edge": "bv0_0_5",
+          "polyline_m": 794.082008,
+          "declared_m": 795.3
+        },
+        {
+          "kind": "declared_length_differs_from_polyline",
+          "edge": "bv0_0_9",
+          "polyline_m": 482.300423,
+          "declared_m": 483.1
+        },
+        {
+          "kind": "declared_length_differs_from_polyline",
+          "edge": "bv0_0_10",
+          "polyline_m": 468.826662,
+          "declared_m": 470.9
+        },
+        {
+          "kind": "declared_length_differs_from_polyline",
+          "edge": "bv0_0_11",
+          "polyline_m": 612.307601,
+          "declared_m": 614.9
+        },
+        {
+          "kind": "declared_length_differs_from_polyline",
+          "edge": "bv0_0_12",
+          "polyline_m": 1009.555261,
+          "declared_m": 1010.4
+        },
+        {
+          "kind": "declared_length_differs_from_polyline",
+          "edge": "bv0_0_16",
+          "polyline_m": 429.834957,
+          "declared_m": 431.1
+        },
+        {
+          "kind": "declared_length_differs_from_polyline",
+          "edge": "bv0_0_17",
+          "polyline_m": 386.27509,
+          "declared_m": 387.8
+        },
+        {
+          "kind": "declared_length_differs_from_polyline",
+          "edge": "bv0_1_1",
+          "polyline_m": 380.431618,
+          "declared_m": 381.5
+        },
+        {
+          "kind": "declared_length_differs_from_polyline",
+          "edge": "bv0_1_2",
+          "polyline_m": 442.172708,
+          "declared_m": 443.3
+        },
+        {
+          "kind": "declared_length_differs_from_polyline",
+          "edge": "bv0_1_5",
+          "polyline_m": 629.544762,
+          "declared_m": 630.4
+        },
+        {
+          "kind": "declared_length_differs_from_polyline",
+          "edge": "bv0_1_7",
+          "polyline_m": 612.327319,
+          "declared_m": 614.6
+        },
+        {
+          "kind": "declared_length_differs_from_polyline",
+          "edge": "bv0_1_8",
+          "polyline_m": 464.355788,
+          "declared_m": 466.0
+        },
+        {
+          "kind": "declared_length_differs_from_polyline",
+          "edge": "bv0_1_9",
+          "polyline_m": 484.546833,
+          "declared_m": 485.4
+        },
+        {
+          "kind": "declared_length_differs_from_polyline",
+          "edge": "bv0_1_13",
+          "polyline_m": 793.566745,
+          "declared_m": 795.0
+        },
+        {
+          "kind": "declared_length_differs_from_polyline",
+          "edge": "bv0_1_17",
+          "polyline_m": 268.687501,
+          "declared_m": 270.6
+        }
+      ]
+    },
+    {
+      "network_id": "angers_c",
+      "edges": 38,
+      "nodes": 38,
+      "stations_directional": 38,
+      "station_names": [
+        "Bamako",
+        "Beaussier",
+        "Belle-Beille Campus",
+        "Doutre-Maine",
+        "Farcy",
+        "Foch-Haras",
+        "Foch-Maison Bleue",
+        "Jean Vilar",
+        "Jean XXIII",
+        "La Barre",
+        "La Fayette",
+        "Le Quai",
+        "Les Gares",
+        "Molière",
+        "Patton",
+        "Ralliement",
+        "Roseraie",
+        "Strasbourg",
+        "Élysée"
+      ],
+      "service_edges": 0,
+      "polyline_length_sum_m": 19106.151,
+      "length_semantics": "sum of supplied edges; not advertised route length or deduplicated track-km",
+      "height_range_assumed_IGN69_m": [
+        19.869,
+        51.322
+      ],
+      "max_abs_grade_segments_at_least_1m": 0.067688,
+      "undirected_component_node_counts": [
+        38
+      ],
+      "dead_end_nodes": 0,
+      "source_endpoint_displacement_m": {
+        "count": 0,
+        "p50_m": null,
+        "p95_m": null,
+        "max_m": null
+      },
+      "junction_horizontal_gap_m": {
+        "count": 38,
+        "p50_m": 0.0,
+        "p95_m": 59.931703,
+        "max_m": 59.994993
+      },
+      "junction_vertical_gap_m": {
+        "count": 38,
+        "p50_m": 0.0,
+        "p95_m": 0.0,
+        "max_m": 0.089
+      },
+      "junction_gaps_over_1cm": [
+        {
+          "node": "cv0_1_S18",
+          "edges": [
+            "cv0_0_appr",
+            "cv0_1_18"
+          ],
+          "horizontal_m": 59.931703,
+          "vertical_m": 0.089,
+          "classification": "delivered graph discontinuity; review simplified turnbacks before repair"
+        },
+        {
+          "node": "cv0_0_S18",
+          "edges": [
+            "cv0_0_18",
+            "cv0_1_appr"
+          ],
+          "horizontal_m": 59.994993,
+          "vertical_m": 0.0,
+          "classification": "delivered graph discontinuity; review simplified turnbacks before repair"
+        }
+      ],
+      "structural_errors": [],
+      "warnings": [
+        {
+          "kind": "declared_length_differs_from_polyline",
+          "edge": "cv0_0_1",
+          "polyline_m": 800.520975,
+          "declared_m": 801.2
+        },
+        {
+          "kind": "declared_length_differs_from_polyline",
+          "edge": "cv0_0_2",
+          "polyline_m": 500.521343,
+          "declared_m": 502.1
+        },
+        {
+          "kind": "declared_length_differs_from_polyline",
+          "edge": "cv0_0_3",
+          "polyline_m": 679.0179,
+          "declared_m": 679.7
+        },
+        {
+          "kind": "declared_length_differs_from_polyline",
+          "edge": "cv0_0_7",
+          "polyline_m": 358.147611,
+          "declared_m": 359.2
+        },
+        {
+          "kind": "declared_length_differs_from_polyline",
+          "edge": "cv0_0_9",
+          "polyline_m": 337.167862,
+          "declared_m": 338.0
+        },
+        {
+          "kind": "declared_length_differs_from_polyline",
+          "edge": "cv0_0_10",
+          "polyline_m": 491.206557,
+          "declared_m": 492.3
+        },
+        {
+          "kind": "declared_length_differs_from_polyline",
+          "edge": "cv0_0_11",
+          "polyline_m": 469.32549,
+          "declared_m": 471.2
+        },
+        {
+          "kind": "declared_length_differs_from_polyline",
+          "edge": "cv0_0_12",
+          "polyline_m": 612.30983,
+          "declared_m": 615.2
+        },
+        {
+          "kind": "declared_length_differs_from_polyline",
+          "edge": "cv0_0_14",
+          "polyline_m": 633.055564,
+          "declared_m": 633.8
+        },
+        {
+          "kind": "declared_length_differs_from_polyline",
+          "edge": "cv0_0_17",
+          "polyline_m": 429.832428,
+          "declared_m": 431.1
+        },
+        {
+          "kind": "declared_length_differs_from_polyline",
+          "edge": "cv0_0_18",
+          "polyline_m": 386.521861,
+          "declared_m": 388.1
+        },
+        {
+          "kind": "declared_length_differs_from_polyline",
+          "edge": "cv0_1_1",
+          "polyline_m": 380.681357,
+          "declared_m": 381.7
+        },
+        {
+          "kind": "declared_length_differs_from_polyline",
+          "edge": "cv0_1_2",
+          "polyline_m": 442.173204,
+          "declared_m": 443.4
+        },
+        {
+          "kind": "declared_length_differs_from_polyline",
+          "edge": "cv0_1_5",
+          "polyline_m": 630.295639,
+          "declared_m": 630.9
+        },
+        {
+          "kind": "declared_length_differs_from_polyline",
+          "edge": "cv0_1_7",
+          "polyline_m": 612.57767,
+          "declared_m": 614.9
+        },
+        {
+          "kind": "declared_length_differs_from_polyline",
+          "edge": "cv0_1_8",
+          "polyline_m": 464.633647,
+          "declared_m": 466.3
+        },
+        {
+          "kind": "declared_length_differs_from_polyline",
+          "edge": "cv0_1_9",
+          "polyline_m": 491.208889,
+          "declared_m": 492.1
+        },
+        {
+          "kind": "declared_length_differs_from_polyline",
+          "edge": "cv0_1_10",
+          "polyline_m": 331.420354,
+          "declared_m": 332.5
+        },
+        {
+          "kind": "declared_length_differs_from_polyline",
+          "edge": "cv0_1_12",
+          "polyline_m": 361.150089,
+          "declared_m": 362.1
+        },
+        {
+          "kind": "declared_length_differs_from_polyline",
+          "edge": "cv0_1_16",
+          "polyline_m": 678.771483,
+          "declared_m": 679.6
+        },
+        {
+          "kind": "declared_length_differs_from_polyline",
+          "edge": "cv0_1_17",
+          "polyline_m": 481.545957,
+          "declared_m": 483.1
+        },
+        {
+          "kind": "declared_length_differs_from_polyline",
+          "edge": "cv0_1_18",
+          "polyline_m": 820.784565,
+          "declared_m": 821.4
+        }
+      ]
+    }
+  ],
+  "mission_physical_comparison": [
+    {
+      "network": "angers_a",
+      "metric": "nearest physical polyline, unique mission vertices; legacy-metric approximation",
+      "not_absolute_accuracy": true,
+      "count": 6081,
+      "p50_m": 1.211528,
+      "p95_m": 2.381575,
+      "max_m": 6.441273,
+      "vertices_over_1m": 4080,
+      "vertices_over_3m": 99,
+      "vertices_over_5m": 35,
+      "worst_vertex": {
+        "edge": "av0_0_12",
+        "legacy_xz_m": [
+          194.2525,
+          -3632.6665
+        ],
+        "distance_m": 6.441273
+      }
+    },
+    {
+      "network": "angers_b",
+      "metric": "nearest physical polyline, unique mission vertices; legacy-metric approximation",
+      "not_absolute_accuracy": true,
+      "count": 4590,
+      "p50_m": 1.148553,
+      "p95_m": 3.954091,
+      "max_m": 6.924841,
+      "vertices_over_1m": 2613,
+      "vertices_over_3m": 490,
+      "vertices_over_5m": 136,
+      "worst_vertex": {
+        "edge": "bv0_0_5",
+        "legacy_xz_m": [
+          -378.3654,
+          2235.009
+        ],
+        "distance_m": 6.924841
+      }
+    },
+    {
+      "network": "angers_c",
+      "metric": "nearest physical polyline, unique mission vertices; legacy-metric approximation",
+      "not_absolute_accuracy": true,
+      "count": 5560,
+      "p50_m": 1.179049,
+      "p95_m": 3.108617,
+      "max_m": 4.31907,
+      "vertices_over_1m": 3385,
+      "vertices_over_3m": 303,
+      "vertices_over_5m": 0,
+      "worst_vertex": {
+        "edge": "cv0_1_8",
+        "legacy_xz_m": [
+          -396.5264,
+          -3452.0918
+        ],
+        "distance_m": 4.31907
+      }
+    }
+  ],
+  "station_inventory": [
+    {
+      "id": "acacias",
+      "name": "Acacias",
+      "lat_lon": [
+        47.503666,
+        -0.586316
+      ],
+      "projected_en_m": [
+        430122.224,
+        6717607.634
+      ],
+      "physical_stop_records": 2,
+      "platforms": 2,
+      "street_references": 4,
+      "reference_capture_dates": [
+        "2026-04-18",
+        "2026-08-16"
+      ],
+      "reference_licenses": [
+        "https://creativecommons.org/licenses/by-sa/4.0/"
+      ],
+      "survey_limitations": "Facade ornaments and furniture reconstructed stylistically; aerial image capture date not supplied by IGN service."
+    },
+    {
+      "id": "allonneau-dunant",
+      "name": "Allonneau-Dunant",
+      "lat_lon": [
+        47.483849,
+        -0.526823
+      ],
+      "projected_en_m": [
+        434497.898,
+        6715206.688
+      ],
+      "physical_stop_records": 2,
+      "platforms": 2,
+      "street_references": 3,
+      "reference_capture_dates": [
+        "2026-05-08"
+      ],
+      "reference_licenses": [
+        "https://alliance.numerique.gouv.fr/licence-ouverte-open-licence/"
+      ],
+      "survey_limitations": "Facade ornaments and furniture reconstructed stylistically; aerial image capture date not supplied by IGN service."
+    },
+    {
+      "id": "avrille-ardenne",
+      "name": "Avrillé-Ardenne",
+      "lat_lon": [
+        47.511504,
+        -0.595953
+      ],
+      "projected_en_m": [
+        429437.16,
+        6718510.45
+      ],
+      "physical_stop_records": 2,
+      "platforms": 0,
+      "street_references": 4,
+      "reference_capture_dates": [
+        "2026-11-10"
+      ],
+      "reference_licenses": [
+        "https://creativecommons.org/licenses/by-sa/4.0/"
+      ],
+      "survey_limitations": "Facade ornaments and furniture reconstructed stylistically; aerial image capture date not supplied by IGN service."
+    },
+    {
+      "id": "bamako",
+      "name": "Bamako",
+      "lat_lon": [
+        47.45212,
+        -0.556435
+      ],
+      "projected_en_m": [
+        432111.483,
+        6711785.481
+      ],
+      "physical_stop_records": 2,
+      "platforms": 2,
+      "street_references": 4,
+      "reference_capture_dates": [
+        "2026-03-07",
+        "2026-04-30"
+      ],
+      "reference_licenses": [
+        "https://creativecommons.org/licenses/by-sa/4.0/"
+      ],
+      "survey_limitations": "Facade ornaments and furniture reconstructed stylistically; aerial image capture date not supplied by IGN service."
+    },
+    {
+      "id": "bascule",
+      "name": "Bascule",
+      "lat_lon": [
+        47.508737,
+        -0.591521
+      ],
+      "projected_en_m": [
+        429756.421,
+        6718188.2
+      ],
+      "physical_stop_records": 2,
+      "platforms": 2,
+      "street_references": 1,
+      "reference_capture_dates": [
+        "2012"
+      ],
+      "reference_licenses": [
+        "See Commons file page"
+      ],
+      "survey_limitations": "Facade ornaments and furniture reconstructed stylistically; aerial image capture date not supplied by IGN service."
+    },
+    {
+      "id": "beaussier",
+      "name": "Beaussier",
+      "lat_lon": [
+        47.476457,
+        -0.599238
+      ],
+      "projected_en_m": [
+        429012.758,
+        6714632.346
+      ],
+      "physical_stop_records": 2,
+      "platforms": 2,
+      "street_references": 4,
+      "reference_capture_dates": [
+        "2025-08-09",
+        "2026-04-20"
+      ],
+      "reference_licenses": [
+        "https://creativecommons.org/licenses/by-sa/4.0/"
+      ],
+      "survey_limitations": "Facade ornaments and furniture reconstructed stylistically; aerial image capture date not supplied by IGN service."
+    },
+    {
+      "id": "belle-beille-campus",
+      "name": "Belle-Beille Campus",
+      "lat_lon": [
+        47.477929,
+        -0.603169
+      ],
+      "projected_en_m": [
+        428724.457,
+        6714809.198
+      ],
+      "physical_stop_records": 2,
+      "platforms": 2,
+      "street_references": 3,
+      "reference_capture_dates": [
+        "2025-08-09"
+      ],
+      "reference_licenses": [
+        "https://creativecommons.org/licenses/by-sa/4.0/"
+      ],
+      "survey_limitations": "Facade ornaments and furniture reconstructed stylistically; aerial image capture date not supplied by IGN service."
+    },
+    {
+      "id": "berges-de-maine",
+      "name": "Berges de Maine",
+      "lat_lon": [
+        47.479394,
+        -0.549381
+      ],
+      "projected_en_m": [
+        432778.615,
+        6714788.371
+      ],
+      "physical_stop_records": 2,
+      "platforms": 2,
+      "street_references": 3,
+      "reference_capture_dates": [
+        "2026-04-19"
+      ],
+      "reference_licenses": [
+        "https://alliance.numerique.gouv.fr/licence-ouverte-open-licence/"
+      ],
+      "survey_limitations": "Facade ornaments and furniture reconstructed stylistically; aerial image capture date not supplied by IGN service."
+    },
+    {
+      "id": "bois-du-roy",
+      "name": "Bois du Roy",
+      "lat_lon": [
+        47.499627,
+        -0.583101
+      ],
+      "projected_en_m": [
+        430343.639,
+        6717148.414
+      ],
+      "physical_stop_records": 2,
+      "platforms": 2,
+      "street_references": 3,
+      "reference_capture_dates": [
+        "2026-05-08"
+      ],
+      "reference_licenses": [
+        "https://alliance.numerique.gouv.fr/licence-ouverte-open-licence/"
+      ],
+      "survey_limitations": "Facade ornaments and furniture reconstructed stylistically; aerial image capture date not supplied by IGN service."
+    },
+    {
+      "id": "brisepotiere",
+      "name": "Brisepotière",
+      "lat_lon": [
+        47.47852,
+        -0.528239
+      ],
+      "projected_en_m": [
+        434364.928,
+        6714620.04
+      ],
+      "physical_stop_records": 2,
+      "platforms": 1,
+      "street_references": 3,
+      "reference_capture_dates": [
+        "2026-05-08"
+      ],
+      "reference_licenses": [
+        "https://alliance.numerique.gouv.fr/licence-ouverte-open-licence/"
+      ],
+      "survey_limitations": "Facade ornaments and furniture reconstructed stylistically; aerial image capture date not supplied by IGN service."
+    },
+    {
+      "id": "chu-hopital",
+      "name": "CHU-Hôpital",
+      "lat_lon": [
+        47.481324,
+        -0.554127
+      ],
+      "projected_en_m": [
+        432431.192,
+        6715018.63
+      ],
+      "physical_stop_records": 2,
+      "platforms": 2,
+      "street_references": 3,
+      "reference_capture_dates": [
+        "2026-06-20"
+      ],
+      "reference_licenses": [
+        "https://alliance.numerique.gouv.fr/licence-ouverte-open-licence/"
+      ],
+      "survey_limitations": "Facade ornaments and furniture reconstructed stylistically; aerial image capture date not supplied by IGN service."
+    },
+    {
+      "id": "capucins",
+      "name": "Capucins",
+      "lat_lon": [
+        47.486827,
+        -0.55521
+      ],
+      "projected_en_m": [
+        432377.23,
+        6715633.012
+      ],
+      "physical_stop_records": 2,
+      "platforms": 2,
+      "street_references": 3,
+      "reference_capture_dates": [
+        "2026-06-20"
+      ],
+      "reference_licenses": [
+        "https://alliance.numerique.gouv.fr/licence-ouverte-open-licence/"
+      ],
+      "survey_limitations": "Facade ornaments and furniture reconstructed stylistically; aerial image capture date not supplied by IGN service."
+    },
+    {
+      "id": "centre-de-congres",
+      "name": "Centre de Congrès",
+      "lat_lon": [
+        47.474218,
+        -0.546113
+      ],
+      "projected_en_m": [
+        432998.672,
+        6714202.894
+      ],
+      "physical_stop_records": 2,
+      "platforms": 2,
+      "street_references": 3,
+      "reference_capture_dates": [
+        "2026-05-08",
+        "2026-10-02"
+      ],
+      "reference_licenses": [
+        "https://alliance.numerique.gouv.fr/licence-ouverte-open-licence/",
+        "https://creativecommons.org/licenses/by-sa/4.0/"
+      ],
+      "survey_limitations": "Facade ornaments and furniture reconstructed stylistically; aerial image capture date not supplied by IGN service."
+    },
+    {
+      "id": "conservatoire",
+      "name": "Conservatoire",
+      "lat_lon": [
+        47.471424,
+        -0.53818
+      ],
+      "projected_en_m": [
+        433581.677,
+        6713866.025
+      ],
+      "physical_stop_records": 2,
+      "platforms": 2,
+      "street_references": 3,
+      "reference_capture_dates": [
+        "2026-05-08",
+        "2026-10-02"
+      ],
+      "reference_licenses": [
+        "https://alliance.numerique.gouv.fr/licence-ouverte-open-licence/",
+        "https://creativecommons.org/licenses/by-sa/4.0/"
+      ],
+      "survey_limitations": "Facade ornaments and furniture reconstructed stylistically; aerial image capture date not supplied by IGN service."
+    },
+    {
+      "id": "deux-croix",
+      "name": "Deux-Croix",
+      "lat_lon": [
+        47.475125,
+        -0.528961
+      ],
+      "projected_en_m": [
+        434293.756,
+        6714245.695
+      ],
+      "physical_stop_records": 2,
+      "platforms": 1,
+      "street_references": 3,
+      "reference_capture_dates": [
+        "2026-05-08"
+      ],
+      "reference_licenses": [
+        "https://alliance.numerique.gouv.fr/licence-ouverte-open-licence/"
+      ],
+      "survey_limitations": "Facade ornaments and furniture reconstructed stylistically; aerial image capture date not supplied by IGN service."
+    },
+    {
+      "id": "doutre-maine",
+      "name": "Doutre-Maine",
+      "lat_lon": [
+        47.474126,
+        -0.560713
+      ],
+      "projected_en_m": [
+        431899.662,
+        6714242.153
+      ],
+      "physical_stop_records": 2,
+      "platforms": 1,
+      "street_references": 3,
+      "reference_capture_dates": [
+        "2026-06-20"
+      ],
+      "reference_licenses": [
+        "https://alliance.numerique.gouv.fr/licence-ouverte-open-licence/"
+      ],
+      "survey_limitations": "Facade ornaments and furniture reconstructed stylistically; aerial image capture date not supplied by IGN service."
+    },
+    {
+      "id": "europe",
+      "name": "Europe",
+      "lat_lon": [
+        47.486645,
+        -0.527109
+      ],
+      "projected_en_m": [
+        434490.252,
+        6715517.949
+      ],
+      "physical_stop_records": 2,
+      "platforms": 2,
+      "street_references": 3,
+      "reference_capture_dates": [
+        "2026-06-14"
+      ],
+      "reference_licenses": [
+        "https://alliance.numerique.gouv.fr/licence-ouverte-open-licence/"
+      ],
+      "survey_limitations": "Facade ornaments and furniture reconstructed stylistically; aerial image capture date not supplied by IGN service."
+    },
+    {
+      "id": "farcy",
+      "name": "Farcy",
+      "lat_lon": [
+        47.473341,
+        -0.577388
+      ],
+      "projected_en_m": [
+        430641.042,
+        6714211.786
+      ],
+      "physical_stop_records": 2,
+      "platforms": 2,
+      "street_references": 4,
+      "reference_capture_dates": [
+        "2025-05-22",
+        "2025-09-25"
+      ],
+      "reference_licenses": [
+        "https://creativecommons.org/licenses/by-sa/4.0/"
+      ],
+      "survey_limitations": "Facade ornaments and furniture reconstructed stylistically; aerial image capture date not supplied by IGN service."
+    },
+    {
+      "id": "foch-haras",
+      "name": "Foch-Haras",
+      "lat_lon": [
+        47.466765,
+        -0.552634
+      ],
+      "projected_en_m": [
+        432470.772,
+        6713397.849
+      ],
+      "physical_stop_records": 2,
+      "platforms": 2,
+      "street_references": 3,
+      "reference_capture_dates": [
+        "2026-04-19"
+      ],
+      "reference_licenses": [
+        "https://alliance.numerique.gouv.fr/licence-ouverte-open-licence/"
+      ],
+      "survey_limitations": "Facade ornaments and furniture reconstructed stylistically; aerial image capture date not supplied by IGN service."
+    },
+    {
+      "id": "foch-maison-bleue",
+      "name": "Foch-Maison Bleue",
+      "lat_lon": [
+        47.468949,
+        -0.549723
+      ],
+      "projected_en_m": [
+        432700.739,
+        6713630.365
+      ],
+      "physical_stop_records": 2,
+      "platforms": 2,
+      "street_references": 3,
+      "reference_capture_dates": [
+        "2026-04-19"
+      ],
+      "reference_licenses": [
+        "https://alliance.numerique.gouv.fr/licence-ouverte-open-licence/"
+      ],
+      "survey_limitations": "Facade ornaments and furniture reconstructed stylistically; aerial image capture date not supplied by IGN service."
+    },
+    {
+      "id": "hauts-de-saint-aubin",
+      "name": "Hauts de St-Aubin",
+      "lat_lon": [
+        47.492197,
+        -0.560435
+      ],
+      "projected_en_m": [
+        432011.068,
+        6716246.686
+      ],
+      "physical_stop_records": 2,
+      "platforms": 0,
+      "street_references": 3,
+      "reference_capture_dates": [
+        "2026-05-08",
+        "2026-06-20"
+      ],
+      "reference_licenses": [
+        "https://alliance.numerique.gouv.fr/licence-ouverte-open-licence/"
+      ],
+      "survey_limitations": "Facade ornaments and furniture reconstructed stylistically; aerial image capture date not supplied by IGN service."
+    },
+    {
+      "id": "hotel-de-ville",
+      "name": "Hôtel de Ville",
+      "lat_lon": [
+        47.471665,
+        -0.54674
+      ],
+      "projected_en_m": [
+        432938.76,
+        6713921.687
+      ],
+      "physical_stop_records": 2,
+      "platforms": 2,
+      "street_references": 3,
+      "reference_capture_dates": [
+        "2026-04-19"
+      ],
+      "reference_licenses": [
+        "https://alliance.numerique.gouv.fr/licence-ouverte-open-licence/"
+      ],
+      "survey_limitations": "Facade ornaments and furniture reconstructed stylistically; aerial image capture date not supplied by IGN service."
+    },
+    {
+      "id": "jean-moulin",
+      "name": "Jean Moulin",
+      "lat_lon": [
+        47.49042,
+        -0.552147
+      ],
+      "projected_en_m": [
+        432625.595,
+        6716021.381
+      ],
+      "physical_stop_records": 2,
+      "platforms": 2,
+      "street_references": 3,
+      "reference_capture_dates": [
+        "2026-06-20"
+      ],
+      "reference_licenses": [
+        "https://alliance.numerique.gouv.fr/licence-ouverte-open-licence/"
+      ],
+      "survey_limitations": "Facade ornaments and furniture reconstructed stylistically; aerial image capture date not supplied by IGN service."
+    },
+    {
+      "id": "jean-vilar",
+      "name": "Jean Vilar",
+      "lat_lon": [
+        47.444869,
+        -0.562319
+      ],
+      "projected_en_m": [
+        431632.244,
+        6711000.775
+      ],
+      "physical_stop_records": 2,
+      "platforms": 2,
+      "street_references": 3,
+      "reference_capture_dates": [
+        "2026-07-09"
+      ],
+      "reference_licenses": [
+        "https://alliance.numerique.gouv.fr/licence-ouverte-open-licence/"
+      ],
+      "survey_limitations": "Facade ornaments and furniture reconstructed stylistically; aerial image capture date not supplied by IGN service."
+    },
+    {
+      "id": "jean-xxiii",
+      "name": "Jean XXIII",
+      "lat_lon": [
+        47.448561,
+        -0.562907
+      ],
+      "projected_en_m": [
+        431606.477,
+        6711412.495
+      ],
+      "physical_stop_records": 2,
+      "platforms": 2,
+      "street_references": 4,
+      "reference_capture_dates": [
+        "2025-12-03",
+        "2025-12-10",
+        "2026-05-12"
+      ],
+      "reference_licenses": [
+        "https://creativecommons.org/licenses/by-sa/4.0/"
+      ],
+      "survey_limitations": "Facade ornaments and furniture reconstructed stylistically; aerial image capture date not supplied by IGN service."
+    },
+    {
+      "id": "la-barre",
+      "name": "La Barre",
+      "lat_lon": [
+        47.473207,
+        -0.598855
+      ],
+      "projected_en_m": [
+        429025.125,
+        6714270.364
+      ],
+      "physical_stop_records": 2,
+      "platforms": 1,
+      "street_references": 4,
+      "reference_capture_dates": [
+        "2025-05-24"
+      ],
+      "reference_licenses": [
+        "https://creativecommons.org/licenses/by-sa/4.0/"
+      ],
+      "survey_limitations": "Facade ornaments and furniture reconstructed stylistically; aerial image capture date not supplied by IGN service."
+    },
+    {
+      "id": "la-fayette",
+      "name": "La Fayette",
+      "lat_lon": [
+        47.46081,
+        -0.554666
+      ],
+      "projected_en_m": [
+        432288.087,
+        6712743.868
+      ],
+      "physical_stop_records": 2,
+      "platforms": 2,
+      "street_references": 4,
+      "reference_capture_dates": [
+        "2025-08-07",
+        "2025-10-15",
+        "2026-06-01"
+      ],
+      "reference_licenses": [
+        "https://creativecommons.org/licenses/by-sa/4.0/"
+      ],
+      "survey_limitations": "Facade ornaments and furniture reconstructed stylistically; aerial image capture date not supplied by IGN service."
+    },
+    {
+      "id": "le-quai",
+      "name": "Le Quai",
+      "lat_lon": [
+        47.472245,
+        -0.566558
+      ],
+      "projected_en_m": [
+        431450.432,
+        6714053.268
+      ],
+      "physical_stop_records": 2,
+      "platforms": 2,
+      "street_references": 3,
+      "reference_capture_dates": [
+        "2026-06-20"
+      ],
+      "reference_licenses": [
+        "https://alliance.numerique.gouv.fr/licence-ouverte-open-licence/"
+      ],
+      "survey_limitations": "Facade ornaments and furniture reconstructed stylistically; aerial image capture date not supplied by IGN service."
+    },
+    {
+      "id": "les-gares",
+      "name": "Les Gares",
+      "lat_lon": [
+        47.46447,
+        -0.555407
+      ],
+      "projected_en_m": [
+        432250.619,
+        6713152.555
+      ],
+      "physical_stop_records": 2,
+      "platforms": 4,
+      "street_references": 3,
+      "reference_capture_dates": [
+        "2026-04-19"
+      ],
+      "reference_licenses": [
+        "https://alliance.numerique.gouv.fr/licence-ouverte-open-licence/"
+      ],
+      "survey_limitations": "Facade ornaments and furniture reconstructed stylistically; aerial image capture date not supplied by IGN service."
+    },
+    {
+      "id": "moliere",
+      "name": "Molière",
+      "lat_lon": [
+        47.474069,
+        -0.555592
+      ],
+      "projected_en_m": [
+        432284.696,
+        6714218.453
+      ],
+      "physical_stop_records": 2,
+      "platforms": 2,
+      "street_references": 3,
+      "reference_capture_dates": [
+        "2026-05-08"
+      ],
+      "reference_licenses": [
+        "https://alliance.numerique.gouv.fr/licence-ouverte-open-licence/"
+      ],
+      "survey_limitations": "Facade ornaments and furniture reconstructed stylistically; aerial image capture date not supplied by IGN service."
+    },
+    {
+      "id": "monplaisir",
+      "name": "Monplaisir",
+      "lat_lon": [
+        47.48892,
+        -0.526918
+      ],
+      "projected_en_m": [
+        434515.905,
+        6715769.786
+      ],
+      "physical_stop_records": 2,
+      "platforms": 1,
+      "street_references": 3,
+      "reference_capture_dates": [
+        "2026-06-14"
+      ],
+      "reference_licenses": [
+        "https://alliance.numerique.gouv.fr/licence-ouverte-open-licence/"
+      ],
+      "survey_limitations": "Facade ornaments and furniture reconstructed stylistically; aerial image capture date not supplied by IGN service."
+    },
+    {
+      "id": "montaigne",
+      "name": "Montaigne",
+      "lat_lon": [
+        47.46927,
+        -0.532861
+      ],
+      "projected_en_m": [
+        433971.218,
+        6713609.044
+      ],
+      "physical_stop_records": 2,
+      "platforms": 2,
+      "street_references": 3,
+      "reference_capture_dates": [
+        "2026-10-02"
+      ],
+      "reference_licenses": [
+        "https://creativecommons.org/licenses/by-sa/4.0/"
+      ],
+      "survey_limitations": "Facade ornaments and furniture reconstructed stylistically; aerial image capture date not supplied by IGN service."
+    },
+    {
+      "id": "patton",
+      "name": "Patton",
+      "lat_lon": [
+        47.473402,
+        -0.592701
+      ],
+      "projected_en_m": [
+        429489.154,
+        6714270.903
+      ],
+      "physical_stop_records": 2,
+      "platforms": 1,
+      "street_references": 4,
+      "reference_capture_dates": [
+        "2025-05-24"
+      ],
+      "reference_licenses": [
+        "https://creativecommons.org/licenses/by-sa/4.0/"
+      ],
+      "survey_limitations": "Facade ornaments and furniture reconstructed stylistically; aerial image capture date not supplied by IGN service."
+    },
+    {
+      "id": "plateau-mayenne",
+      "name": "Plateau Mayenne",
+      "lat_lon": [
+        47.495723,
+        -0.579987
+      ],
+      "projected_en_m": [
+        430558.175,
+        6716704.529
+      ],
+      "physical_stop_records": 2,
+      "platforms": 2,
+      "street_references": 3,
+      "reference_capture_dates": [
+        "2026-05-08",
+        "2026-06-20"
+      ],
+      "reference_licenses": [
+        "https://alliance.numerique.gouv.fr/licence-ouverte-open-licence/"
+      ],
+      "survey_limitations": "Facade ornaments and furniture reconstructed stylistically; aerial image capture date not supplied by IGN service."
+    },
+    {
+      "id": "ralliement",
+      "name": "Ralliement",
+      "lat_lon": [
+        47.471182,
+        -0.551639
+      ],
+      "projected_en_m": [
+        432567.713,
+        6713884.666
+      ],
+      "physical_stop_records": 2,
+      "platforms": 2,
+      "street_references": 3,
+      "reference_capture_dates": [
+        "2026-04-19"
+      ],
+      "reference_licenses": [
+        "https://alliance.numerique.gouv.fr/licence-ouverte-open-licence/"
+      ],
+      "survey_limitations": "Facade ornaments and furniture reconstructed stylistically; aerial image capture date not supplied by IGN service."
+    },
+    {
+      "id": "roseraie",
+      "name": "Roseraie",
+      "lat_lon": [
+        47.443883,
+        -0.554004
+      ],
+      "projected_en_m": [
+        432253.304,
+        6710863.126
+      ],
+      "physical_stop_records": 2,
+      "platforms": 2,
+      "street_references": 3,
+      "reference_capture_dates": [
+        "2026-07-09"
+      ],
+      "reference_licenses": [
+        "https://alliance.numerique.gouv.fr/licence-ouverte-open-licence/"
+      ],
+      "survey_limitations": "Facade ornaments and furniture reconstructed stylistically; aerial image capture date not supplied by IGN service."
+    },
+    {
+      "id": "saint-gilles",
+      "name": "St-Gilles",
+      "lat_lon": [
+        47.506187,
+        -0.589025
+      ],
+      "projected_en_m": [
+        429931.231,
+        6717896.669
+      ],
+      "physical_stop_records": 2,
+      "platforms": 0,
+      "street_references": 2,
+      "reference_capture_dates": [
+        "2021-05-31",
+        "2021-07-16"
+      ],
+      "reference_licenses": [
+        "https://creativecommons.org/licenses/by-sa/4.0/",
+        "https://spdx.org/licenses/CC-BY-SA-4.0.html"
+      ],
+      "survey_limitations": "Facade ornaments and furniture reconstructed stylistically; aerial image capture date not supplied by IGN service."
+    },
+    {
+      "id": "saint-serge-universite",
+      "name": "St-Serge Université",
+      "lat_lon": [
+        47.476202,
+        -0.550701
+      ],
+      "projected_en_m": [
+        432663.363,
+        6714438.597
+      ],
+      "physical_stop_records": 2,
+      "platforms": 0,
+      "street_references": 3,
+      "reference_capture_dates": [
+        "2026-05-08",
+        "2026-10-02"
+      ],
+      "reference_licenses": [
+        "https://alliance.numerique.gouv.fr/licence-ouverte-open-licence/",
+        "https://creativecommons.org/licenses/by-sa/4.0/"
+      ],
+      "survey_limitations": "Facade ornaments and furniture reconstructed stylistically; aerial image capture date not supplied by IGN service."
+    },
+    {
+      "id": "strasbourg",
+      "name": "Strasbourg",
+      "lat_lon": [
+        47.457494,
+        -0.554122
+      ],
+      "projected_en_m": [
+        432312.454,
+        6712374.024
+      ],
+      "physical_stop_records": 2,
+      "platforms": 2,
+      "street_references": 3,
+      "reference_capture_dates": [
+        "2026-04-19"
+      ],
+      "reference_licenses": [
+        "https://alliance.numerique.gouv.fr/licence-ouverte-open-licence/"
+      ],
+      "survey_limitations": "Facade ornaments and furniture reconstructed stylistically; aerial image capture date not supplied by IGN service."
+    },
+    {
+      "id": "terra-botanica",
+      "name": "Terra Botanica",
+      "lat_lon": [
+        47.494185,
+        -0.574818
+      ],
+      "projected_en_m": [
+        430939.213,
+        6716516.221
+      ],
+      "physical_stop_records": 2,
+      "platforms": 2,
+      "street_references": 3,
+      "reference_capture_dates": [
+        "2026-05-08"
+      ],
+      "reference_licenses": [
+        "https://alliance.numerique.gouv.fr/licence-ouverte-open-licence/"
+      ],
+      "survey_limitations": "Facade ornaments and furniture reconstructed stylistically; aerial image capture date not supplied by IGN service."
+    },
+    {
+      "id": "verneau",
+      "name": "Verneau",
+      "lat_lon": [
+        47.492481,
+        -0.567298
+      ],
+      "projected_en_m": [
+        431496.276,
+        6716301.518
+      ],
+      "physical_stop_records": 2,
+      "platforms": 2,
+      "street_references": 3,
+      "reference_capture_dates": [
+        "2026-05-08",
+        "2026-06-20"
+      ],
+      "reference_licenses": [
+        "https://alliance.numerique.gouv.fr/licence-ouverte-open-licence/"
+      ],
+      "survey_limitations": "Facade ornaments and furniture reconstructed stylistically; aerial image capture date not supplied by IGN service."
+    },
+    {
+      "id": "elysee",
+      "name": "Élysée",
+      "lat_lon": [
+        47.473621,
+        -0.58551
+      ],
+      "projected_en_m": [
+        430031.329,
+        6714270.597
+      ],
+      "physical_stop_records": 2,
+      "platforms": 1,
+      "street_references": 4,
+      "reference_capture_dates": [
+        "2025-05-24",
+        "2025-08-02",
+        "2025-10-24"
+      ],
+      "reference_licenses": [
+        "https://creativecommons.org/licenses/by-sa/4.0/"
+      ],
+      "survey_limitations": "Facade ornaments and furniture reconstructed stylistically; aerial image capture date not supplied by IGN service."
+    }
+  ],
+  "structure_sections": [
+    {
+      "edge": "osm:126985376:0",
+      "kind": "bridge",
+      "interval_m": [
+        0.0,
+        38.185
+      ],
+      "source_way": 126985376,
+      "quality": "mapped or inferred section; not a distinct surveyed engineering structure"
+    },
+    {
+      "edge": "osm:243232991:0",
+      "kind": "bridge",
+      "interval_m": [
+        0.0,
+        293.364
+      ],
+      "source_way": 243232991,
+      "quality": "mapped or inferred section; not a distinct surveyed engineering structure"
+    },
+    {
+      "edge": "osm:243233001:0",
+      "kind": "bridge",
+      "interval_m": [
+        0.0,
+        294.191
+      ],
+      "source_way": 243233001,
+      "quality": "mapped or inferred section; not a distinct surveyed engineering structure"
+    },
+    {
+      "edge": "osm:243910765:0",
+      "kind": "bridge",
+      "interval_m": [
+        0.0,
+        38.099
+      ],
+      "source_way": 243910765,
+      "quality": "mapped or inferred section; not a distinct surveyed engineering structure"
+    },
+    {
+      "edge": "osm:692845111:0",
+      "kind": "bridge",
+      "interval_m": [
+        0.0,
+        132.782
+      ],
+      "source_way": 692845111,
+      "quality": "mapped or inferred section; not a distinct surveyed engineering structure"
+    },
+    {
+      "edge": "osm:692845115:0",
+      "kind": "bridge",
+      "interval_m": [
+        0.0,
+        132.169
+      ],
+      "source_way": 692845115,
+      "quality": "mapped or inferred section; not a distinct surveyed engineering structure"
+    }
+  ],
+  "depots": [
+    {
+      "name": "Centre technique des Transports Raymond Perron",
+      "kind": "depot",
+      "track_edge_count": 49,
+      "building_count": 2,
+      "position_legacy_xz": [
+        -1107.0341473434416,
+        -5687.165471652634
+      ],
+      "quality": "OSM tracks, IGN footprints; building details reconstructed"
+    }
+  ],
+  "source_quality": {
+    "osm_snapshot": "2026-10-25T14:06:36Z",
+    "physical_estimated": [
+      "altitudes des rails interpolées (pas de relevé ferroviaire)",
+      "vitesses lorsque maxspeed absent",
+      "alimentation lorsque non renseignée",
+      "signalisation réelle et positions des voitures non importées"
+    ],
+    "platforms": 79,
+    "platform_width_estimated": 79,
+    "platform_height_estimated": 79,
+    "signal_records": 0,
+    "ign_rail_feature_count": 42,
+    "ign_rail_precision_attributes": {
+      "precision_planimetrique": {
+        "2.5": 42
+      },
+      "precision_altimetrique": {
+        "1.5": 42
+      },
+      "position_par_rapport_au_sol": {
+        "0": 39,
+        "1": 3
+      }
+    },
+    "street_reference_count": 133,
+    "street_license_counts": {
+      "See Commons file page": 1,
+      "https://alliance.numerique.gouv.fr/licence-ouverte-open-licence/": 79,
+      "https://creativecommons.org/licenses/by-sa/4.0/": 52,
+      "https://spdx.org/licenses/CC-BY-SA-4.0.html": 1
+    },
+    "reference_date_is_acquisition_date": false,
+    "scene_source": "BD TOPO® IGN (Licence Ouverte 2.0), WFS data.geopf.fr, extrait du 2026-11-19",
+    "scene_tiles": 535,
+    "scene_corridor_m": 220.0,
+    "terrain_source": "MNT IGN RGE ALTI® (WMS data.geopf.fr) et BD TOPO® IGN, Licence Ouverte 2.0, extrait du 2026-11-19",
+    "terrain_lidar_coverage_reported_by_importer": 0.997,
+    "coverage_is_independent_survey_validation": false
+  },
+  "open_gaps": [
+    {
+      "id": "epoch",
+      "severity": "product_decision",
+      "detail": "Select the represented network/urban epoch before replacing imagery or geometry."
+    },
+    {
+      "id": "survey-control",
+      "severity": "data_gap",
+      "detail": "No independent survey control, rail-top profile or measured absolute accuracy is available in this lock."
+    },
+    {
+      "id": "platforms",
+      "severity": "data_gap",
+      "detail": "All delivered platform widths and heights are estimates; internal visual consistency is not surveyed platform clearance."
+    },
+    {
+      "id": "physical-vs-mission",
+      "severity": "data_gap",
+      "detail": "Mission horizontal axes remain GTFS while physical rails are OSM; nearest-line divergence is reported, not silently corrected."
+    },
+    {
+      "id": "signals",
+      "severity": "data_gap",
+      "detail": "Real signal positions, operating aspects and detailed interlocking are not acquired."
+    },
+    {
+      "id": "ortho-epoch",
+      "severity": "data_gap",
+      "detail": "IGN reference access dates do not establish local orthophoto acquisition dates; pin the mosaic before a rebuild."
+    },
+    {
+      "id": "imagery-gaps",
+      "severity": "data_gap",
+      "detail": "Bascule has a specific 2012 street reference; St-Gilles references date from 2021; depot photographs include 2019 reference-only material."
+    },
+    {
+      "id": "facades",
+      "severity": "data_gap",
+      "detail": "Current neighboring facades, ornament, materials and depot details are reconstructed; no new photogrammetry is claimed."
+    },
+    {
+      "id": "lidar-corridor",
+      "severity": "data_gap",
+      "detail": "Two metadata tiles demonstrate local catalogue availability only; validate full corridor density, nodata, deck classes and dates before extraction."
+    },
+    {
+      "id": "gtfs-original",
+      "severity": "provenance_gap",
+      "detail": "Delivered GTFS-derived network files are locked; original November GTFS zip is not present in the repository."
+    },
+    {
+      "id": "alm-export",
+      "severity": "access_gap",
+      "detail": "Availability and reusable rights for ALM oblique photographs/textured mesh and engineering plans remain unconfirmed."
+    },
+    {
+      "id": "mission-turnbacks",
+      "severity": "geometry_gap",
+      "detail": "Delivered mission endpoint-node continuity includes simplified turnbacks with approximately 60 m gaps; the audit records node and edge IDs before any repair."
+    },
+    {
+      "id": "reference-license",
+      "severity": "provenance_gap",
+      "detail": "One Bascule Commons reference states only See Commons file page. Resolve its exact license before embedding the photograph or a derived texture."
+    }
+  ],
+  "summary": {
+    "locked_files": 21,
+    "changed_or_missing_files": 0,
+    "structural_errors": 0,
+    "junction_gaps_over_1cm": 6,
+    "documented_gaps": 13,
+    "absolute_accuracy_measured": false,
+    "runtime_migration_active": false,
+    "new_map_acquisition_imported": false
+  }
+}

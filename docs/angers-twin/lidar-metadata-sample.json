@@ -1,0 +1,122 @@
+{
+  "schema": 1,
+  "verification": "catalogue_metadata_only_no_point_cloud_or_raster_download",
+  "requested_at_utc": "2026-12-02T20:58:40.081Z",
+  "source_query_url": "https://data.geopf.fr/wfs/ows?service=WFS&version=2.0.0&request=GetFeature&typenames=IGNF_LIDAR-HD_METADONNEE%3Ametadata&srsName=CRS%3A84&bbox=-0.557%2C47.469%2C-0.554%2C47.472%2CCRS%3A84&outputFormat=application%2Fjson&count=3",
+  "source_response_sha256": "bf4c646db3194a917789cbb79d2063ec719790a7b8f677979dd6ef34a6548200",
+  "source_response_bytes": 3922,
+  "original_ignored_cache": "build/cache/angers-twin/lidar-metadata-original.json",
+  "source_license": "Licence Ouverte 2.0",
+  "source_dataset_url": "https://www.data.gouv.fr/datasets/nuages-de-points-lidar-hd",
+  "coverage_claim": "Only the two central-Angers tiles returned by this query; does not establish full corridor coverage or local point density.",
+  "features": [
+    {
+      "type": "Feature",
+      "id": "metadata.82783",
+      "geometry": {
+        "type": "MultiPolygon",
+        "coordinates": [
+          [
+            [
+              [
+                -0.55923732,
+                47.47198913
+              ],
+              [
+                -0.54597446,
+                47.47239399
+              ],
+              [
+                -0.54537856,
+                47.46340133
+              ],
+              [
+                -0.55863919,
+                47.46299654
+              ],
+              [
+                -0.55923732,
+                47.47198913
+              ]
+            ]
+          ]
+        ]
+      },
+      "geometry_name": "geom",
+      "properties": {
+        "capteur": "[\"Leica CityMapper-2:96511\"]",
+        "url_mnh": "https://data.geopf.fr/wms-r?SERVICE=WMS&VERSION=1.3.0&EXCEPTIONS=text/xml&REQUEST=GetMap&LAYERS=IGNF_LIDAR-HD_MNH_ELEVATION.ELEVATIONGRIDCOVERAGE.LAMB93&FORMAT=image/geotiff&STYLES=&CRS=EPSG:2154&BBOX=431999.75,6713000.25,432999.75,6714000.25&WIDTH=2000&HEIGHT=2000&FILENAME=LHD_FXX_0432_6714_MNH_O_0M50_LAMB93_IGN69.tif",
+        "url_mns": "https://data.geopf.fr/wms-r?SERVICE=WMS&VERSION=1.3.0&EXCEPTIONS=text/xml&REQUEST=GetMap&LAYERS=IGNF_LIDAR-HD_MNS_ELEVATION.ELEVATIONGRIDCOVERAGE.LAMB93&FORMAT=image/geotiff&STYLES=&CRS=EPSG:2154&BBOX=431999.75,6713000.25,432999.75,6714000.25&WIDTH=2000&HEIGHT=2000&FILENAME=LHD_FXX_0432_6714_MNS_O_0M50_LAMB93_IGN69.tif",
+        "url_mnt": "https://data.geopf.fr/wms-r?SERVICE=WMS&VERSION=1.3.0&EXCEPTIONS=text/xml&REQUEST=GetMap&LAYERS=IGNF_LIDAR-HD_MNT_ELEVATION.ELEVATIONGRIDCOVERAGE.LAMB93&FORMAT=image/geotiff&STYLES=&CRS=EPSG:2154&BBOX=431999.75,6713000.25,432999.75,6714000.25&WIDTH=2000&HEIGHT=2000&FILENAME=LHD_FXX_0432_6714_MNT_O_0M50_LAMB93_IGN69.tif",
+        "url_npl": "https://data.geopf.fr/telechargement/download/LiDARHD-NUALID/NUALHD_1-0__LAZ_LAMB93_FH_2025-06-13/LHD_FXX_0432_6714_PTS_LAMB93_IGN69.copc.laz",
+        "code_mission": "24LHDFH2",
+        "date_edition": "2025-06-13Z",
+        "nombre_points": 22288936,
+        "coordonnees_nw": "0432-6714",
+        "moa_acquisition": "IGN",
+        "moe_acquisition": "APEI",
+        "procede_classement": "IGN_AUTO_V5",
+        "date_fin_acquisition": "2025-01-14Z",
+        "systeme_altimetrique": "IGN69",
+        "moe_classement_manuel": "NR",
+        "systeme_planimetrique": "LAMB93",
+        "date_debut_acquisition": "2025-01-14Z",
+        "moe_classement_automatique": "IGN"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "metadata.46650",
+      "geometry": {
+        "type": "MultiPolygon",
+        "coordinates": [
+          [
+            [
+              [
+                -0.55983564,
+                47.48098168
+              ],
+              [
+                -0.54657056,
+                47.48138661
+              ],
+              [
+                -0.54597446,
+                47.47239399
+              ],
+              [
+                -0.55923732,
+                47.47198913
+              ],
+              [
+                -0.55983564,
+                47.48098168
+              ]
+            ]
+          ]
+        ]
+      },
+      "geometry_name": "geom",
+      "properties": {
+        "capteur": "[\"Leica CityMapper-2:96511\"]",
+        "url_mnh": "https://data.geopf.fr/wms-r?SERVICE=WMS&VERSION=1.3.0&EXCEPTIONS=text/xml&REQUEST=GetMap&LAYERS=IGNF_LIDAR-HD_MNH_ELEVATION.ELEVATIONGRIDCOVERAGE.LAMB93&FORMAT=image/geotiff&STYLES=&CRS=EPSG:2154&BBOX=431999.75,6714000.25,432999.75,6715000.25&WIDTH=2000&HEIGHT=2000&FILENAME=LHD_FXX_0432_6715_MNH_O_0M50_LAMB93_IGN69.tif",
+        "url_mns": "https://data.geopf.fr/wms-r?SERVICE=WMS&VERSION=1.3.0&EXCEPTIONS=text/xml&REQUEST=GetMap&LAYERS=IGNF_LIDAR-HD_MNS_ELEVATION.ELEVATIONGRIDCOVERAGE.LAMB93&FORMAT=image/geotiff&STYLES=&CRS=EPSG:2154&BBOX=431999.75,6714000.25,432999.75,6715000.25&WIDTH=2000&HEIGHT=2000&FILENAME=LHD_FXX_0432_6715_MNS_O_0M50_LAMB93_IGN69.tif",
+        "url_mnt": "https://data.geopf.fr/wms-r?SERVICE=WMS&VERSION=1.3.0&EXCEPTIONS=text/xml&REQUEST=GetMap&LAYERS=IGNF_LIDAR-HD_MNT_ELEVATION.ELEVATIONGRIDCOVERAGE.LAMB93&FORMAT=image/geotiff&STYLES=&CRS=EPSG:2154&BBOX=431999.75,6714000.25,432999.75,6715000.25&WIDTH=2000&HEIGHT=2000&FILENAME=LHD_FXX_0432_6715_MNT_O_0M50_LAMB93_IGN69.tif",
+        "url_npl": "https://data.geopf.fr/telechargement/download/LiDARHD-NUALID/NUALHD_1-0__LAZ_LAMB93_FH_2025-06-13/LHD_FXX_0432_6715_PTS_LAMB93_IGN69.copc.laz",
+        "code_mission": "24LHDFH2",
+        "date_edition": "2025-06-13Z",
+        "nombre_points": 20601786,
+        "coordonnees_nw": "0432-6715",
+        "moa_acquisition": "IGN",
+        "moe_acquisition": "APEI",
+        "procede_classement": "IGN_AUTO_V5",
+        "date_fin_acquisition": "2025-01-14Z",
+        "systeme_altimetrique": "IGN69",
+        "moe_classement_manuel": "NR",
+        "systeme_planimetrique": "LAMB93",
+        "date_debut_acquisition": "2025-01-14Z",
+        "moe_classement_automatique": "IGN"
+      }
+    }
+  ]
+}

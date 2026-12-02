@@ -1,0 +1,35 @@
+{
+  "date_utc": "2026-12-02",
+  "provider": "Commons official API via Audio Studio",
+  "query": "Angers Citadis tram",
+  "limit": 3,
+  "audio_candidates": [],
+  "downloaded_assets": [],
+  "result_scope": "No verified distributable exact Angers recording found in this bounded query; not proof of global absence.",
+  "approved_routing": {
+    "angers__citadis_302": {
+      "bank": "rotterdam_citadis_traction",
+      "kind": "recorded_related",
+      "network": "Rotterdam; identification as 302 not certified"
+    },
+    "angers__citadis_x05": {
+      "bank": "citadis305_model",
+      "kind": "modeled"
+    }
+  },
+  "reference_only": [
+    {
+      "url": "https://www.alstom.com/fr/press-releases-news/2023/7/les-nouveaux-tramways-alstom-entrent-en-service-commercial-sur-les-lignes-b-c-du-reseau-dangers-loire-metropole",
+      "usage": "primary rolling-stock specification; photographs not licensed as game assets"
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Category:Citadis_302_trams_in_Angers",
+      "usage": "visual reference; verify rights per file"
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Category:Citadis_305_trams_in_Angers",
+      "usage": "visual reference; verify rights per file"
+    }
+  ],
+  "policy": "Originals and approved profiles preserved; no candidate activation, YouTube extraction, inference or paid service."
+}

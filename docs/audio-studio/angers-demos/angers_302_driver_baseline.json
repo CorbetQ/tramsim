@@ -1,0 +1,429 @@
+{
+  "audio_code_sha256": "cd27c14e93d04df524927476a3bf201ca1fac7269cac4a904f1612c0ab7c18b9",
+  "bank": "rotterdam_citadis_traction",
+  "baseline_path": "res://.cache/audio-listener/baseline.gd",
+  "channels": 2,
+  "driver": "ALSA",
+  "duration_s": 11.8186666666667,
+  "engine": "4.6.3-stable (official)",
+  "family": "citadis_302",
+  "listener_mode": "driver",
+  "method": "Godot Master AudioEffectRecord; imposed kinematic state, not physics/physical-speaker capture",
+  "sample_rate": 48000,
+  "source_policy": "approved banks unchanged; no exact Angers recording added",
+  "stream_paths": {
+    "air": "res://data/audio/free_sfx/air_movement.ogg",
+    "ambience": "res://data/audio/ambience.ogg",
+    "birds": "res://data/audio/free_sfx/garden_day.ogg",
+    "brake_mech": "res://data/audio/brake_mech.ogg",
+    "brake_release": "res://data/audio/brake_release.ogg",
+    "carrier": "res://data/audio/banks/rotterdam_traction_carrier.ogg",
+    "door_chime": "res://data/audio/door_chime.ogg",
+    "door_close": "res://data/audio/door_close.ogg",
+    "door_open": "res://data/audio/door_open.ogg",
+    "emergency": "res://data/audio/emergency.ogg",
+    "hvac": "res://data/audio/hvac.ogg",
+    "joint": "res://data/audio/joint.ogg",
+    "motor": "res://data/audio/banks/rotterdam_traction_motor.ogg",
+    "motor_hum": "res://data/audio/banks/rotterdam_traction_motor_hum.ogg",
+    "real_rail": "res://data/audio/banks/real_rail_designed.ogg",
+    "regen": "res://data/audio/regen.ogg",
+    "rolling": "res://data/audio/rolling.ogg",
+    "squeal": "res://data/audio/squeal.ogg",
+    "gong": "res://data/audio/gong.ogg"
+  },
+  "timeline": [
+    {
+      "global_voices": 5,
+      "mode": "driver",
+      "notch": 0.7,
+      "seconds": 0.1,
+      "speed_ms": 0.0,
+      "voices": 5
+    },
+    {
+      "global_voices": 4,
+      "mode": "driver",
+      "notch": 0.7,
+      "seconds": 0.602764,
+      "speed_ms": 0.0,
+      "voices": 4
+    },
+    {
+      "global_voices": 5,
+      "mode": "driver",
+      "notch": 0.7,
+      "seconds": 1.10935633333333,
+      "speed_ms": 0.0,
+      "voices": 5
+    },
+    {
+      "global_voices": 7,
+      "mode": "driver",
+      "notch": 0.7,
+      "seconds": 1.60999733333333,
+      "speed_ms": 0.0,
+      "voices": 7
+    },
+    {
+      "global_voices": 10,
+      "mode": "driver",
+      "notch": 0.7,
+      "seconds": 2.13688833333333,
+      "speed_ms": 0.273776666666662,
+      "voices": 10
+    },
+    {
+      "global_voices": 12,
+      "mode": "driver",
+      "notch": 0.7,
+      "seconds": 2.63688833333333,
+      "speed_ms": 1.27377666666666,
+      "voices": 12
+    },
+    {
+      "global_voices": 11,
+      "mode": "driver",
+      "notch": 0.7,
+      "seconds": 3.139161,
+      "speed_ms": 2.278322,
+      "voices": 11
+    },
+    {
+      "global_voices": 9,
+      "mode": "driver",
+      "notch": 0.7,
+      "seconds": 3.64800733333333,
+      "speed_ms": 3.29601466666667,
+      "voices": 9
+    },
+    {
+      "global_voices": 10,
+      "mode": "driver",
+      "notch": 0.7,
+      "seconds": 4.153555,
+      "speed_ms": 4.30711000000001,
+      "voices": 10
+    },
+    {
+      "global_voices": 9,
+      "mode": "driver",
+      "notch": 0.7,
+      "seconds": 4.65355500000001,
+      "speed_ms": 5.30711000000002,
+      "voices": 9
+    },
+    {
+      "global_voices": 9,
+      "mode": "driver",
+      "notch": 0.7,
+      "seconds": 5.15355500000002,
+      "speed_ms": 6.30711000000004,
+      "voices": 9
+    },
+    {
+      "global_voices": 10,
+      "mode": "driver",
+      "notch": 0.7,
+      "seconds": 5.65355500000003,
+      "speed_ms": 7.30711000000006,
+      "voices": 10
+    },
+    {
+      "global_voices": 8,
+      "mode": "driver",
+      "notch": 0.7,
+      "seconds": 6.15683000000004,
+      "speed_ms": 8.31366000000008,
+      "voices": 8
+    },
+    {
+      "global_voices": 8,
+      "mode": "driver",
+      "notch": 0.7,
+      "seconds": 6.66188833333338,
+      "speed_ms": 9.32377666666676,
+      "voices": 8
+    },
+    {
+      "global_voices": 9,
+      "mode": "driver",
+      "notch": -0.6,
+      "seconds": 7.16188833333339,
+      "speed_ms": 9.45929296666648,
+      "voices": 9
+    },
+    {
+      "global_voices": 9,
+      "mode": "driver",
+      "notch": -0.6,
+      "seconds": 7.6618883333334,
+      "speed_ms": 7.78929296666644,
+      "voices": 9
+    },
+    {
+      "global_voices": 9,
+      "mode": "driver",
+      "notch": -0.6,
+      "seconds": 8.16188833333341,
+      "speed_ms": 6.11929296666642,
+      "voices": 9
+    },
+    {
+      "global_voices": 9,
+      "mode": "driver",
+      "notch": -0.6,
+      "seconds": 8.66849800000006,
+      "speed_ms": 4.42721667999979,
+      "voices": 9
+    },
+    {
+      "global_voices": 9,
+      "mode": "driver",
+      "notch": -0.6,
+      "seconds": 9.17022166666673,
+      "speed_ms": 2.75145963333314,
+      "voices": 9
+    },
+    {
+      "global_voices": 10,
+      "mode": "driver",
+      "notch": -0.6,
+      "seconds": 9.67855500000005,
+      "speed_ms": 1.05362629999984,
+      "voices": 10
+    },
+    {
+      "global_voices": 11,
+      "mode": "driver",
+      "notch": 0.0,
+      "seconds": 10.1804763333334,
+      "speed_ms": 0.0,
+      "voices": 11
+    },
+    {
+      "global_voices": 9,
+      "mode": "driver",
+      "notch": 0.0,
+      "seconds": 10.6868883333334,
+      "speed_ms": 0.0,
+      "voices": 9
+    },
+    {
+      "global_voices": 0,
+      "mode": "driver",
+      "notch": 0.0,
+      "seconds": 11.1952216666667,
+      "speed_ms": 0.0,
+      "voices": 0
+    },
+    {
+      "global_voices": 9,
+      "mode": "driver",
+      "notch": 0.0,
+      "seconds": 11.6955413333333,
+      "speed_ms": 0.0,
+      "voices": 9
+    }
+  ],
+  "variant_id": "angers__citadis_302",
+  "label": "302 — cabine avant",
+  "original_wav_sha256": "f8ba4f8cda02304a29a4cda8495aa02b7ec22478eecbe1304f9755270feef14b",
+  "preview_sha256": "1383fb5460baf94584cc2e53d57665d5bbc328efa4013f8b7b3f2bd138328de7",
+  "master_metrics": {
+    "path": "angers_302_driver_baseline.wav",
+    "sha256": "f8ba4f8cda02304a29a4cda8495aa02b7ec22478eecbe1304f9755270feef14b",
+    "bytes": 2269228,
+    "duration_s": 11.818666666666667,
+    "sample_rate": 48000,
+    "channels": 2,
+    "rms_dbfs": -33.004480877388,
+    "peak_dbfs": -13.38101923850086,
+    "true_peak_dbfs_4x": -13.375491863469788,
+    "integrated_lufs": -30.28,
+    "clipped_samples": 0,
+    "silent_fraction_20ms": 0.04060913705583756,
+    "seam_delta": 0.0360107421875,
+    "seam_to_peak": 0.16806722689075632,
+    "derivative_p95": 0.0047607421875,
+    "spectral_centroid_hz": 540.2516910609025,
+    "energy_above_12khz": 1.0568774608923579e-07
+  },
+  "encoded_metrics": {
+    "path": "angers_302_driver_baseline.ogg",
+    "sha256": "1383fb5460baf94584cc2e53d57665d5bbc328efa4013f8b7b3f2bd138328de7",
+    "bytes": 122074,
+    "duration_s": 11.818666666666667,
+    "sample_rate": 48000,
+    "channels": 2,
+    "rms_dbfs": -33.0383778457907,
+    "peak_dbfs": -13.456700566456611,
+    "true_peak_dbfs_4x": -13.451173191425541,
+    "integrated_lufs": -30.34,
+    "clipped_samples": 0,
+    "silent_fraction_20ms": 0.04060913705583756,
+    "seam_delta": 0.034171207760897104,
+    "seam_to_peak": 0.16087751795439964,
+    "derivative_p95": 0.004701017402112492,
+    "spectral_centroid_hz": 533.6623501198573,
+    "energy_above_12khz": 3.8414349230115126e-08
+  },
+  "attributions": {
+    "res://data/audio/free_sfx/air_movement.ogg": {
+      "author": "TramSim contributors",
+      "license": "LicenseRef-TramSim-Original",
+      "license_url": "",
+      "source_url": "https://github.com/CorbetQ/tramsim",
+      "kind": "synthetic",
+      "sha256": "671a6662e7671d4d4c63548d87ff4330daa3a242cf3cb248231f010da2d7688d"
+    },
+    "res://data/audio/ambience.ogg": {
+      "author": "TramSim contributors",
+      "license": "LicenseRef-TramSim-Original",
+      "license_url": "",
+      "source_url": "https://github.com/CorbetQ/tramsim",
+      "kind": "synthetic",
+      "sha256": "f7ed2b9252ad21221867cb8932ecb501e0bfcfc38fff1938022702c99ee94c5a"
+    },
+    "res://data/audio/free_sfx/garden_day.ogg": {
+      "author": "Joseph Sardin",
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "source_url": "https://commons.wikimedia.org/wiki/File:Réveil_des_oiseaux.ogg",
+      "kind": "recorded_related",
+      "sha256": "500cd085340996b341e2b89ef3aef2d41bd454a3d6de9e3a98170a59310dd301"
+    },
+    "res://data/audio/brake_mech.ogg": {
+      "author": "TramSim contributors",
+      "license": "LicenseRef-TramSim-Original",
+      "license_url": "",
+      "source_url": "https://github.com/CorbetQ/tramsim",
+      "kind": "synthetic",
+      "sha256": "23d5153ed1a0ed77aa8ec814ca86e157dc29a1f6a86a570477a861ddc0ec0c30"
+    },
+    "res://data/audio/brake_release.ogg": {
+      "author": "TramSim contributors",
+      "license": "LicenseRef-TramSim-Original",
+      "license_url": "",
+      "source_url": "https://github.com/CorbetQ/tramsim",
+      "kind": "synthetic",
+      "sha256": "7cfad3078bebbfb70ad6ca7b662c11150ce73d6097b706faf6bdda90c1a8325b"
+    },
+    "res://data/audio/banks/rotterdam_traction_carrier.ogg": {
+      "author": "LG",
+      "license": "CC-BY-4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "source_url": "https://freesound.org/people/LG/sounds/14279/",
+      "kind": "recorded_related",
+      "sha256": "86cd4861434c8843eedde7e8f6f53d7023dafbeca1739351821d8a1b11df4c80"
+    },
+    "res://data/audio/door_chime.ogg": {
+      "author": "TramSim contributors",
+      "license": "LicenseRef-TramSim-Original",
+      "license_url": "",
+      "source_url": "https://github.com/CorbetQ/tramsim",
+      "kind": "synthetic",
+      "sha256": "cb002453f323c3abd1d9e44d09ebf8d8feac1ae70e24c644d95bbdb6699f81ca"
+    },
+    "res://data/audio/door_close.ogg": {
+      "author": "TramSim contributors",
+      "license": "LicenseRef-TramSim-Original",
+      "license_url": "",
+      "source_url": "https://github.com/CorbetQ/tramsim",
+      "kind": "synthetic",
+      "sha256": "dbaaa7da021c1fc29df86b8dbac0a666ce8a43c51843f8e499ff3323bbd5b6f1"
+    },
+    "res://data/audio/door_open.ogg": {
+      "author": "TramSim contributors",
+      "license": "LicenseRef-TramSim-Original",
+      "license_url": "",
+      "source_url": "https://github.com/CorbetQ/tramsim",
+      "kind": "synthetic",
+      "sha256": "790550ac5515825edc94aa129ec1e913dfb6a366304ca20c371491554595b4c5"
+    },
+    "res://data/audio/emergency.ogg": {
+      "author": "TramSim contributors",
+      "license": "LicenseRef-TramSim-Original",
+      "license_url": "",
+      "source_url": "https://github.com/CorbetQ/tramsim",
+      "kind": "synthetic",
+      "sha256": "237da90883a6c99717c8d57ce50deeac28177c97f9afd7a017b9a9dca4d1db7c"
+    },
+    "res://data/audio/hvac.ogg": {
+      "author": "TramSim contributors",
+      "license": "LicenseRef-TramSim-Original",
+      "license_url": "",
+      "source_url": "https://github.com/CorbetQ/tramsim",
+      "kind": "synthetic",
+      "sha256": "70cc387f53819659ee8bd55aeb89fccbc2ecec0d0683be6be8a5c2db02aa8164"
+    },
+    "res://data/audio/joint.ogg": {
+      "author": "TramSim contributors",
+      "license": "LicenseRef-TramSim-Original",
+      "license_url": "",
+      "source_url": "https://github.com/CorbetQ/tramsim",
+      "kind": "synthetic",
+      "sha256": "04f1cc141f5917e7f251640acdc32d27e35353fb808d22f25e90d1233713928a"
+    },
+    "res://data/audio/banks/rotterdam_traction_motor.ogg": {
+      "author": "LG",
+      "license": "CC-BY-4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "source_url": "https://freesound.org/people/LG/sounds/14279/",
+      "kind": "recorded_related",
+      "sha256": "70245b24bfe42adcf481158e7f259bef894f5b84eb77775ffbb01ce8fbc7b581"
+    },
+    "res://data/audio/banks/rotterdam_traction_motor_hum.ogg": {
+      "author": "LG",
+      "license": "CC-BY-4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "source_url": "https://freesound.org/people/LG/sounds/14279/",
+      "kind": "recorded_related",
+      "sha256": "8ea27e4de7ba7b34587bf200e2a34b4f15ecbfa1b65e870889e4538e1122c6e1"
+    },
+    "res://data/audio/banks/real_rail_designed.ogg": {
+      "author": "Glaneur de sons",
+      "license": "CC-BY-3.0",
+      "license_url": "https://creativecommons.org/licenses/by/3.0/",
+      "source_url": "https://commons.wikimedia.org/wiki/File:Tram_sound_in_Lyon,_France.ogg",
+      "kind": "recorded_related",
+      "sha256": "5573d5817f8aec4fe5cb95206a37facd6fafed4d7df0842a92fa7908af49896a"
+    },
+    "res://data/audio/regen.ogg": {
+      "author": "TramSim contributors",
+      "license": "LicenseRef-TramSim-Original",
+      "license_url": "",
+      "source_url": "https://github.com/CorbetQ/tramsim",
+      "kind": "synthetic",
+      "sha256": "e1282e7a85f94579f1236689aa752df4f7be24ebcdccaeef8cde67489f1b0482"
+    },
+    "res://data/audio/rolling.ogg": {
+      "author": "TramSim contributors",
+      "license": "LicenseRef-TramSim-Original",
+      "license_url": "",
+      "source_url": "https://github.com/CorbetQ/tramsim",
+      "kind": "synthetic",
+      "sha256": "9f3b60bc6b7e4f44ba012226af5df4f6f51fd9a1be480c02e7e504511def2d57"
+    },
+    "res://data/audio/squeal.ogg": {
+      "author": "TramSim contributors",
+      "license": "LicenseRef-TramSim-Original",
+      "license_url": "",
+      "source_url": "https://github.com/CorbetQ/tramsim",
+      "kind": "synthetic",
+      "sha256": "c0d53f239a5a228328c319b605dd83db0ba614539bf7ec2b7364ac1e19176f4f"
+    },
+    "res://data/audio/gong.ogg": {
+      "author": "TramSim contributors",
+      "license": "LicenseRef-TramSim-Original",
+      "license_url": "",
+      "source_url": "https://github.com/CorbetQ/tramsim",
+      "kind": "synthetic",
+      "sha256": "1c10fa0c769615ad0d3b4636e1893b72398bbeea760c1059e5a888bb432be9dc"
+    }
+  },
+  "level_processing": "No normalization; original PCM Master encoded once to Vorbis",
+  "human_audition": "not performed; pending",
+  "authenticity": "302: related Rotterdam capture; 305: modeled. No exact Angers recording added.",
+  "provenance_note": "Gong resolved from unchanged approved bank/default gong.ogg; attributions cover all participating layers."
+}

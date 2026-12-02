@@ -9,9 +9,12 @@ var train_id := ""
 var ride_distance := 4.0
 var lateral := 0.0
 var seated := false
+## Radians per logical pixel. Kept separate from movement speed and frame rate.
+var look_sensitivity := 0.003
 
 func look(delta: Vector2) -> void:
-	yaw=wrapf(yaw-delta.x*.003,-PI,PI);pitch=clampf(pitch-delta.y*.003,-1.2,1.2)
+	var sensitivity := clampf(look_sensitivity, 0.0005, 0.01)
+	yaw=wrapf(yaw-delta.x*sensitivity,-PI,PI);pitch=clampf(pitch-delta.y*sensitivity,-1.2,1.2)
 
 func walk(input: Vector2, dt: float, ground: Callable, clear: Callable) -> void:
 	var direction := Vector3(input.x,0,input.y).limit_length()*WALK_SPEED*dt

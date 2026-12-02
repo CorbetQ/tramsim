@@ -11,6 +11,7 @@ extends Node
 ## depuis la cabine) créés à la volée.
 
 const DIR := "res://data/audio/"
+const VoiceBudget := preload("res://src/audio/audio_voice_budget.gd")
 ## Boucles : nom -> volume de référence (dB à gain 1).
 const LOOPS := {"motor": -25.0, "motor_hum": -11.0, "carrier": -32.0, "rolling": -8.0, "squeal": -26.0, "hvac": -21.0,
 	"ambience": -23.0, "birds": -15.0, "air": -32.0, "real_rail": -21.0, "regen": -21.0}
@@ -28,6 +29,16 @@ const CAB_BUS := "TramCabin"
 const TUNNEL_BUS := "TramTunnel"
 static var _family_manifest: Dictionary = {}
 var audio_family := ""
+var variant_id := ""
+## Empty keeps the historical external flag. Explicit listener identities are resolved before _ready.
+var listener_mode := ""
+var source_modules: Array[Node3D] = []
+var voice_priority := 100 # Foreground/occupied train; background emitters should use a lower value.
+var cabin_bus := CAB_BUS
+var passenger_bus := ""
+var _owns_cabin_bus := false
+var _listener_buses_ready := false
+static var _cabin_users: Dictionary = {}
 var sound_profile: Dictionary = {}
 var sound_bank: Dictionary = {}
 ## Studio audition only; game routing remains unchanged unless explicitly set before _ready.
@@ -57,6 +68,7 @@ var streams: Dictionary = {}              # nom -> AudioStream chargé
 var state: Dictionary = {}                # dernier état appliqué (tests / debug)
 var shots: Dictionary = {}                # nom -> nombre de déclenchements (tests / debug)
 var is_paused := false
+var _application_suspended := false
 var _prev: Dictionary = {}
 var _joint_left := 12.0
 var _close_delay := -1.0
@@ -65,8 +77,9 @@ var squeal_chance := 0.35                 # probabilité qu'une courbe serrée c
 var _squeal_on := false
 var _in_curve := false
 
-func _init(line_view: Node = null, bell_player: AudioStreamPlayer = null, family_hint: String = "") -> void:
+func _init(line_view: Node = null, bell_player: AudioStreamPlayer = null, family_hint: String = "", variant_hint: String = "") -> void:
 	audio_family = family_hint
+	variant_id = variant_hint
 	name = "TramAudio"
 	view = line_view
 	bell = bell_player
@@ -77,17 +90,63 @@ func _ready() -> void:
 	if view is Node3D: view.add_child(anchor)
 	else: add_child(anchor)
 	setup_buses()
+	_setup_listener_buses()
 	if audio_family == "" and view != null and "family" in view: audio_family = str(view.family)
-	var variant_id:=""
-	if view!=null and "livery" in view:variant_id=str(view.livery.get("variant_id",""))
+	if variant_id.is_empty() and view!=null and "livery" in view:variant_id=str(view.livery.get("variant_id",""))
 	sound_profile = profile_for(audio_family,variant_id,audition_bank)
 	sound_bank = sound_profile.get("bank_data", {})
 	for n in LOOPS: _make(n, true, LOOPS[n])
 	for n in SHOTS: _make(n, false, SHOTS[n])
+	if not listener_mode.is_empty(): set_listener_mode(listener_mode)
 	_route()
 	var g := stream_path(DIR + str(sound_bank.get("streams", {}).get("gong", "gong.ogg")), false)
 	if g == null: g = load_stream("gong", false)
 	if bell and g: bell.stream = g; bell.volume_db = GONG_DB; bell.bus = BUS
+
+func _setup_listener_buses() -> void:
+	# Preserve the legacy name for a sole instance, isolate every additional listener.
+	for id in _cabin_users.keys():
+		if not is_instance_valid(_cabin_users[id].get_ref()): _cabin_users.erase(id)
+	if not _cabin_users.is_empty():
+		cabin_bus = CAB_BUS + "_" + str(get_instance_id())
+		AudioServer.add_bus(); var index := AudioServer.bus_count - 1
+		AudioServer.set_bus_name(index, cabin_bus)
+		var source := AudioServer.get_bus_index(CAB_BUS)
+		for i in AudioServer.get_bus_effect_count(source):
+			AudioServer.add_bus_effect(index, AudioServer.get_bus_effect(source, i).duplicate())
+		_owns_cabin_bus = true
+	_cabin_users[get_instance_id()] = weakref(self)
+	passenger_bus = "TramPassenger_" + str(get_instance_id())
+	AudioServer.add_bus(); AudioServer.set_bus_name(AudioServer.bus_count - 1, passenger_bus)
+	# No invented salon equalization or new train signature: use the approved streams.
+	AudioServer.set_bus_send(AudioServer.get_bus_index(passenger_bus), BUS)
+	_listener_buses_ready = true
+
+func _spatial_listener() -> bool:
+	return external or listener_mode == "passenger"
+
+func resolved_listener_mode() -> String:
+	return listener_mode if not listener_mode.is_empty() else ("exterior" if external else "driver")
+
+func set_listener_mode(mode: String) -> bool:
+	if mode not in ["", "driver", "passenger", "exterior"]:
+		push_warning("TramAudio : auditeur inconnu : " + mode); return false
+	var was_spatial := _spatial_listener()
+	listener_mode = mode
+	if not mode.is_empty(): external = mode == "exterior"
+	_switch_readers(was_spatial)
+	return true
+
+func audio_voice_priority(reader: Node, layer: String) -> int:
+	var priority := int(SHOT_PRIORITY.get(layer, 60 if layer in ["motor", "motor_hum", "carrier", "regen"] else 30))
+	if layer == "gong": priority = 95
+	if layer in ["birds", "air", "ambience"]: priority = 5
+	# A duplicate from the previous view must yield before any foreground logical layer.
+	if players.has(layer) and reader == _inactive(layer): priority -= 500
+	return voice_priority * 1000 + priority
+
+func _play(reader: Node, layer: String, from_seconds := 0.0) -> bool:
+	return VoiceBudget.play(self, reader, layer, from_seconds)
 
 ## Bus TramFX (-> Master) : égaliseur (atténue 3-10 kHz, léger creux 250 Hz), compresseur doux, limiteur -1 dB.
 ## Bus TramCabin (-> TramFX) : passe-bas 2,4 kHz + étagement grave, pour l'extérieur entendu depuis la cabine.
@@ -127,12 +186,16 @@ static func setup_buses() -> void:
 
 ## Bus de chaque lecteur selon la vue (3D et extérieur -> TramFX ; cabine : sources extérieures -> TramCabin).
 func _route() -> void:
+	if not _listener_buses_ready: return
 	var environment_bus := TUNNEL_BUS if in_tunnel else (BRIDGE_BUS if on_bridge else BUS)
-	AudioServer.set_bus_send(AudioServer.get_bus_index(CAB_BUS), environment_bus)
+	var cabin_index := AudioServer.get_bus_index(cabin_bus)
+	if cabin_index < 0: return # Listener can be configured before add_child / _ready.
+	AudioServer.set_bus_send(cabin_index, environment_bus)
+	if not passenger_bus.is_empty(): AudioServer.set_bus_send(AudioServer.get_bus_index(passenger_bus), environment_bus)
 	for n in players:
 		var e: Dictionary = players[n]
-		(e.p2 as AudioStreamPlayer).bus = CAB_BUS if (n in CAB_MUFFLED and (e.p3 != null or not external)) else environment_bus
-		if e.p3 != null: (e.p3 as AudioStreamPlayer3D).bus = environment_bus
+		(e.p2 as AudioStreamPlayer).bus = cabin_bus if (n in CAB_MUFFLED and (e.p3 != null or not external)) else environment_bus
+		if e.p3 != null: (e.p3 as AudioStreamPlayer3D).bus = passenger_bus if listener_mode == "passenger" else environment_bus
 
 ## Flux de data/audio/<nom>.ogg (importé, sinon lu directement).
 static func load_stream(n: String, loop: bool) -> AudioStream:
@@ -184,19 +247,26 @@ func _offset(n: String) -> Vector3:
 
 func _active(n: String) -> Node:
 	var e: Dictionary = players[n]
-	return e.p3 if external and e.p3 != null else e.p2
+	return e.p3 if _spatial_listener() and e.p3 != null else e.p2
 
 func _inactive(n: String) -> Node:
 	var e: Dictionary = players[n]
 	if e.p3 == null: return null
-	return e.p2 if external else e.p3
+	return e.p2 if _spatial_listener() else e.p3
 
 ## Crossfade reuses the same two readers; no extra voices or runtime DSP allocation.
 func set_external(on: bool) -> void:
+	if listener_mode == "passenger": return
 	if on == external: return
+	var was_spatial := _spatial_listener()
 	external = on
-	_view_dirty = true
+	if not listener_mode.is_empty(): listener_mode = "exterior" if on else "driver"
+	_switch_readers(was_spatial)
+
+func _switch_readers(was_spatial: bool) -> void:
 	_route()
+	if was_spatial == _spatial_listener(): return
+	_view_dirty = true
 	for n in players:
 		var old: Node = _inactive(n)
 		var cur: Node = _active(n)
@@ -204,12 +274,12 @@ func set_external(on: bool) -> void:
 		if old.playing and not cur.playing:
 			cur.volume_db = -80.0
 			cur.pitch_scale = old.pitch_scale
-			cur.play(old.get_playback_position())
+			_play(cur, n, old.get_playback_position())
 			cur.stream_paused = is_paused
 
 func _apply_view_mix(dt: float) -> void:
-	if not _view_dirty and _view_mix == (1.0 if external else 0.0): return
-	_view_mix = move_toward(_view_mix, 1.0 if external else 0.0, maxf(dt, 0.0) / VIEW_FADE_SECONDS)
+	if not _view_dirty and _view_mix == (1.0 if _spatial_listener() else 0.0): return
+	_view_mix = move_toward(_view_mix, 1.0 if _spatial_listener() else 0.0, maxf(dt, 0.0) / VIEW_FADE_SECONDS)
 	# Correlated readers contain the same PCM. Complementary amplitudes avoid a +3 dB bump.
 	var ext_weight := smoothstep(0.0, 1.0, _view_mix)
 	_view_dirty = false
@@ -226,26 +296,56 @@ func _apply_view_mix(dt: float) -> void:
 			if weight <= 0.0001:
 				reader.stop()
 			elif e.loop and float(gain[n]) > 0.002 and not reader.playing:
-				reader.play(active.get_playback_position() if active.playing else 0.0)
+				_play(reader, n, active.get_playback_position() if active.playing else 0.0)
 			elif e.loop and float(gain[n]) <= 0.002:
 				reader.stop()
 
 func active_voice_count() -> int:
-	var count := 1 if is_instance_valid(bell) and bell.playing else 0
+	if is_paused: return 0
+	var count := 1 if is_instance_valid(bell) and bell.playing and not bell.stream_paused else 0
 	for e in players.values():
 		for reader in [e.p2, e.p3]:
-			if reader != null and reader.playing: count += 1
+			if reader != null and reader.playing and not reader.stream_paused: count += 1
 	return count
 
 func stop_all() -> void:
+	VoiceBudget.release(self)
 	_close_delay = -1.0
 	for e in players.values():
 		for reader in [e.p2, e.p3]:
 			if is_instance_valid(reader): reader.stop()
 	if is_instance_valid(bell): bell.stop()
 
+func _set_audio_paused(paused: bool) -> void:
+	if paused == is_paused: return
+	if paused: VoiceBudget.suspend(self)
+	for layer in players:
+		var e: Dictionary = players[layer]
+		for reader in [e.p2, e.p3]:
+			if reader != null:
+				if paused: reader.stream_paused = true
+				else: VoiceBudget.resume(self, reader, layer)
+	if is_instance_valid(bell):
+		if paused: bell.stream_paused = true
+		else: VoiceBudget.resume(self, bell, "gong")
+	is_paused = paused
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		_application_suspended = true
+		_set_audio_paused(true)
+	elif what == NOTIFICATION_APPLICATION_FOCUS_IN:
+		# The next real session state decides whether a manually paused game may resume.
+		_application_suspended = false
+
 func _exit_tree() -> void:
 	stop_all()
+	_cabin_users.erase(get_instance_id())
+	for bus_name in [passenger_bus, cabin_bus if _owns_cabin_bus else ""]:
+		var index := AudioServer.get_bus_index(bus_name) if not bus_name.is_empty() else -1
+		if index >= 0: AudioServer.remove_bus(index)
+	if not _owns_cabin_bus and AudioServer.get_bus_index(CAB_BUS) >= 0:
+		AudioServer.set_bus_send(AudioServer.get_bus_index(CAB_BUS), BUS)
 	# Anchor may belong to the view rather than to this Node.
 	if is_instance_valid(anchor) and anchor.get_parent() != self: anchor.queue_free()
 
@@ -266,10 +366,9 @@ func _shot(n: String, vol: float = 1.0, pitch: float = 1.0) -> void:
 	for reader in [players[n].p2, players[n].p3]:
 		if reader != null: reader.stop()
 	var p: Node = _active(n)
-	p.volume_db = float(players[n].shot_db) + (float(CAB_DB.get(n, 0.0)) if not external else 0.0)
+	p.volume_db = float(players[n].shot_db) + (float(CAB_DB.get(n, 0.0)) if not _spatial_listener() else 0.0)
 	p.pitch_scale = pitch
-	p.play()
-	shots[n] = int(shots.get(n, 0)) + 1
+	if _play(p, n): shots[n] = int(shots.get(n, 0)) + 1
 
 ## Courbe de hauteur de la raie d'onduleur (Hz) en fonction de la vitesse (m/s) : MLI asynchrone au démarrage,
 ## puis modes synchrones dont la raie monte avec la fréquence statorique et redescend à chaque changement de mode
@@ -298,8 +397,7 @@ func update(s: Object, notch: float, emergency: bool, ext: bool, paused: bool, d
 
 ## Courbure apparente (degrés entre caisses voisines) lue sur la rame affichée.
 func _curvature() -> float:
-	if view == null or not ("modules" in view): return 0.0
-	var mods: Array = view.modules
+	var mods: Array = source_modules if not source_modules.is_empty() else (view.modules if view != null and "modules" in view else [])
 	var worst := 0.0
 	for i in range(1, mods.size()):
 		var a: Vector3 = -(mods[i - 1] as Node3D).global_transform.basis.z
@@ -315,22 +413,21 @@ func update_state(st: Dictionary, dt: float) -> void:
 		is_paused = true
 		stop_all(); return
 	state.audio_family = audio_family
+	state.variant_id = variant_id
+	state.listener_mode = resolved_listener_mode()
 	state.audio_quality = sound_profile.get("quality", "synthetic")
-	var paused := bool(st.get("paused", false))
-	if paused != is_paused:
-		for e in players.values():
-			for reader in [e.p2, e.p3]:
-				if reader != null: reader.stream_paused = paused
-		if is_instance_valid(bell): bell.stream_paused = paused
-	is_paused = paused
+	var paused := bool(st.get("paused", false)) or _application_suspended
+	_set_audio_paused(paused)
 	if paused: return
 	var tunnel := bool(st.get("underground", false))
 	var bridge := bool(st.get("bridge", false))
 	if tunnel != in_tunnel or bridge != on_bridge:
 		in_tunnel = tunnel; on_bridge = bridge; _route()
-	set_external(bool(st.get("external", true)))
-	if view is Node3D and "modules" in view and not (view.modules as Array).is_empty():
-		var mods: Array = view.modules
+	if st.has("listener_mode"): set_listener_mode(str(st.listener_mode))
+	elif listener_mode.is_empty(): set_external(bool(st.get("external", true)))
+	state.listener_mode = resolved_listener_mode()
+	var mods: Array = source_modules if not source_modules.is_empty() else (view.modules if view != null and "modules" in view else [])
+	if not mods.is_empty() and is_instance_valid(mods[mods.size() / 2]):
 		anchor.global_transform = (mods[mods.size() / 2] as Node3D).global_transform
 	var v := maxf(float(st.get("speed", 0.0)), 0.0)
 	var vmax := maxf(float(st.get("max_speed", 19.4)), 1.0)
@@ -393,12 +490,12 @@ func update_state(st: Dictionary, dt: float) -> void:
 		gain[n] = lerpf(float(gain[n]), float(t[n]), k)
 		var p: Node = _active(n)
 		var g := float(gain[n])
-		var db := float(players[n].db) + linear_to_db(maxf(g, 0.0001)) + (float(CAB_DB.get(n, 0.0)) if not external else 0.0)
-		if players[n].p3 != null and (_view_dirty or _view_mix != (1.0 if external else 0.0)):
+		var db := float(players[n].db) + linear_to_db(maxf(g, 0.0001)) + (float(CAB_DB.get(n, 0.0)) if not _spatial_listener() else 0.0)
+		if players[n].p3 != null and (_view_dirty or _view_mix != (1.0 if _spatial_listener() else 0.0)):
 			var weight := smoothstep(0.0, 1.0, _view_mix)
-			db += linear_to_db(maxf(weight if external else 1.0 - weight, 0.0001))
+			db += linear_to_db(maxf(weight if _spatial_listener() else 1.0 - weight, 0.0001))
 		p.volume_db = db
-		if g > 0.002 and not p.playing: p.play()
+		if g > 0.002 and not p.playing: _play(p, n)
 		elif g <= 0.002 and p.playing: p.stop()
 	# A single smoothed pitch controller prevents instant octave jumps, including hum and braking.
 	var pitches := {"motor": clampf(motor_hz(v) / MOTOR_REF_HZ * float(sound_profile.get("motor_pitch_factor", 1.0)), 0.38, 2.0),
@@ -449,14 +546,15 @@ func update_state(st: Dictionary, dt: float) -> void:
 	if _metrics_timer <= 0.0:
 		_last_voice_count = active_voice_count(); _metrics_timer = 0.25
 	state.active_voices = _last_voice_count
+	state.global_active_voices = VoiceBudget.active_count()
+	state.global_voice_limit = VoiceBudget.limit()
 	state.fallback_layers = fallback_layers.duplicate()
 	_prev = st.duplicate()
 
 ## Gong de tram (cloche de main.gd).
 func gong() -> void:
 	if is_instance_valid(bell) and not is_paused:
-		bell.play()
-		shots["gong"] = int(shots.get("gong", 0)) + 1
+		if _play(bell, "gong"): shots["gong"] = int(shots.get("gong", 0)) + 1
 
 static func profile_for(family_id: String,variant_id:String="",bank_override:String="") -> Dictionary:
 	if family_id.is_empty(): return {}

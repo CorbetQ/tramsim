@@ -1,0 +1,31 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+PASS|traction external starts
+PASS|same-frame view reversal leaves no inactive voice
+PASS|view crossfade overlaps readers
+PASS|old view reader stops after 150ms
+PASS|crossfade allocates no extra players
+PASS|rapid reversals respect fixed loop/shot voice envelope
+PASS|gong pauses
+PASS|both crossfade sides pause
+PASS|paused gong not retriggered
+PASS|tunnel routing preserved
+PASS|bridge routing preserved
+PASS|transient priority budget
+WARNING: TramAudio : repli du flux manquant motor
+     at: push_warning (core/variant/variant_utility.cpp:1034)
+     GDScript backtrace (most recent call first):
+         [0] _make (res://src/audio/tram_audio.gd:220)
+         [1] _run (res://tests/test_audio_studio.gd:51)
+PASS|missing bank layer falls back
+PASS|finished session stops every voice
+PASS|finished session rejects new gong
+PASS|view-owned 3D anchor freed with audio
+PASS|no orphan spatial readers
+WARNING: TramAudio : banque d'audition absente ou incompatible : nonexistent
+     at: push_warning (core/variant/variant_utility.cpp:1034)
+     GDScript backtrace (most recent call first):
+         [0] profile_for (res://src/audio/tram_audio.gd:571)
+         [1] _run (res://tests/test_audio_studio.gd:61)
+PASS|invalid audition bank preserves approved fallback
+TOTAL_ECHECS|0

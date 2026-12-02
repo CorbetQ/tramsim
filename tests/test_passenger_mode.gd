@@ -33,6 +33,11 @@ func run() -> void:
 	check(mode.walker.train_id==t.train_id,"boards actual stationary AI through open door")
 	check(rig.modules[module_index].has_node("PassengerInterior"),"interior generated lazily on boarding")
 	check(is_instance_valid(mode.onboard_audio),"boarded train uses existing family audio engine")
+	check(mode.onboard_audio.variant_id==t.phys.profile.variant_id,"onboard sound identifies the occupied variant before ready")
+	check(mode.onboard_audio.resolved_listener_mode()=="passenger","salon sound is distinct from driver cabin sound")
+	check(mode.onboard_audio.source_modules==rig.modules,"onboard emitters follow the occupied articulated modules")
+	mode._refresh_actions(t)
+	check(mode.action.text=="Descendre" and not mode.action.disabled,"boarding changes the action to available alighting")
 	var interior := rig.modules[module_index].get_node("PassengerInterior")
 	if CitadisMeshy.key_for(t.phys.profile.variant_id)!="":
 		check(str(interior.get_meta("reference_profile",""))==CitadisMeshy.key_for(t.phys.profile.variant_id),"actual boarded service uses exact Meshy interior profile")
@@ -44,6 +49,7 @@ func run() -> void:
 	if not seats.is_empty():
 		mode.walker.position=rig.modules[module_index].global_transform*(seats[0]+Vector3(0,.5,0))
 		mode.toggle_seat();check(mode.walker.seated,"passenger takes a nearby modeled seat")
+		mode._refresh_actions(t);check(mode.seat_button.text=="Se lever","seated passenger sees the contextual stand action")
 		mode._process(.01);mode.toggle_seat();check(not mode.walker.seated,"passenger stands back into aisle")
 	mode._process(.01)
 	mode.walker.yaw=PI;mode.touch_move=Vector2.UP
@@ -83,7 +89,9 @@ func run() -> void:
 		var at_station := mode.view.pos3(t.edge_id,t.offset)
 		mode.view.cam.position=at_station+Vector3(5,2.3,8)
 		mode.view.cam.look_at(at_station+Vector3(0,1.2,-15))
-		if mode.view.city:mode.view.city.radius=200;mode.view.city.warm(mode.view.cam.position)
+		if mode.view.city:
+			mode.view.city.radius=200
+			check(await CityScene.prepare_region(mode.view.city, mode.view.cam.position), "passenger exterior scenery preparation completes")
 		mode.weather.rain=.85;mode.weather.fog=.15;mode.weather.wetness=.7
 		mode.view.day_night.set_hour(18.5);mode.weather_view.apply(mode.weather,mode.view)
 		for i in 12:await process_frame

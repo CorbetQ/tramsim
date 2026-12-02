@@ -2,6 +2,7 @@ class_name UiAudio
 extends Node
 ## Quiet CC0 clicks on confirmed actions only; no hover/drag/slider-motion sounds.
 const DIR := "res://data/audio/free_sfx/"
+const VoiceBudget := preload("res://src/audio/audio_voice_budget.gd")
 var enabled := true
 var played := 0
 var _last_usec := -1000000
@@ -44,4 +45,8 @@ func play(key := "click") -> void:
 	var now := Time.get_ticks_usec()
 	if not enabled or now - _last_usec < 80000 or not _streams.has(key): return
 	_last_usec = now
-	_player.stream = _streams[key]; _player.play(); played += 1
+	_player.stream = _streams[key]
+	if VoiceBudget.play(self, _player, "ui_" + key): played += 1
+
+func _exit_tree() -> void:
+	VoiceBudget.release(self)

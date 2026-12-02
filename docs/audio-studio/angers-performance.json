@@ -1,0 +1,49 @@
+{
+  "scope": "Controller timing with Dummy; shared cloud CPU, no device audio-mixer/latency measurement",
+  "before": {
+    "results": [
+      {
+        "family": "citadis_302",
+        "load_us": 6340,
+        "max_active_reader_voices": 21,
+        "static_memory_delta_bytes": 3030508,
+        "update_max_us": 4628,
+        "update_p50_us": 37,
+        "update_p95_us": 79
+      },
+      {
+        "family": "citadis_x05",
+        "load_us": 2728,
+        "max_active_reader_voices": 23,
+        "static_memory_delta_bytes": 386018,
+        "update_max_us": 5406,
+        "update_p50_us": 34,
+        "update_p95_us": 74
+      }
+    ],
+    "scope": "headless controller CPU; Dummy mixer; no physical-device audio latency measurement"
+  },
+  "after": {
+    "results": [
+      {
+        "family": "citadis_302",
+        "load_us": 5893,
+        "max_active_reader_voices": 21,
+        "static_memory_delta_bytes": 3017636,
+        "update_max_us": 5314,
+        "update_p50_us": 59,
+        "update_p95_us": 108
+      },
+      {
+        "family": "citadis_x05",
+        "load_us": 2223,
+        "max_active_reader_voices": 23,
+        "static_memory_delta_bytes": 402786,
+        "update_max_us": 5760,
+        "update_p50_us": 56,
+        "update_p95_us": 108
+      }
+    ],
+    "scope": "headless controller CPU; Dummy mixer; no physical-device audio latency measurement"
+  }
+}
