@@ -30,6 +30,9 @@ Le catalogue est accessible en second niveau. Les sauvegardes sont stockées dan
 le dossier distinct `TramSimAngers`. L'import depuis Réglages copie et migre le
 JSON sans modifier son original, conserve l'historique et sauvegarde l'ancien
 fichier de destination. Les reprises d'autres villes restent indisponibles.
+Une ancienne rame absente de l'édition est remplacée par une rame locale lors
+de la reprise, avec un message ; son historique et le fichier d'origine restent
+conservés. Aucun profil générique non embarqué ne doit contourner le catalogue.
 
 ## Streaming local
 

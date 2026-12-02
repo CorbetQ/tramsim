@@ -101,3 +101,6 @@ onzième essence (marronnier) avant travailleur et identité des tags par
 les deux prototypes du marronnier prêts ; quatre tests valident le routage CI.
 Aucun autre défaut bloquant qualifié n’a été trouvé. Cette relecture ne remplace
 pas la qualification GPU et Android physique.
+Un contrôle complémentaire d'import/reprise a reproduit quatre anciens profils
+génériques hors catalogue. Leur résolution est maintenant limitée aux rames
+locales embarquées, avec information à la reprise ; le 305 exact reste inchangé.

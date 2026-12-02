@@ -885,6 +885,9 @@ func _vehicle_by_id(id: String, meta: Dictionary) -> VehicleProfile:
 	for f in TramModel.fleet_for(meta):
 		var v := VehicleLibrary.for_fleet(f, meta)
 		if v.id == id: return v
+	# Old saves can reference generic profiles that are not part of this edition.
+	# Never resolve those to models/technology omitted from the installation.
+	if GameEdition.restricted(): return VehicleLibrary.default_for(meta)
 	for v in VehicleLibrary.all():
 		if v.id == id: return v
 	return VehicleLibrary.default_for(meta)
@@ -929,6 +932,8 @@ func _resume() -> void:
 			if "%s|%s" % [m.get("start_time", ""), m.get("headsign", "")] == str(r.get("mission_key", "")): mission = m
 	if free_mode and save.get("free",{}).has("weather"):set_meta("resume_weather",save.free.weather)
 	_start(true)
+	if GameEdition.restricted() and str(r.vehicle) != vehicle.id:
+		_log("Ancienne rame indisponible dans cette édition : reprise avec %s." % vehicle.family, "info", "reprise")
 
 ## Réglages (accueil) : distance de vue, trafic, ambiance, fond animé, astuces.
 func _open_settings() -> void:

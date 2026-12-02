@@ -19,6 +19,13 @@ func _run() -> void:
 		check(not vehicle.fictional and str(vehicle.network) == "angers", "rame réelle angevine " + str(vehicle.id))
 	check(StockCatalog.find("angers__concept_citadis_405").is_empty(), "aucune composition fictive exposée")
 	check(StockCatalog.find("nantes__citadis_x05_nantes").is_empty(), "aucune rame étrangère exposée")
+	var controller = load("res://src/ui/main.gd").new()
+	var meta := {"source_id": "angers", "id": "angers_a", "city": "Angers"}
+	for legacy_id in ["citadis_402_aps", "translohr", "citadis_dualis", "tango_express"]:
+		var restored: VehicleProfile = controller._vehicle_by_id(legacy_id, meta)
+		check(GameEdition.allows_stock(restored.variant_id), "reprise ancienne rame absente limitée aux modèles embarqués : " + legacy_id)
+	check(controller._vehicle_by_id("angers__citadis_x05", meta).variant_id == "angers__citadis_x05", "reprise exacte du 305 conservée")
+	controller.free()
 	check(StockCatalog.targets().size() == 1, "une destination de catalogue")
 	check(MissionCatalog.for_city("angers").size() > 0 and MissionCatalog.for_city("nantes").is_empty(), "missions filtrées sans supprimer les sources")
 	check(CityPacks.sources().is_empty() and CityPacks.needed(["angers"]).is_empty(), "aucune URL ni dépendance commune à télécharger")
