@@ -56,7 +56,20 @@ def build():
     gauge_low = track_lines.buffer(1.52)     # nez de quai hors gabarit du jeu (1,5 m) de l'axe d'une voie
     gauge = track_lines.buffer(1.65)         # rien dans le gabarit (1,5 m + marge)
     k = Kit()
-    meta = {"replace": [], "keepout": [], "blocks": [], "platform_ways": list(WAYS)}
+    # Grandes dalles et ardoises bleu-gris observées dans la référence Commons de Florent Pecassou (2025-07-30).
+    # Les dimensions et teintes ci-dessous sont une interprétation visuelle, pas un relevé de géomètre.
+    # Les textures restent les matériaux CC0 partagés ; aucun pixel de la photographie n'est projeté sur le modèle.
+    meta = {"replace": [], "keepout": [], "blocks": [], "platform_ways": list(WAYS),
+            "material_overrides": {
+                "paves_granit": {"material": "bordure_granit", "scale_axes": [2.0, 1.2], "rotation_deg": -53.167711,
+                                 "tint": "#b9b8ad"},
+                "dallage": {"material": "bordure_granit", "scale_axes": [2.0, 1.2], "rotation_deg": -53.167711,
+                            "tint": "#b9b8ad"},
+                "toiture": {"material": "toiture", "tint": "#4f5860"}},
+            "material_reference": {
+                "url": "https://commons.wikimedia.org/wiki/File:Grand_th%C3%A9%C3%A2tre_et_tramway_d%27Angers,_place_du_Ralliement.jpg",
+                "author": "Florent Pecassou", "date": "2025-07-30", "license": "CC-BY-SA-4.0",
+                "use": "visual reference only", "accuracy": "slab proportions and roof colour visually estimated"}}
     # ------------------------------------------------ quais
     quays = []
     for pf in net["platforms"]:

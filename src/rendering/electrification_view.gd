@@ -2,7 +2,7 @@ class_name ElectrificationView
 extends RefCounted
 ## Équipement visible à l'altitude des rails. Les fils de chaque branche se
 ## rejoignent au nœud topologique ; aucun raccord entre croisements dénivelés.
-static func build(view, id: String) -> void:
+static func build(view, id: String, parent: Node3D = null) -> void:
 	var net: NetworkLoader = view.net
 	var length_: float = net.graph.edges[id].length
 	var g := LineView._Geo.new()        # poteaux, consoles (toujours)
@@ -84,7 +84,7 @@ static func build(view, id: String) -> void:
 					var d0: Vector3 = ins[0]; var d1: Vector3 = ins[1]
 					_insulator(det, d0 + (d1 - d0).normalized() * 0.18, (d1 - d0).normalized())
 		last_mode = mode
-	var sector: Node3D = view.sectors[id]
+	var sector: Node3D = parent if parent != null else view.sectors[id]
 	if not g.v.is_empty(): view._add_geo(sector, g, Materials.building())
 	if not det.v.is_empty():
 		var mi: MeshInstance3D = view._add_geo(sector, det, Materials.building())

@@ -18,17 +18,32 @@ on:
         description: Aperçu d'avancement (travail en cours) sans les tests longs
         type: boolean
         default: false
+      angers_publish:
+        description: Branche Angers uniquement — publier la préversion autonome validée
+        type: boolean
+        default: false
+      angers_full_legacy_tests:
+        description: Branche Angers uniquement — exécuter aussi toute la suite historique
+        type: boolean
+        default: true
 concurrency:
   group: release-${{ github.ref }}
   cancel-in-progress: true
 permissions:
   contents: write
 jobs:
+  angers:
+    if: github.ref == 'refs/heads/codex/angers-digital-twin'
+    uses: ./.github/workflows/angers.yml
+    with:
+      publish: ${{ github.event_name == 'workflow_dispatch' && inputs.angers_publish }}
+      full_legacy_tests: ${{ github.event_name != 'workflow_dispatch' || inputs.angers_full_legacy_tests }}
+    secrets: inherit
   stock_preview:
-    if: github.event_name == 'workflow_dispatch' && inputs.rolling_stock_preview
+    if: github.ref != 'refs/heads/codex/angers-digital-twin' && github.event_name == 'workflow_dispatch' && inputs.rolling_stock_preview
     uses: ./.github/workflows/stock-preview.yml
   build:
-    if: github.event_name != 'workflow_dispatch' || !inputs.rolling_stock_preview
+    if: github.ref != 'refs/heads/codex/angers-digital-twin' && (github.event_name != 'workflow_dispatch' || !inputs.rolling_stock_preview)
     runs-on: ubuntu-latest
     outputs:
       app_version: ${{ steps.version.outputs.version }}

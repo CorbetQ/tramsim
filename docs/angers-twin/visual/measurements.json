@@ -1,0 +1,327 @@
+{
+  "baseline_commit": "a1478c25bd62deedea30134f57667f9e0fb98b4b",
+  "conditions": "Godot4.6.3, Compatibility/OpenGL, Mesa llvmpipe,1280x720. PC textures2K; no physical-device FPS claim. Baseline before shader/material patch; other branch foundations may affect residency.",
+  "readability": {
+    "description": "Production texture sampler rendered against a deterministic mortar pattern; not a device performance benchmark.",
+    "image_size": [
+      256,
+      256
+    ],
+    "legacy_blend_mse": 0.0530154621898308,
+    "renderer": "gl_compatibility",
+    "structured_mse": 0.0
+  },
+  "pc": [
+    {
+      "id": "ralliement_ground_day",
+      "camera_unchanged": true,
+      "before": {
+        "draw_calls": 454,
+        "triangles": 1015568,
+        "histogram": {
+          "black": 0.0,
+          "luma": 0.59237977404544,
+          "saturated": 0.0
+        }
+      },
+      "after": {
+        "draw_calls": 454,
+        "triangles": 1015568,
+        "histogram": {
+          "black": 0.0,
+          "luma": 0.618120284950386,
+          "saturated": 0.0
+        }
+      }
+    },
+    {
+      "id": "ralliement_aerial_day",
+      "camera_unchanged": true,
+      "before": {
+        "draw_calls": 438,
+        "triangles": 745491,
+        "histogram": {
+          "black": 0.0,
+          "luma": 0.616193733474362,
+          "saturated": 0.0
+        }
+      },
+      "after": {
+        "draw_calls": 438,
+        "triangles": 745491,
+        "histogram": {
+          "black": 0.0,
+          "luma": 0.619649845911486,
+          "saturated": 0.0
+        }
+      }
+    },
+    {
+      "id": "foch_maison_bleue_ground_day",
+      "camera_unchanged": true,
+      "before": {
+        "draw_calls": 513,
+        "triangles": 1069068,
+        "histogram": {
+          "black": 0.0,
+          "luma": 0.506103829357887,
+          "saturated": 0.0
+        }
+      },
+      "after": {
+        "draw_calls": 513,
+        "triangles": 1069068,
+        "histogram": {
+          "black": 0.0,
+          "luma": 0.508010986779352,
+          "saturated": 0.0
+        }
+      }
+    },
+    {
+      "id": "foch_maison_bleue_aerial_day",
+      "camera_unchanged": true,
+      "before": {
+        "draw_calls": 538,
+        "triangles": 960013,
+        "histogram": {
+          "black": 0.0,
+          "luma": 0.603469352520549,
+          "saturated": 0.0
+        }
+      },
+      "after": {
+        "draw_calls": 538,
+        "triangles": 960013,
+        "histogram": {
+          "black": 0.0,
+          "luma": 0.605266384262377,
+          "saturated": 0.0
+        }
+      }
+    },
+    {
+      "id": "foch_maison_bleue_ground_night",
+      "camera_unchanged": true,
+      "before": {
+        "draw_calls": 507,
+        "triangles": 1062807,
+        "histogram": {
+          "black": 0.02078125,
+          "luma": 0.195511953277838,
+          "saturated": 0.000329861111111111
+        }
+      },
+      "after": {
+        "draw_calls": 507,
+        "triangles": 1062807,
+        "histogram": {
+          "black": 0.0197222222222222,
+          "luma": 0.196765608866324,
+          "saturated": 0.000243055555555556
+        }
+      }
+    },
+    {
+      "id": "les_gares_ground_day",
+      "camera_unchanged": true,
+      "before": {
+        "draw_calls": 537,
+        "triangles": 845309,
+        "histogram": {
+          "black": 0.0,
+          "luma": 0.563948025536846,
+          "saturated": 1.73611111111111e-05
+        }
+      },
+      "after": {
+        "draw_calls": 537,
+        "triangles": 845309,
+        "histogram": {
+          "black": 0.0,
+          "luma": 0.568873104122606,
+          "saturated": 0.0
+        }
+      }
+    },
+    {
+      "id": "les_gares_aerial_day",
+      "camera_unchanged": true,
+      "before": {
+        "draw_calls": 550,
+        "triangles": 700393,
+        "histogram": {
+          "black": 0.0,
+          "luma": 0.619826358943001,
+          "saturated": 0.0
+        }
+      },
+      "after": {
+        "draw_calls": 550,
+        "triangles": 700393,
+        "histogram": {
+          "black": 0.0,
+          "luma": 0.624081027782786,
+          "saturated": 0.0
+        }
+      }
+    }
+  ],
+  "mobile": [
+    {
+      "id": "ralliement_ground_day",
+      "camera_unchanged": true,
+      "before": {
+        "draw_calls": 383,
+        "triangles": 602037,
+        "histogram": {
+          "black": 0.0,
+          "luma": 0.598250911577002,
+          "saturated": 0.0
+        }
+      },
+      "after": {
+        "draw_calls": 374,
+        "triangles": 503163,
+        "histogram": {
+          "black": 0.0,
+          "luma": 0.624876428457133,
+          "saturated": 0.0
+        }
+      }
+    },
+    {
+      "id": "ralliement_aerial_day",
+      "camera_unchanged": true,
+      "before": {
+        "draw_calls": 216,
+        "triangles": 359402,
+        "histogram": {
+          "black": 0.0,
+          "luma": 0.620960608267647,
+          "saturated": 0.0
+        }
+      },
+      "after": {
+        "draw_calls": 212,
+        "triangles": 293532,
+        "histogram": {
+          "black": 0.0,
+          "luma": 0.621485708429412,
+          "saturated": 0.0
+        }
+      }
+    },
+    {
+      "id": "foch_maison_bleue_ground_day",
+      "camera_unchanged": true,
+      "before": {
+        "draw_calls": 373,
+        "triangles": 446808,
+        "histogram": {
+          "black": 0.0,
+          "luma": 0.53353804114771,
+          "saturated": 0.0
+        }
+      },
+      "after": {
+        "draw_calls": 373,
+        "triangles": 446808,
+        "histogram": {
+          "black": 0.0,
+          "luma": 0.534674496933807,
+          "saturated": 0.0
+        }
+      }
+    },
+    {
+      "id": "foch_maison_bleue_aerial_day",
+      "camera_unchanged": true,
+      "before": {
+        "draw_calls": 236,
+        "triangles": 284934,
+        "histogram": {
+          "black": 0.0,
+          "luma": 0.610208922820678,
+          "saturated": 0.0
+        }
+      },
+      "after": {
+        "draw_calls": 236,
+        "triangles": 284934,
+        "histogram": {
+          "black": 0.0,
+          "luma": 0.610916681777876,
+          "saturated": 0.0
+        }
+      }
+    },
+    {
+      "id": "foch_maison_bleue_ground_night",
+      "camera_unchanged": true,
+      "before": {
+        "draw_calls": 346,
+        "triangles": 461629,
+        "histogram": {
+          "black": 0.0518576388888889,
+          "luma": 0.20700850480036,
+          "saturated": 0.000329861111111111
+        }
+      },
+      "after": {
+        "draw_calls": 346,
+        "triangles": 461629,
+        "histogram": {
+          "black": 0.0508333333333333,
+          "luma": 0.206042009615376,
+          "saturated": 0.000329861111111111
+        }
+      }
+    },
+    {
+      "id": "les_gares_ground_day",
+      "camera_unchanged": true,
+      "before": {
+        "draw_calls": 349,
+        "triangles": 404724,
+        "histogram": {
+          "black": 0.0,
+          "luma": 0.57571019660746,
+          "saturated": 0.0
+        }
+      },
+      "after": {
+        "draw_calls": 349,
+        "triangles": 399540,
+        "histogram": {
+          "black": 0.0,
+          "luma": 0.577255188313676,
+          "saturated": 0.0
+        }
+      }
+    },
+    {
+      "id": "les_gares_aerial_day",
+      "camera_unchanged": true,
+      "before": {
+        "draw_calls": 209,
+        "triangles": 199605,
+        "histogram": {
+          "black": 0.0,
+          "luma": 0.645648493903511,
+          "saturated": 0.0
+        }
+      },
+      "after": {
+        "draw_calls": 209,
+        "triangles": 197877,
+        "histogram": {
+          "black": 0.0,
+          "luma": 0.646903599945014,
+          "saturated": 0.0
+        }
+      }
+    }
+  ],
+  "capture_power_state_note": "The documented baseline/candidate runs both retain their initial traction/pantograph state after debug teleportation. The current capture tool now reinitializes supply per section. Captures certify graphics and fixed camera poses, not APS operation."
+}

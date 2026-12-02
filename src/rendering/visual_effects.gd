@@ -4,7 +4,7 @@ extends Node3D
 ##   ultra    : Forward+, GPU dédié — SDFGI, SSAO + SSIL, SSR, brouillard volumétrique, ombres 4096 + PCSS, TAA.
 ##   high     : Forward+, iGPU / Windows ARM64 — SSAO demi-résolution, brouillard de hauteur, ombres 2048, FSR2.
 ##   mobile   : renderer Mobile (Android Vulkan) — MSAA 2x + FSR1 0,75, ombres 2048, glow Mobile.
-##   fallback : Compatibility (GLES3, repli automatique) — FXAA, ombres 2048, mêmes matériaux PBR.
+##   fallback : Compatibility (GLES3, repli automatique) — MSAA 2x, ombres 2048, mêmes matériaux PBR.
 ## Choix automatique selon le renderer actif et le type de GPU (`auto_profile`) ; le joueur peut forcer un profil dans
 ## les Réglages (`save.settings.visual_profile`, « auto » par défaut). Un profil plus exigeant que le renderer actif
 ## est ramené au profil que ce renderer sait rendre (`effective_profile`) : aucune fonction indisponible n'est activée.
@@ -24,7 +24,7 @@ const PROFILES := {
 		"volumetric_fog": false, "shadow_size": 2048, "shadow_soft": 1, "pcss": false, "aa": "msaa", "msaa": 1,
 		"scaling": "fsr", "scale": 0.75, "glow": 0.18, "reflection": true, "blur": 0.0, "shadow_distance": 110.0},
 	"fallback": {"renderer": "gl_compatibility", "sdfgi": false, "ssao": false, "ssao_half": true, "ssil": false, "ssr": false,
-		"volumetric_fog": false, "shadow_size": 2048, "shadow_soft": 1, "pcss": false, "aa": "fxaa", "msaa": 0,
+		"volumetric_fog": false, "shadow_size": 2048, "shadow_soft": 1, "pcss": false, "aa": "msaa", "msaa": 1,
 		"scaling": "bilinear", "scale": 1.0, "glow": 0.18, "reflection": false, "blur": 0.0, "shadow_distance": 140.0},
 }
 ## Rang maximal rendu par chaque renderer.
@@ -105,7 +105,8 @@ static func apply_profile(id: String, env: Environment, sun: DirectionalLight3D,
 		var aa := str(p.aa)
 		vp.use_taa = fplus and aa == "taa"
 		vp.msaa_3d = int(p.msaa) as Viewport.MSAA
-		vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if aa == "fxaa" else Viewport.SCREEN_SPACE_AA_DISABLED
+		# FXAA/SMAA ne sont pas pris en charge par Compatibility ; MSAA fonctionne sur les trois renderers.
+		vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if aa == "fxaa" and method in ["forward_plus", "mobile"] else Viewport.SCREEN_SPACE_AA_DISABLED
 		var mode := str(p.scaling)
 		if mode == "fsr2" and not fplus: mode = "fsr"
 		if mode == "fsr" and method == "gl_compatibility": mode = "bilinear"

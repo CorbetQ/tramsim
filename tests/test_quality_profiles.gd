@@ -48,7 +48,7 @@ func _run() -> void:
 	check(not (r.sdfgi or r.ssao or r.ssil or r.ssr or r.volumetric_fog), "mobile : aucun effet Forward+ (renderer Mobile)")
 	check(r.msaa == Viewport.MSAA_2X and r.scaling == "fsr" and is_equal_approx(r.scale, 0.75), "mobile : MSAA 2x + FSR1 0,75")
 	r = VisualEffects.apply_profile("fallback", dn.env, dn.sun, vp, "gl_compatibility")
-	check(r.fxaa and r.scaling == "bilinear" and r.scale == 1.0 and not r.taa and not r.pcss, "repli : FXAA, pleine résolution, pas de TAA ni PCSS")
+	check(not r.fxaa and r.msaa == Viewport.MSAA_2X and r.scaling == "bilinear" and r.scale == 1.0 and not r.taa and not r.pcss, "repli : MSAA 2x supporté, pleine résolution, pas de TAA ni PCSS")
 	r = VisualEffects.apply_profile("ultra", dn.env, dn.sun, vp, "gl_compatibility")
 	check(not (r.sdfgi or r.ssao or r.ssr or r.volumetric_fog or r.taa) and r.scaling == "bilinear", "ultra forcé en Compatibility : aucun effet indisponible activé")
 

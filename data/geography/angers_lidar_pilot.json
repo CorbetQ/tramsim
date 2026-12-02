@@ -1,0 +1,107 @@
+{
+  "schema": 1,
+  "kind": "real_IGN_MNT_LiDAR_HD_pilot",
+  "runtime_applied": false,
+  "horizontal_crs": "EPSG:2154",
+  "vertical_crs": "EPSG:5720 IGN69 from IGN metadata",
+  "pixel_size_m": 0.5,
+  "source_acquisition_date_from_catalogue": "2025-01-14",
+  "source_edition_date_from_catalogue": "2025-06-13",
+  "wms_snapshot_is_version_pinned": false,
+  "source_license": "Licence Ouverte 2.0",
+  "source_license_url": "https://www.etalab.gouv.fr/licence-ouverte-open-licence/",
+  "source_catalogue": "docs/angers-twin/lidar-metadata-sample.json",
+  "stored_TIN_sha256": "4bd60f37a79006bb8d5d36e593c5bb831adb8d28a597886b4ae7a360cff52ace",
+  "terrain_bytes_read": 64862,
+  "terrain_tiles_decoded": 4,
+  "comparison": "Source MNT absolute normal heights minus raw stored TGR TIN+alt0, before runtime rail clamps; disagreement is not independent absolute error.",
+  "limitations": [
+    "MNT is a derived ground model; building footprints can contain interpolation rather than observations.",
+    "Off-rail subset excludes 16m around all rail axes and water/tram/ballast materials, but is not a full survey-quality bridge/building mask.",
+    "No rail, quay, road deck or runtime terrain was changed. Do not apply a direct height replacement without structure-aware stitching and clearance tests.",
+    "Acquisition/edition dates come from the local IGN tile catalogue. The live WMS is not edition-pinned; source bytes and retrieval times freeze this response only.",
+    "50cm pixel size does not establish 50cm accuracy; see source LiDAR specification."
+  ],
+  "sites": {
+    "ralliement": {
+      "station": "Ralliement",
+      "bbox_lambert93_m": [
+        432471.5,
+        6713783.0,
+        432671.5,
+        6713983.0
+      ],
+      "pixel_size_m": 0.5,
+      "shape": [
+        400,
+        400
+      ],
+      "url": "https://data.geopf.fr/wms-r?SERVICE=WMS&VERSION=1.3.0&EXCEPTIONS=text%2Fxml&REQUEST=GetMap&LAYERS=IGNF_LIDAR-HD_MNT_ELEVATION.ELEVATIONGRIDCOVERAGE.LAMB93&FORMAT=image%2Fgeotiff&STYLES=&CRS=EPSG%3A2154&BBOX=432471.5%2C6713783.0%2C432671.5%2C6713983.0&WIDTH=400&HEIGHT=400&FILENAME=angers_ralliement_mnt_2025_50cm.tif",
+      "file": "data/geography/angers_lidar_pilot/ralliement_mnt_2025_50cm.tif",
+      "sha256": "c50ef9be5e1e8dd023ecddcdbff65d138ac2a3750cac0f8a039898325bfea773",
+      "retrieved_at_utc": "2026-12-02T21:20:52.666082+00:00",
+      "bytes": 640513,
+      "valid_pixels": 160000,
+      "nodata_pixels": 0,
+      "height_min_max_IGN69_m": [
+        29.504220962524414,
+        45.61003112792969
+      ],
+      "all_overlap": {
+        "samples": 1600,
+        "median_signed_m": 0.07072154505065242,
+        "p95_abs_m": 0.6869801407608459,
+        "max_abs_m": 1.8816720182700095,
+        "rmse_disagreement_m": 0.32112844821715686
+      },
+      "off_rail_and_water_materials": {
+        "samples": 1260,
+        "median_signed_m": 0.027313372065989938,
+        "p95_abs_m": 0.45449279301028933,
+        "max_abs_m": 1.7054850087885853,
+        "rmse_disagreement_m": 0.22156882582444395
+      },
+      "missing_stored_TIN_samples": 0
+    },
+    "foch": {
+      "station": "Foch-Maison Bleue",
+      "bbox_lambert93_m": [
+        432607.5,
+        6713533.5,
+        432807.5,
+        6713733.5
+      ],
+      "pixel_size_m": 0.5,
+      "shape": [
+        400,
+        400
+      ],
+      "url": "https://data.geopf.fr/wms-r?SERVICE=WMS&VERSION=1.3.0&EXCEPTIONS=text%2Fxml&REQUEST=GetMap&LAYERS=IGNF_LIDAR-HD_MNT_ELEVATION.ELEVATIONGRIDCOVERAGE.LAMB93&FORMAT=image%2Fgeotiff&STYLES=&CRS=EPSG%3A2154&BBOX=432607.5%2C6713533.5%2C432807.5%2C6713733.5&WIDTH=400&HEIGHT=400&FILENAME=angers_foch_mnt_2025_50cm.tif",
+      "file": "data/geography/angers_lidar_pilot/foch_mnt_2025_50cm.tif",
+      "sha256": "f104ad58ff7872107b78e3eff749f431676ba30ce37e44680f492598aad204b8",
+      "retrieved_at_utc": "2026-12-02T21:20:54.558180+00:00",
+      "bytes": 640513,
+      "valid_pixels": 160000,
+      "nodata_pixels": 0,
+      "height_min_max_IGN69_m": [
+        43.739707946777344,
+        48.785675048828125
+      ],
+      "all_overlap": {
+        "samples": 1600,
+        "median_signed_m": 0.09029515154415435,
+        "p95_abs_m": 0.42079976032545646,
+        "max_abs_m": 1.6113542230079076,
+        "rmse_disagreement_m": 0.2141110082924818
+      },
+      "off_rail_and_water_materials": {
+        "samples": 1150,
+        "median_signed_m": 0.030172686146695327,
+        "p95_abs_m": 0.436236795746288,
+        "max_abs_m": 1.6113542230079076,
+        "rmse_disagreement_m": 0.2059766251012109
+      },
+      "missing_stored_TIN_samples": 0
+    }
+  }
+}

@@ -5,8 +5,10 @@
 // plane par facette (axe horizontal de la face, hauteur) ; gradients explicites (textureGrad) calculés hors branches.
 // L'albédo MODULE la teinte de l'appelant (palette, couleur de sommet) : rapport texture / moyenne de la couche
 // (pbr_layer_mean), donc la teinte moyenne calibrée (photos, orthophotos) est conservée et la texture n'apporte que le
-// détail. Anti-répétition (pbr_tex_quality = 2) : second échantillon tourné à une autre échelle, mélangé par un bruit
-// macro (≈ 12 m) ; Mobile (= 1) : un échantillon. 0 ou couche < 0 : repli procédural (aucun échantillonnage).
+// détail. Anti-répétition (pbr_tex_quality = 2) : second échantillon tourné à une autre échelle uniquement pour les
+// matières sans appareil régulier (enrobé, terre, gazon...). Mélanger deux grilles de pavés/briques/ardoises détruit
+// leurs joints : ces couches gardent un seul échantillon, y compris sur PC. Mobile (= 1) : un échantillon.
+// 0 ou couche < 0 : repli procédural (aucun échantillonnage).
 uniform sampler2DArray pbr_albedo_tex : filter_linear_mipmap_anisotropic, repeat_enable, hint_default_white;
 uniform sampler2DArray pbr_normal_tex : filter_linear_mipmap_anisotropic, repeat_enable, hint_default_white;
 uniform sampler2DArray pbr_orm_tex : filter_linear_mipmap_anisotropic, repeat_enable, hint_default_white;
@@ -17,6 +19,7 @@ uniform float pbr_normal_strength = 1.0;
 // Par couche (index = PbrMaterials layer, au plus PbrMaterials.N_LAYERS) : moyenne d'albédo (sRGB), rugosité et AO moyens, taille du motif (m).
 uniform vec3 pbr_layer_mean[24];
 uniform vec4 pbr_layer_info[24];           // x = taille du motif (m), y = rugosité moyenne, z = AO moyen, w = force normale
+uniform float pbr_layer_repeat_mix[24];    // 0 = appareil/grain conservé ; 1 = matière stochastique, mélange tourné permis
 
 float pbr_thash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float pbr_tnoise(vec2 p) {
@@ -46,12 +49,12 @@ void pbr_tex_sample(int layer, vec2 uvm, vec2 gx, vec2 gy, out vec3 ratio, out v
 	vec3 a = textureGrad(pbr_albedo_tex, uv, dx, dy).rgb;
 	vec3 n = textureGrad(pbr_normal_tex, uv, dx, dy).rgb;
 	vec3 o = textureGrad(pbr_orm_tex, uv, dx, dy).rgb;
-	if (pbr_tex_quality >= 2) {
+	if (pbr_tex_quality >= 2 && pbr_layer_repeat_mix[layer] > 0.0) {
 		// second échantillon : rotation 37°, échelle 0,71, décalage ; poids par bruit macro (≈ 12 m)
 		const float C = 0.7986, S = 0.6018;
 		mat2 r = mat2(vec2(C, S), vec2(-S, C)) * 0.71;
 		vec3 uv2 = vec3(r * uv.xy + vec2(0.37, 0.61), uv.z);
-		float w = smoothstep(0.32, 0.68, pbr_tnoise(uvm * 0.083 + float(layer) * 3.1));
+		float w = smoothstep(0.32, 0.68, pbr_tnoise(uvm * 0.083 + float(layer) * 3.1)) * pbr_layer_repeat_mix[layer];
 		vec2 dx2 = r * dx, dy2 = r * dy;
 		a = mix(a, textureGrad(pbr_albedo_tex, uv2, dx2, dy2).rgb, w);
 		vec3 n2 = textureGrad(pbr_normal_tex, uv2, dx2, dy2).rgb;

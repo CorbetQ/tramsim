@@ -15,7 +15,8 @@ extends RefCounted
 ## API pour les scènes dédiées (stations, trémies, monuments) : `PbrMaterials.surface(id)` renvoie un ShaderMaterial
 ## (pbr_surface.gdshader) texturé, projection métrique en espace monde (aucune UV1 requise, UV2 libre pour LightmapGI),
 ## suivant le profil de qualité courant (`set_profile`, appelé par VisualEffects). `surface(id, {"tint": Color,
-## "vertex_color": true, "scale": 1.5, "local": true})` pour une variante.
+## "vertex_color": true, "scale": 1.5, "scale_axes": Vector2(2, 1), "rotation_deg": 30, "local": true})`
+## pour une variante métrique orientée (les normales suivent le même repère).
 const DIR := "res://data/materials"
 const REQUIRED := ["id", "albedo_color", "roughness", "metallic", "uv_scale_m"]
 
@@ -28,6 +29,10 @@ const FACADE_IDS := ["facade_enduit", "facade_brique", "pierre_taille", "pierre_
 const SURFACE_SHADER := "res://src/rendering/shaders/pbr_surface.gdshader"
 const N_IDS := 16      # identifiants de matériau du décor (pbr_world)
 const N_LAYERS := 24   # couches de texture possibles (pbr_textures.gdshaderinc)
+## Une seconde texture tournée convient aux matières sans direction privilégiée. Pour un appareil régulier
+## (dalles, pavés, briques, pierre taillée, ardoises) elle superpose des joints incompatibles et brouille le relief.
+## Par défaut une nouvelle couche conserve donc sa structure ; seuls les matériaux suivants autorisent le mélange.
+const STOCHASTIC_TEXTURES := ["enrobe", "gazon", "sol_nu", "ballast", "facade_enduit"]
 
 static var _lib: Dictionary = {}
 static var _std: Dictionary = {}
@@ -109,8 +114,9 @@ static func standard(id: String) -> BaseMaterial3D:
 	return m
 
 ## Surface texturée (pbr_surface.gdshader) d'un matériau de la bibliothèque. `opts` : tint (Color, défaut
-## albedo_color), vertex_color (bool : multiplie par la couleur de sommet), scale (agrandit le motif), local (bool :
-## projection dans le repère de l'objet, pour les objets mobiles). Partagée par (id, opts) : peu d'appels de rendu.
+## albedo_color), vertex_color (bool : multiplie par la couleur de sommet), scale (agrandit le motif), scale_axes
+## (Vector2, échelle par axe), rotation_deg (orientation du motif), local (projection dans le repère de l'objet).
+## Partagée par (id, opts) : peu d'appels de rendu.
 static func surface(id: String, opts: Dictionary = {}) -> ShaderMaterial:
 	var key := id + var_to_str(opts)
 	if _surf.has(key): return _surf[key]
@@ -124,6 +130,8 @@ static func surface(id: String, opts: Dictionary = {}) -> ShaderMaterial:
 	m.set_shader_parameter("surface_metallic", float(e.get("metallic", 0.0)))
 	m.set_shader_parameter("surface_specular", float(e.get("specular", 0.5)))
 	m.set_shader_parameter("uv_scale_mul", float(opts.get("scale", 1.0)))
+	m.set_shader_parameter("uv_scale_axes", opts.get("scale_axes", Vector2.ONE))
+	m.set_shader_parameter("uv_rotation_rad", deg_to_rad(float(opts.get("rotation_deg", 0.0))))
 	m.set_shader_parameter("local_space", bool(opts.get("local", false)))
 	m.set_shader_parameter("layer", layer_of(id))
 	m.set_shader_parameter("pbr_tex_contrast", float(e.get("texture_contrast", 1.0)))
@@ -145,6 +153,7 @@ static func _apply_textures(mat: ShaderMaterial) -> void:
 	var tp: Dictionary = TEX_PROFILES[profile]
 	var mean := PackedVector3Array(); mean.resize(N_LAYERS)
 	var info := PackedVector4Array(); info.resize(N_LAYERS)
+	var repeat_mix := PackedFloat32Array(); repeat_mix.resize(N_LAYERS)
 	var any := ""
 	var sets := {}
 	for e in library().values():
@@ -154,6 +163,7 @@ static func _apply_textures(mat: ShaderMaterial) -> void:
 		var c := Color.from_string(str(e.get("albedo_mean", e.albedo_color)), Color(0.5, 0.5, 0.5))
 		mean[i] = Vector3(c.r, c.g, c.b)
 		info[i] = Vector4(float(e.uv_scale_m), float(e.get("roughness_mean", e.roughness)), float(e.get("ao_mean", 1.0)), float(e.get("normal_scale", 1.0)))
+		repeat_mix[i] = 1.0 if str(e.id) in STOCHASTIC_TEXTURES else 0.0
 		if not completeness(str(e.id)).fallback: any = str(e.id)
 	var q := 0
 	if any != "":
@@ -170,6 +180,7 @@ static func _apply_textures(mat: ShaderMaterial) -> void:
 	mat.set_shader_parameter("pbr_tex_quality", q)
 	mat.set_shader_parameter("pbr_layer_mean", mean)
 	mat.set_shader_parameter("pbr_layer_info", info)
+	mat.set_shader_parameter("pbr_layer_repeat_mix", repeat_mix)
 
 ## Scalaires PBR d'un matériau objet (pbr_object.gdshader).
 static func apply_object(mat: ShaderMaterial, id: String) -> void:

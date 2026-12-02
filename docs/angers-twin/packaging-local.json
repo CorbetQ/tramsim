@@ -1,0 +1,17 @@
+{
+  "platform": "Linux PC headless Godot4.6.3",
+  "source_bytes": 142011012,
+  "pck_bytes": 273088480,
+  "files": 636,
+  "exported_data_hashes": 122,
+  "export_reopen": "passed",
+  "physical_GPU_tested": false,
+  "native_Windows_tested": false,
+  "Android_exported": false,
+  "actual_menu_boot": "WINDOWS_PACKAGE_SMOKE|ready|0.13.2|Linux",
+  "pck_sha256": "60933d125e4a4f5efaf4360ae2fc531cb2eb80386b7a40f6a3f94afafb7bbe37",
+  "source_snapshot_manifest_sha256": "8577ea13a03e096725afc5769da8ad2eb562822324b4d11818f8637839caf853",
+  "edition_python_tests": 8,
+  "retained_windows_python_tests": 12,
+  "scope": "Intermediate staged snapshot during implementation; final branch must be rebuilt by CI"
+}

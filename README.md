@@ -1,3 +1,7 @@
+> **Branche TramSim Angers** — Angers A/B/C, dépôt, Citadis 302 et 305, données embarquées.
+> Voir [le guide de cette édition](docs/angers-twin/README.md), les captures et les limites vérifiées.
+> La documentation générale ci-dessous concerne aussi les sources multi-villes conservées.
+
 # Tram Sim France
 
 Simulateur de tramway 3D (Godot 4.6.3, GDScript, Android 10+, paysage, hors ligne).

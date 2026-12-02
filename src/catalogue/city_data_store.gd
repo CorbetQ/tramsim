@@ -6,6 +6,12 @@ static var _json: Dictionary = {}
 static var _lock := Mutex.new()
 static var disk_reads := 0
 
+## Large city/ground containers must not be retained in the preload bundle.
+## Legacy _terrain.bin and the compact landcover remain compatible eager data.
+static func indexed_scene_file(path: String) -> bool:
+	if not path.begins_with("res://data/scenes/") or not path.ends_with(".bin"): return false
+	return not path.ends_with("_land.bin") and not path.ends_with("_terrain.bin")
+
 static func install(files: Dictionary, documents: Dictionary) -> void:
 	_lock.lock()
 	_bytes = files; _json = documents

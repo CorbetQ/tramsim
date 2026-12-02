@@ -1,0 +1,481 @@
+{
+  "schema": 1,
+  "reviewed_at": "2026-12-02",
+  "scope": "Authentic Angers302 and305 only; reference documents, never texture assets",
+  "metadata": "docs/angers-twin/stock-references/commons-metadata.json",
+  "metadata_sha256": "60b5ee618345d45cbda5632c777552aa9418cb88ecc6ae38de7206961aabe73f",
+  "new_image_downloads": {
+    "files": [
+      {
+        "path": "docs/angers-twin/stock-references/commons-171231181.jpg",
+        "bytes": 199639
+      }
+    ],
+    "maximum_files": 20,
+    "maximum_bytes": 10000000
+  },
+  "families": {
+    "angers_302": {
+      "variant": "angers__citadis_302",
+      "composition": "tram_parts/compositions/angers_x02.json",
+      "reference_minimum": 10,
+      "references": [
+        {
+          "page_id": 41605227,
+          "angle": "trois-quarts, face et flanc, pantographe",
+          "role": "exterior",
+          "subject": "authentic_photo_of_Angers_stock",
+          "subject_basis": "Commons metadata/category and visual review; not a manufacturer drawing",
+          "metric_calibration": "none",
+          "end_identity_AB": "unknown",
+          "operating_end_observation": "leading_lamps_visible",
+          "review": {
+            "date": "2026-12-02",
+            "method": "direct_photo",
+            "proof_path": "docs/rolling-stock-rebuild/references/angers__citadis_302-1.jpg",
+            "proof_sha256": "1a2f03fec217688dd6a55a636f696fd6a5a0f9eafc3a215860079e0e7e2542c3",
+            "contact_sheet_label_id": null
+          },
+          "legacy_download_sha256": null,
+          "legacy_cache_available": false,
+          "notes": "Nez, optiques, porte simple d’extrémité, livrée ; perspective non métrique."
+        },
+        {
+          "page_id": 16180671,
+          "angle": "trois-quarts, face et flanc",
+          "role": "exterior",
+          "subject": "authentic_photo_of_Angers_stock",
+          "subject_basis": "Commons metadata/category and visual review; not a manufacturer drawing",
+          "metric_calibration": "none",
+          "end_identity_AB": "unknown",
+          "operating_end_observation": "trailing_red_lamps_visible",
+          "review": {
+            "date": "2026-12-02",
+            "method": "direct_photo",
+            "proof_path": "docs/rolling-stock-rebuild/references/angers__citadis_302-2.jpg",
+            "proof_sha256": "9dbd6ec54d14c5ad3d60e82b1c34b9a7373fc199d18cbb0e4888b8b3bf9b0fb1",
+            "contact_sheet_label_id": null
+          },
+          "legacy_download_sha256": null,
+          "legacy_cache_available": false,
+          "notes": "Vitrage courbe et groupes optiques ; feux rouges visibles, identité cabine A/B inconnue."
+        },
+        {
+          "page_id": 16258672,
+          "angle": "face presque axiale",
+          "role": "exterior",
+          "subject": "authentic_photo_of_Angers_stock",
+          "subject_basis": "Commons metadata/category and visual review; not a manufacturer drawing",
+          "metric_calibration": "none",
+          "end_identity_AB": "unknown",
+          "operating_end_observation": "trailing_red_lamps_visible",
+          "review": {
+            "date": "2026-12-02",
+            "method": "direct_photo",
+            "proof_path": "docs/rolling-stock-rebuild/references/angers__citadis_302-3.jpg",
+            "proof_sha256": "6fb2eb15113ac2ef71129e99de0f705e7f03e6894db4573cd7626ef7259bf121",
+            "contact_sheet_label_id": null
+          },
+          "legacy_download_sha256": null,
+          "legacy_cache_available": false,
+          "notes": "Pare-brise, montants, essuie-glace, badge et six optiques ; meilleure référence de face 302."
+        },
+        {
+          "page_id": 29386027,
+          "angle": "face et flanc en perspective",
+          "role": "exterior",
+          "subject": "authentic_photo_of_Angers_stock",
+          "subject_basis": "Commons metadata/category and visual review; not a manufacturer drawing",
+          "metric_calibration": "none",
+          "end_identity_AB": "unknown",
+          "operating_end_observation": "leading_lamps_visible",
+          "review": {
+            "date": "2026-12-02",
+            "method": "direct_photo",
+            "proof_path": "docs/rolling-stock-rebuild/references/angers__citadis_302-4.jpg",
+            "proof_sha256": "d850be77db7e94791038d991e693db05edce13381b15ae29716efe37bc5f06e2",
+            "contact_sheet_label_id": null
+          },
+          "legacy_download_sha256": null,
+          "legacy_cache_available": false,
+          "notes": "Masque noir pointu, feux et livrée ; une autre rame est au fond, non comptée séparément."
+        },
+        {
+          "page_id": 28965331,
+          "angle": "trois-quarts distant, APS",
+          "role": "exterior",
+          "subject": "authentic_photo_of_Angers_stock",
+          "subject_basis": "Commons metadata/category and visual review; not a manufacturer drawing",
+          "metric_calibration": "none",
+          "end_identity_AB": "unknown",
+          "operating_end_observation": "not_determined",
+          "review": {
+            "date": "2026-12-02",
+            "method": "labelled_contact_sheet",
+            "proof_path": "docs/rolling-stock-meshy/angers_302-references.jpg",
+            "proof_sha256": "0fd446aee6b5e1007b10e1f71fa5f1a8a60b5cc246ec03c9cab7b44ba6d7f7cc",
+            "contact_sheet_label_id": 28965331
+          },
+          "legacy_download_sha256": "6bd3d1376147d599ce7028f6d21b21e7dcb50f962bb468ba9374bd82be668185",
+          "legacy_cache_available": false,
+          "notes": "302 en alimentation au sol ; titre 1007 / description 1014 contradictoires, numéro individuel non certifié."
+        },
+        {
+          "page_id": 28979890,
+          "angle": "profil trois-quarts, rame entière",
+          "role": "exterior",
+          "subject": "authentic_photo_of_Angers_stock",
+          "subject_basis": "Commons metadata/category and visual review; not a manufacturer drawing",
+          "metric_calibration": "none",
+          "end_identity_AB": "unknown",
+          "operating_end_observation": "not_determined",
+          "review": {
+            "date": "2026-12-02",
+            "method": "labelled_contact_sheet",
+            "proof_path": "docs/rolling-stock-meshy/angers_302-references.jpg",
+            "proof_sha256": "0fd446aee6b5e1007b10e1f71fa5f1a8a60b5cc246ec03c9cab7b44ba6d7f7cc",
+            "contact_sheet_label_id": 28979890
+          },
+          "legacy_download_sha256": "a7896e33b5010549de78eaf59991698f1980636620195dfc31f7be1029332a45",
+          "legacy_cache_available": false,
+          "notes": "Cinq modules et répartition des portes ; pantographe/toit visibles depuis le sol seulement."
+        },
+        {
+          "page_id": 28980687,
+          "angle": "profil presque latéral, rame entière",
+          "role": "exterior",
+          "subject": "authentic_photo_of_Angers_stock",
+          "subject_basis": "Commons metadata/category and visual review; not a manufacturer drawing",
+          "metric_calibration": "none",
+          "end_identity_AB": "unknown",
+          "operating_end_observation": "not_determined",
+          "review": {
+            "date": "2026-12-02",
+            "method": "labelled_contact_sheet",
+            "proof_path": "docs/rolling-stock-meshy/angers_302-references.jpg",
+            "proof_sha256": "0fd446aee6b5e1007b10e1f71fa5f1a8a60b5cc246ec03c9cab7b44ba6d7f7cc",
+            "contact_sheet_label_id": 28980687
+          },
+          "legacy_download_sha256": "9000e5f8d83a4a9d48e328e3a1324101aaa6e39af9bcf0444e90217f8c2365ea",
+          "legacy_cache_available": false,
+          "notes": "Cinq modules, porte simple aux extrémités, doubles sur suspendues ; détails toit non métriques."
+        },
+        {
+          "page_id": 21057172,
+          "angle": "intérieur longitudinal",
+          "role": "interior",
+          "subject": "authentic_photo_of_Angers_stock",
+          "subject_basis": "Commons metadata/category and visual review; not a manufacturer drawing",
+          "metric_calibration": "none",
+          "end_identity_AB": "unknown",
+          "operating_end_observation": "not_applicable",
+          "review": {
+            "date": "2026-12-02",
+            "method": "labelled_contact_sheet",
+            "proof_path": "docs/rolling-stock-meshy/angers_302-references.jpg",
+            "proof_sha256": "0fd446aee6b5e1007b10e1f71fa5f1a8a60b5cc246ec03c9cab7b44ba6d7f7cc",
+            "contact_sheet_label_id": 21057172
+          },
+          "legacy_download_sha256": "c2194ef54bdc0aeff0ec20c3494a9c280389b01067bace81c72d12f553295eb3",
+          "legacy_cache_available": false,
+          "notes": "Sièges verts, poignées, sol, articulation et plafond ; 302, ne pas transférer au 305 sans preuve."
+        },
+        {
+          "page_id": 21057272,
+          "angle": "intérieur, vestibule et sièges",
+          "role": "interior",
+          "subject": "authentic_photo_of_Angers_stock",
+          "subject_basis": "Commons metadata/category and visual review; not a manufacturer drawing",
+          "metric_calibration": "none",
+          "end_identity_AB": "unknown",
+          "operating_end_observation": "not_applicable",
+          "review": {
+            "date": "2026-12-02",
+            "method": "labelled_contact_sheet",
+            "proof_path": "docs/rolling-stock-meshy/angers_302-references.jpg",
+            "proof_sha256": "0fd446aee6b5e1007b10e1f71fa5f1a8a60b5cc246ec03c9cab7b44ba6d7f7cc",
+            "contact_sheet_label_id": 21057272
+          },
+          "legacy_download_sha256": "153e3d3c28d3b050e2e105bf4a19e86b6d6351e681d89551f1aa0ade5eddb53a",
+          "legacy_cache_available": false,
+          "notes": "Porte vue intérieure, sièges et textures de référence documentaire."
+        },
+        {
+          "page_id": 21057264,
+          "angle": "intérieur longitudinal, soufflet",
+          "role": "interior",
+          "subject": "authentic_photo_of_Angers_stock",
+          "subject_basis": "Commons metadata/category and visual review; not a manufacturer drawing",
+          "metric_calibration": "none",
+          "end_identity_AB": "unknown",
+          "operating_end_observation": "not_applicable",
+          "review": {
+            "date": "2026-12-02",
+            "method": "labelled_contact_sheet",
+            "proof_path": "docs/rolling-stock-meshy/angers_302-references.jpg",
+            "proof_sha256": "0fd446aee6b5e1007b10e1f71fa5f1a8a60b5cc246ec03c9cab7b44ba6d7f7cc",
+            "contact_sheet_label_id": 21057264
+          },
+          "legacy_download_sha256": "a7421ef6f6224e7b3ee115a3aed60711914a0a03aa33f7b46f2b58518fe30edc",
+          "legacy_cache_available": false,
+          "notes": "Articulations, plafond décoré et poignées ; géométrie au-delà des occultations inconnue."
+        }
+      ],
+      "limitations": [
+        "Photos do not provide calibrated metric proportions or identify physical cabin A/B.",
+        "No elevated roof survey."
+      ]
+    },
+    "angers_305": {
+      "variant": "angers__citadis_x05",
+      "composition": "tram_parts/compositions/angers_x05.json",
+      "reference_minimum": 10,
+      "references": [
+        {
+          "page_id": 133460785,
+          "angle": "profil trois-quarts, extrémité",
+          "role": "exterior",
+          "subject": "authentic_photo_of_Angers_stock",
+          "subject_basis": "Commons metadata/category and visual review; not a manufacturer drawing",
+          "metric_calibration": "none",
+          "end_identity_AB": "unknown",
+          "operating_end_observation": "not_determined",
+          "review": {
+            "date": "2026-12-02",
+            "method": "direct_photo",
+            "proof_path": "docs/rolling-stock-rebuild/references/angers__citadis_x05-review-1.jpg",
+            "proof_sha256": "2f82c7ccfa6096fd4f36c3f043edcfd537cdd9c881dcd58dce6ff88ae91cd981",
+            "contact_sheet_label_id": null
+          },
+          "legacy_download_sha256": "2f82c7ccfa6096fd4f36c3f043edcfd537cdd9c881dcd58dce6ff88ae91cd981",
+          "legacy_cache_available": false,
+          "notes": "2005, porte double d’extrémité et silhouette du305 ; image douce, précision limitée."
+        },
+        {
+          "page_id": 171177511,
+          "angle": "profil latéral, extrémité",
+          "role": "exterior",
+          "subject": "authentic_photo_of_Angers_stock",
+          "subject_basis": "Commons metadata/category and visual review; not a manufacturer drawing",
+          "metric_calibration": "none",
+          "end_identity_AB": "unknown",
+          "operating_end_observation": "not_determined",
+          "review": {
+            "date": "2026-12-02",
+            "method": "direct_photo",
+            "proof_path": "docs/rolling-stock-rebuild/references/angers__citadis_x05-review-2.jpg",
+            "proof_sha256": "0e695f8b9b4149cc0464bc0722a5f7e8652a6e2f8309c050241526718d225003",
+            "contact_sheet_label_id": null
+          },
+          "legacy_download_sha256": "7aaa0cc0df301671a87745dc2c3249d72307cf0067ef3dd09c90f4e223438b46",
+          "legacy_cache_available": false,
+          "notes": "Porte double d’extrémité et pantographe visibles ; rame partiellement hors cadre."
+        },
+        {
+          "page_id": 200659363,
+          "angle": "face rapprochée trois-quarts",
+          "role": "exterior",
+          "subject": "authentic_photo_of_Angers_stock",
+          "subject_basis": "Commons metadata/category and visual review; not a manufacturer drawing",
+          "metric_calibration": "none",
+          "end_identity_AB": "unknown",
+          "operating_end_observation": "trailing_red_lamps_visible",
+          "review": {
+            "date": "2026-12-02",
+            "method": "direct_photo",
+            "proof_path": "docs/rolling-stock-rebuild/references/angers__citadis_x05-review-3.jpg",
+            "proof_sha256": "7c4d901a2ed7c3ec89c920def89c65815111ebb1164d39684a7012c023b040af",
+            "contact_sheet_label_id": null
+          },
+          "legacy_download_sha256": "67ea30156884623601720ccb4e37949a350662b11d1a0d1d2948e2efcbd20c7d",
+          "legacy_cache_available": false,
+          "notes": "2002, pare-brise et optiques ; côté droit du nez coupé par le cadre."
+        },
+        {
+          "page_id": 200659362,
+          "angle": "faces302 et 305 côte à côte",
+          "role": "exterior",
+          "subject": "authentic_photo_of_Angers_stock",
+          "subject_basis": "Commons metadata/category and visual review; not a manufacturer drawing",
+          "metric_calibration": "none",
+          "end_identity_AB": "unknown",
+          "operating_end_observation": "not_determined",
+          "review": {
+            "date": "2026-12-02",
+            "method": "direct_photo",
+            "proof_path": "docs/rolling-stock-rebuild/references/angers__citadis_x05-review-4.jpg",
+            "proof_sha256": "caa463b1a09589cfaa16af04eca69cc85fd11e16bfd9186ee4ef9ce5049e7229",
+            "contact_sheet_label_id": null
+          },
+          "legacy_download_sha256": "d4e89a7284fe1fcd5819596a2d5b7f0d5a5134382362329d32341d0f2ce15c0d",
+          "legacy_cache_available": false,
+          "notes": "2003 à gauche, 1012 à droite ; comparaison des silhouettes dans les mêmes conditions. Une photo, un seul comptage ici."
+        },
+        {
+          "page_id": 200659367,
+          "angle": "face distante et contexte urbain",
+          "role": "exterior",
+          "subject": "authentic_photo_of_Angers_stock",
+          "subject_basis": "Commons metadata/category and visual review; not a manufacturer drawing",
+          "metric_calibration": "none",
+          "end_identity_AB": "unknown",
+          "operating_end_observation": "not_determined",
+          "review": {
+            "date": "2026-12-02",
+            "method": "labelled_contact_sheet",
+            "proof_path": "docs/rolling-stock-meshy/angers_305-references.jpg",
+            "proof_sha256": "3e24cc47db129607f2bc048828be9bb0258b7be02eef418753eb1d20348b5b5c",
+            "contact_sheet_label_id": 200659367
+          },
+          "legacy_download_sha256": "28500b5864bd404cf7138891af832e1ad4e31ec577e18363298a656330b6cb7f",
+          "legacy_cache_available": false,
+          "notes": "Reconnaissance silhouette en situation ; poids faible pour les proportions détaillées."
+        },
+        {
+          "page_id": 188202395,
+          "angle": "trois-quarts, face et flanc",
+          "role": "exterior",
+          "subject": "authentic_photo_of_Angers_stock",
+          "subject_basis": "Commons metadata/category and visual review; not a manufacturer drawing",
+          "metric_calibration": "none",
+          "end_identity_AB": "unknown",
+          "operating_end_observation": "not_determined",
+          "review": {
+            "date": "2026-12-02",
+            "method": "labelled_contact_sheet",
+            "proof_path": "docs/rolling-stock-meshy/angers_305-references.jpg",
+            "proof_sha256": "3e24cc47db129607f2bc048828be9bb0258b7be02eef418753eb1d20348b5b5c",
+            "contact_sheet_label_id": 188202395
+          },
+          "legacy_download_sha256": "c105bd9fd8f92e73ebfcca108414cd132cdac17b74ec0a2d9c38d3e412d9b8ce",
+          "legacy_cache_available": false,
+          "notes": "Vitrage, nez305 et sections latérales ; photo identifiée sur la planche existante."
+        },
+        {
+          "page_id": 171229978,
+          "angle": "trois-quarts en place urbaine",
+          "role": "exterior",
+          "subject": "authentic_photo_of_Angers_stock",
+          "subject_basis": "Commons metadata/category and visual review; not a manufacturer drawing",
+          "metric_calibration": "none",
+          "end_identity_AB": "unknown",
+          "operating_end_observation": "not_determined",
+          "review": {
+            "date": "2026-12-02",
+            "method": "labelled_contact_sheet",
+            "proof_path": "docs/rolling-stock-meshy/angers_305-references.jpg",
+            "proof_sha256": "3e24cc47db129607f2bc048828be9bb0258b7be02eef418753eb1d20348b5b5c",
+            "contact_sheet_label_id": 171229978
+          },
+          "legacy_download_sha256": "b169e46cc2c08a8a4497a6c09004135f35498d28dab2c975bde02ea835bc25a3",
+          "legacy_cache_available": false,
+          "notes": "Face/flanc et livrée sur voie intégrée ; détails éloignés."
+        },
+        {
+          "page_id": 197513331,
+          "angle": "trois-quarts, rame entière",
+          "role": "exterior",
+          "subject": "authentic_photo_of_Angers_stock",
+          "subject_basis": "Commons metadata/category and visual review; not a manufacturer drawing",
+          "metric_calibration": "none",
+          "end_identity_AB": "unknown",
+          "operating_end_observation": "not_determined",
+          "review": {
+            "date": "2026-12-02",
+            "method": "labelled_contact_sheet",
+            "proof_path": "docs/rolling-stock-meshy/angers_305-references.jpg",
+            "proof_sha256": "3e24cc47db129607f2bc048828be9bb0258b7be02eef418753eb1d20348b5b5c",
+            "contact_sheet_label_id": 197513331
+          },
+          "legacy_download_sha256": "075e167c13c383cbcbdcb887d02fdab3c6f5463c455efa32cf2edfcf2b6e9c8a",
+          "legacy_cache_available": false,
+          "notes": "Rame quittant Farcy, cinq modules ; disposition portes et tête opposée."
+        },
+        {
+          "page_id": 197513329,
+          "angle": "trois-quarts rapproché",
+          "role": "exterior",
+          "subject": "authentic_photo_of_Angers_stock",
+          "subject_basis": "Commons metadata/category and visual review; not a manufacturer drawing",
+          "metric_calibration": "none",
+          "end_identity_AB": "unknown",
+          "operating_end_observation": "not_determined",
+          "review": {
+            "date": "2026-12-02",
+            "method": "labelled_contact_sheet",
+            "proof_path": "docs/rolling-stock-meshy/angers_305-references.jpg",
+            "proof_sha256": "3e24cc47db129607f2bc048828be9bb0258b7be02eef418753eb1d20348b5b5c",
+            "contact_sheet_label_id": 197513329
+          },
+          "legacy_download_sha256": "aa84a9244a8c7b11c0418e42cafba9baefbf70e4a37f5a1ab7c7e9395d4b203e",
+          "legacy_cache_available": false,
+          "notes": "Nez305, montants et optiques ; référence existante utilisée par le build report historique."
+        },
+        {
+          "page_id": 171231181,
+          "angle": "profil distant sur pont",
+          "role": "exterior",
+          "subject": "authentic_photo_of_Angers_stock",
+          "subject_basis": "Commons metadata/category and visual review; not a manufacturer drawing",
+          "metric_calibration": "none",
+          "end_identity_AB": "unknown",
+          "operating_end_observation": "not_determined",
+          "review": {
+            "date": "2026-12-02",
+            "method": "direct_photo",
+            "proof_path": "docs/angers-twin/stock-references/commons-171231181.jpg",
+            "proof_sha256": "736f8c513d85dcb26fd3e3aceafbbe7c17a09e210e3f53a44d0f30c0f18280fc",
+            "contact_sheet_label_id": null
+          },
+          "legacy_download_sha256": null,
+          "legacy_cache_available": false,
+          "notes": "Cinq modules visibles dans le contexte du pont ; insuffisant pour mesurer nez, vitrage ou portes. Catégorie Commons 305, numéro illisible."
+        }
+      ],
+      "limitations": [
+        "Photos do not provide calibrated metric proportions or identify physical cabin A/B.",
+        "No elevated roof survey.",
+        "No openly licensed 305 interior found in this selected corpus; private brochure images excluded from eligible count."
+      ]
+    }
+  },
+  "excluded_private_references": [
+    {
+      "id": "alm102-p5-photo23",
+      "title": "New Angers 305 at the tramway maintenance centre",
+      "page_url": "https://www.angersloiremetropole.fr/fileadmin/user_upload/pdf-interactif_metropole-102.pdf#page=5",
+      "author": "Thierry Bonnet",
+      "license": "Copyright reserved; private reference study only",
+      "license_url": null,
+      "study_only": true,
+      "ai_upload_allowed": false,
+      "sha256": "44788f5c1d01a8bf322a238d040e6c964163476d62fc8156f9453d9dfae8de82",
+      "review_status": "subject_reviewed",
+      "review_method": "full image",
+      "role": "exterior",
+      "local_path": ".cache/meshy_rebuild/angers305_mag102_xref_23.jpeg"
+    },
+    {
+      "id": "alm-inauguration2023-p14",
+      "title": "Citadis 305 green seating, vestibule, rails and wheelchair bay",
+      "page_url": "https://presse.angers.fr/private/uploads/piecesjointes/dp-inauguration-tramway.pdf#page=14",
+      "author": "Angers Loire Métropole; individual photographer not identified on page",
+      "license": "Copyright reserved; private reference study only",
+      "license_url": null,
+      "study_only": true,
+      "ai_upload_allowed": false,
+      "sha256": "5538148c16f1843677385660a2e82da46a83d3638a0efd0d270897b6311f9abd",
+      "review_status": "subject_reviewed",
+      "review_method": "full image",
+      "role": "interior",
+      "local_path": ".cache/meshy_rebuild/angers305_press_page_14.png"
+    }
+  ],
+  "historical_sources": [
+    "data/rolling_stock/meshy_sources/references.json",
+    "data/rolling_stock/meshy_citadis/build_report.json",
+    "docs/rolling-stock-rebuild/gallery-data.json",
+    "docs/rolling-stock-meshy/angers_302-references.jpg",
+    "docs/rolling-stock-meshy/angers_305-references.jpg"
+  ]
+}

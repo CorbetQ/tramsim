@@ -1,0 +1,1063 @@
+{
+  "schema": 1,
+  "reviewed_at": "2026-12-02",
+  "scope": "Authentic Angers302 and305 only; reference documents, never texture assets",
+  "metadata_response_sha256": "df1142906ff85f95ff56f6da4e66059a607aca9bb8279efe8cc9406c46196546",
+  "metadata_artifact_sha256": "60b5ee618345d45cbda5632c777552aa9418cb88ecc6ae38de7206961aabe73f",
+  "families": {
+    "angers_302": {
+      "variant": "angers__citadis_302",
+      "distinct_eligible_photographs": 10,
+      "references": [
+        {
+          "page_id": 41605227,
+          "title": "File:Alstom Citadis 302 n°1001 IRIGO - Pont Confluences.JPG",
+          "page_url": "https://commons.wikimedia.org/wiki/File:Alstom_Citadis_302_n%C2%B01001_IRIGO_-_Pont_Confluences.JPG",
+          "original_url": "https://upload.wikimedia.org/wikipedia/commons/5/5e/Alstom_Citadis_302_n%C2%B01001_IRIGO_-_Pont_Confluences.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+          "original_sha1": "3776894d4d8623c8ddfa8c3958a80a774736eb9b",
+          "original_width": 4480,
+          "original_height": 2984,
+          "thumb_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5e/Alstom_Citadis_302_n%C2%B01001_IRIGO_-_Pont_Confluences.JPG/960px-Alstom_Citadis_302_n%C2%B01001_IRIGO_-_Pont_Confluences.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+          "author": "Florian Fèvre",
+          "capture_date": "2015-07-08 12:33:46",
+          "license": "CC BY-SA 4.0",
+          "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+          "description": "La rame Alstom Citadis 302 n°1001 du réseau Irigo traverse le pont Confluences à Angers, en direction d'Avrillé-Ardenne.",
+          "categories": "Pont Confluences|Self-published work|Items with VRTS permission confirmed|Images by Billy69150|Citadis 302 trams in Angers|Trams of Angers Tramway Line A",
+          "angle": "trois-quarts, face et flanc, pantographe",
+          "role": "exterior",
+          "subject": "authentic_photo_of_Angers_stock",
+          "subject_basis": "Commons metadata/category and visual review; not a manufacturer drawing",
+          "metric_calibration": "none",
+          "end_identity_AB": "unknown",
+          "operating_end_observation": "leading_lamps_visible",
+          "review": {
+            "date": "2026-12-02",
+            "method": "direct_photo",
+            "proof_path": "docs/rolling-stock-rebuild/references/angers__citadis_302-1.jpg",
+            "proof_sha256": "1a2f03fec217688dd6a55a636f696fd6a5a0f9eafc3a215860079e0e7e2542c3",
+            "contact_sheet_label_id": null
+          },
+          "legacy_download_sha256": null,
+          "legacy_cache_available": false,
+          "notes": "Nez, optiques, porte simple d’extrémité, livrée ; perspective non métrique."
+        },
+        {
+          "page_id": 16180671,
+          "title": "File:Citadis 302 Tramway de Angers 2011.jpg",
+          "page_url": "https://commons.wikimedia.org/wiki/File:Citadis_302_Tramway_de_Angers_2011.jpg",
+          "original_url": "https://upload.wikimedia.org/wikipedia/commons/7/7f/Citadis_302_Tramway_de_Angers_2011.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+          "original_sha1": "66c046af0f5ac72dbe521aaa669d34e4248db07e",
+          "original_width": 4386,
+          "original_height": 3060,
+          "thumb_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7f/Citadis_302_Tramway_de_Angers_2011.jpg/960px-Citadis_302_Tramway_de_Angers_2011.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+          "author": "Maurits90",
+          "capture_date": "2011-08-17",
+          "license": "CC0",
+          "license_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+          "description": "Foto van een Alstom Citadis 302 van het trambedrijf van Angers, Frankrijk.",
+          "categories": "Taken with Canon EOS 500D|CC-Zero|Self-published work|Images by Maurits90|Citadis 302 trams in Angers",
+          "angle": "trois-quarts, face et flanc",
+          "role": "exterior",
+          "subject": "authentic_photo_of_Angers_stock",
+          "subject_basis": "Commons metadata/category and visual review; not a manufacturer drawing",
+          "metric_calibration": "none",
+          "end_identity_AB": "unknown",
+          "operating_end_observation": "trailing_red_lamps_visible",
+          "review": {
+            "date": "2026-12-02",
+            "method": "direct_photo",
+            "proof_path": "docs/rolling-stock-rebuild/references/angers__citadis_302-2.jpg",
+            "proof_sha256": "9dbd6ec54d14c5ad3d60e82b1c34b9a7373fc199d18cbb0e4888b8b3bf9b0fb1",
+            "contact_sheet_label_id": null
+          },
+          "legacy_download_sha256": null,
+          "legacy_cache_available": false,
+          "notes": "Vitrage courbe et groupes optiques ; feux rouges visibles, identité cabine A/B inconnue."
+        },
+        {
+          "page_id": 16258672,
+          "title": "File:Citadis Angers Voorkant.jpg",
+          "page_url": "https://commons.wikimedia.org/wiki/File:Citadis_Angers_Voorkant.jpg",
+          "original_url": "https://upload.wikimedia.org/wikipedia/commons/7/77/Citadis_Angers_Voorkant.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+          "original_sha1": "61e39badc12a8c1aee234887c2f51d5dac92d306",
+          "original_width": 3168,
+          "original_height": 4752,
+          "thumb_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/77/Citadis_Angers_Voorkant.jpg/960px-Citadis_Angers_Voorkant.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+          "author": "Maurits90",
+          "capture_date": "2011-08-17",
+          "license": "CC0",
+          "license_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+          "description": "Voorkant Citadis 302 in Angers.",
+          "categories": "Taken with Canon EOS 500D|CC-Zero|Self-published work|Images by Maurits90|Citadis 302 trams in Angers",
+          "angle": "face presque axiale",
+          "role": "exterior",
+          "subject": "authentic_photo_of_Angers_stock",
+          "subject_basis": "Commons metadata/category and visual review; not a manufacturer drawing",
+          "metric_calibration": "none",
+          "end_identity_AB": "unknown",
+          "operating_end_observation": "trailing_red_lamps_visible",
+          "review": {
+            "date": "2026-12-02",
+            "method": "direct_photo",
+            "proof_path": "docs/rolling-stock-rebuild/references/angers__citadis_302-3.jpg",
+            "proof_sha256": "6fb2eb15113ac2ef71129e99de0f705e7f03e6894db4573cd7626ef7259bf121",
+            "contact_sheet_label_id": null
+          },
+          "legacy_download_sha256": null,
+          "legacy_cache_available": false,
+          "notes": "Pare-brise, montants, essuie-glace, badge et six optiques ; meilleure référence de face 302."
+        },
+        {
+          "page_id": 29386027,
+          "title": "File:7,53 Ralliement Citadis n°1005 (tram Angers) par Cramos.JPG",
+          "page_url": "https://commons.wikimedia.org/wiki/File:7,53_Ralliement_Citadis_n%C2%B01005_(tram_Angers)_par_Cramos.JPG",
+          "original_url": "https://upload.wikimedia.org/wikipedia/commons/b/b7/7%2C53_Ralliement_Citadis_n%C2%B01005_%28tram_Angers%29_par_Cramos.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+          "original_sha1": "e37cad859151e7400fee2fed0561966143a2281c",
+          "original_width": 3000,
+          "original_height": 2000,
+          "thumb_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b7/7%2C53_Ralliement_Citadis_n%C2%B01005_%28tram_Angers%29_par_Cramos.JPG/960px-7%2C53_Ralliement_Citadis_n%C2%B01005_%28tram_Angers%29_par_Cramos.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+          "author": "Cramos",
+          "capture_date": "2011-06-27",
+          "license": "CC BY-SA 3.0",
+          "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+          "description": "Rame Citadis n°1005 du tramway angevin à la station Ralliement. En arrière plan, l'aiguillage de la voie unique de la rue de la Roë, et tout au fond, une rame station à la station suivante, Molière.",
+          "categories": "Taken with Canon EOS 550D|Self-published work|Place du Ralliement (Angers)|Citadis 302 trams in Angers|Alstom APS in Angers",
+          "angle": "face et flanc en perspective",
+          "role": "exterior",
+          "subject": "authentic_photo_of_Angers_stock",
+          "subject_basis": "Commons metadata/category and visual review; not a manufacturer drawing",
+          "metric_calibration": "none",
+          "end_identity_AB": "unknown",
+          "operating_end_observation": "leading_lamps_visible",
+          "review": {
+            "date": "2026-12-02",
+            "method": "direct_photo",
+            "proof_path": "docs/rolling-stock-rebuild/references/angers__citadis_302-4.jpg",
+            "proof_sha256": "d850be77db7e94791038d991e693db05edce13381b15ae29716efe37bc5f06e2",
+            "contact_sheet_label_id": null
+          },
+          "legacy_download_sha256": null,
+          "legacy_cache_available": false,
+          "notes": "Masque noir pointu, feux et livrée ; une autre rame est au fond, non comptée séparément."
+        },
+        {
+          "page_id": 28965331,
+          "title": "File:0,44 Bascule Citadis n°1007 (tram Angers) par Cramos.JPG",
+          "page_url": "https://commons.wikimedia.org/wiki/File:0,44_Bascule_Citadis_n%C2%B01007_(tram_Angers)_par_Cramos.JPG",
+          "original_url": "https://upload.wikimedia.org/wikipedia/commons/9/9e/0%2C44_Bascule_Citadis_n%C2%B01007_%28tram_Angers%29_par_Cramos.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+          "original_sha1": "293932d3abe822d37eaa81979f16d9a3f3621502",
+          "original_width": 3000,
+          "original_height": 2000,
+          "thumb_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9e/0%2C44_Bascule_Citadis_n%C2%B01007_%28tram_Angers%29_par_Cramos.JPG/960px-0%2C44_Bascule_Citadis_n%C2%B01007_%28tram_Angers%29_par_Cramos.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+          "author": "Cramos",
+          "capture_date": "2011-05-20",
+          "license": "CC BY-SA 3.0",
+          "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+          "description": "Rame Citadis n°1014 du tramway angevin venant de quitter la station Bascule. Notez l'alimentation par le sol, et donc le pantographe du tram baissé.",
+          "categories": "Taken with Canon EOS 550D|Self-published work|Citadis 302 trams in Angers|Alstom APS in Angers",
+          "angle": "trois-quarts distant, APS",
+          "role": "exterior",
+          "subject": "authentic_photo_of_Angers_stock",
+          "subject_basis": "Commons metadata/category and visual review; not a manufacturer drawing",
+          "metric_calibration": "none",
+          "end_identity_AB": "unknown",
+          "operating_end_observation": "not_determined",
+          "review": {
+            "date": "2026-12-02",
+            "method": "labelled_contact_sheet",
+            "proof_path": "docs/rolling-stock-meshy/angers_302-references.jpg",
+            "proof_sha256": "0fd446aee6b5e1007b10e1f71fa5f1a8a60b5cc246ec03c9cab7b44ba6d7f7cc",
+            "contact_sheet_label_id": 28965331
+          },
+          "legacy_download_sha256": "6bd3d1376147d599ce7028f6d21b21e7dcb50f962bb468ba9374bd82be668185",
+          "legacy_cache_available": false,
+          "notes": "302 en alimentation au sol ; titre 1007 / description 1014 contradictoires, numéro individuel non certifié."
+        },
+        {
+          "page_id": 28979890,
+          "title": "File:2,76 Terra Botanica Citadis n°1002 (tram Angers) par Cramos.JPG",
+          "page_url": "https://commons.wikimedia.org/wiki/File:2,76_Terra_Botanica_Citadis_n%C2%B01002_(tram_Angers)_par_Cramos.JPG",
+          "original_url": "https://upload.wikimedia.org/wikipedia/commons/5/5b/2%2C76_Terra_Botanica_Citadis_n%C2%B01002_%28tram_Angers%29_par_Cramos.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+          "original_sha1": "c00a93d175a608c4392664ff7efbef8f773441cb",
+          "original_width": 3000,
+          "original_height": 2000,
+          "thumb_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5b/2%2C76_Terra_Botanica_Citadis_n%C2%B01002_%28tram_Angers%29_par_Cramos.JPG/960px-2%2C76_Terra_Botanica_Citadis_n%C2%B01002_%28tram_Angers%29_par_Cramos.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+          "author": "Cramos",
+          "capture_date": "2012-05-25",
+          "license": "CC BY-SA 3.0",
+          "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+          "description": "Rame Citadis n°1002 du tramway angevin arrivant à la station Terra Botanica, alors que les constructions autour de la ligne sont en partie réalisées.",
+          "categories": "Taken with Canon EOS 600D|Rainbows in art|Self-published work|May 2012 in Maine-et-Loire|2012 in tram transport in France|2012 in Angers|May 2012 in rail transport in France|Pays de la Loire photographs taken on 2012-05-25|Colorful trams in France|Citadis 302 trams in Angers|Grass-covered tram tracks in Angers",
+          "angle": "profil trois-quarts, rame entière",
+          "role": "exterior",
+          "subject": "authentic_photo_of_Angers_stock",
+          "subject_basis": "Commons metadata/category and visual review; not a manufacturer drawing",
+          "metric_calibration": "none",
+          "end_identity_AB": "unknown",
+          "operating_end_observation": "not_determined",
+          "review": {
+            "date": "2026-12-02",
+            "method": "labelled_contact_sheet",
+            "proof_path": "docs/rolling-stock-meshy/angers_302-references.jpg",
+            "proof_sha256": "0fd446aee6b5e1007b10e1f71fa5f1a8a60b5cc246ec03c9cab7b44ba6d7f7cc",
+            "contact_sheet_label_id": 28979890
+          },
+          "legacy_download_sha256": "a7896e33b5010549de78eaf59991698f1980636620195dfc31f7be1029332a45",
+          "legacy_cache_available": false,
+          "notes": "Cinq modules et répartition des portes ; pantographe/toit visibles depuis le sol seulement."
+        },
+        {
+          "page_id": 28980687,
+          "title": "File:4,76 Jean Moulin Citadis n°1004 (tram Angers) par Cramos.JPG",
+          "page_url": "https://commons.wikimedia.org/wiki/File:4,76_Jean_Moulin_Citadis_n%C2%B01004_(tram_Angers)_par_Cramos.JPG",
+          "original_url": "https://upload.wikimedia.org/wikipedia/commons/4/48/4%2C76_Jean_Moulin_Citadis_n%C2%B01004_%28tram_Angers%29_par_Cramos.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+          "original_sha1": "cf10726acc6af7936dc5d3eb79745b290b478db1",
+          "original_width": 3000,
+          "original_height": 2000,
+          "thumb_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/48/4%2C76_Jean_Moulin_Citadis_n%C2%B01004_%28tram_Angers%29_par_Cramos.JPG/960px-4%2C76_Jean_Moulin_Citadis_n%C2%B01004_%28tram_Angers%29_par_Cramos.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+          "author": "Cramos",
+          "capture_date": "2011-09-10",
+          "license": "CC BY-SA 3.0",
+          "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+          "description": "Rame Citadis n°1004 du tramway angevin quittant la station Jean Moulin.",
+          "categories": "Taken with Canon EOS 550D|Self-published work|Citadis 302 trams in Angers|Grass-covered tram tracks in Angers",
+          "angle": "profil presque latéral, rame entière",
+          "role": "exterior",
+          "subject": "authentic_photo_of_Angers_stock",
+          "subject_basis": "Commons metadata/category and visual review; not a manufacturer drawing",
+          "metric_calibration": "none",
+          "end_identity_AB": "unknown",
+          "operating_end_observation": "not_determined",
+          "review": {
+            "date": "2026-12-02",
+            "method": "labelled_contact_sheet",
+            "proof_path": "docs/rolling-stock-meshy/angers_302-references.jpg",
+            "proof_sha256": "0fd446aee6b5e1007b10e1f71fa5f1a8a60b5cc246ec03c9cab7b44ba6d7f7cc",
+            "contact_sheet_label_id": 28980687
+          },
+          "legacy_download_sha256": "9000e5f8d83a4a9d48e328e3a1324101aaa6e39af9bcf0444e90217f8c2365ea",
+          "legacy_cache_available": false,
+          "notes": "Cinq modules, porte simple aux extrémités, doubles sur suspendues ; détails toit non métriques."
+        },
+        {
+          "page_id": 21057172,
+          "title": "File:Angers - Tramway - Details (7661520868).jpg",
+          "page_url": "https://commons.wikimedia.org/wiki/File:Angers_-_Tramway_-_Details_(7661520868).jpg",
+          "original_url": "https://upload.wikimedia.org/wikipedia/commons/f/f3/Angers_-_Tramway_-_Details_%287661520868%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+          "original_sha1": "04b13cb635948acd764469a3ff561a23867286bb",
+          "original_width": 4096,
+          "original_height": 3072,
+          "thumb_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f3/Angers_-_Tramway_-_Details_%287661520868%29.jpg/960px-Angers_-_Tramway_-_Details_%287661520868%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+          "author": "IngolfBLN",
+          "capture_date": "2012-07-28 14:15",
+          "license": "CC BY-SA 2.0",
+          "license_url": "https://creativecommons.org/licenses/by-sa/2.0",
+          "description": "Angers - Tramway - Details",
+          "categories": "Flickr images reviewed by File Upload Bot (Magnus Manske)|Photographs by IngolfBLN|Uploaded by user Magnus Manske|Citadis 302 trams in Angers interiors",
+          "angle": "intérieur longitudinal",
+          "role": "interior",
+          "subject": "authentic_photo_of_Angers_stock",
+          "subject_basis": "Commons metadata/category and visual review; not a manufacturer drawing",
+          "metric_calibration": "none",
+          "end_identity_AB": "unknown",
+          "operating_end_observation": "not_applicable",
+          "review": {
+            "date": "2026-12-02",
+            "method": "labelled_contact_sheet",
+            "proof_path": "docs/rolling-stock-meshy/angers_302-references.jpg",
+            "proof_sha256": "0fd446aee6b5e1007b10e1f71fa5f1a8a60b5cc246ec03c9cab7b44ba6d7f7cc",
+            "contact_sheet_label_id": 21057172
+          },
+          "legacy_download_sha256": "c2194ef54bdc0aeff0ec20c3494a9c280389b01067bace81c72d12f553295eb3",
+          "legacy_cache_available": false,
+          "notes": "Sièges verts, poignées, sol, articulation et plafond ; 302, ne pas transférer au 305 sans preuve."
+        },
+        {
+          "page_id": 21057272,
+          "title": "File:Angers - Tramway - Details (7661525344).jpg",
+          "page_url": "https://commons.wikimedia.org/wiki/File:Angers_-_Tramway_-_Details_(7661525344).jpg",
+          "original_url": "https://upload.wikimedia.org/wikipedia/commons/d/dc/Angers_-_Tramway_-_Details_%287661525344%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+          "original_sha1": "139feeeb1eebb2db64f4aa890500f4538c934883",
+          "original_width": 4096,
+          "original_height": 3072,
+          "thumb_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/dc/Angers_-_Tramway_-_Details_%287661525344%29.jpg/960px-Angers_-_Tramway_-_Details_%287661525344%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+          "author": "IngolfBLN",
+          "capture_date": "2012-07-28 14:17",
+          "license": "CC BY-SA 2.0",
+          "license_url": "https://creativecommons.org/licenses/by-sa/2.0",
+          "description": "Angers - Tramway - Details",
+          "categories": "Flickr images reviewed by File Upload Bot (Magnus Manske)|Photographs by IngolfBLN|Uploaded by user Magnus Manske|Citadis 302 trams in Angers interiors",
+          "angle": "intérieur, vestibule et sièges",
+          "role": "interior",
+          "subject": "authentic_photo_of_Angers_stock",
+          "subject_basis": "Commons metadata/category and visual review; not a manufacturer drawing",
+          "metric_calibration": "none",
+          "end_identity_AB": "unknown",
+          "operating_end_observation": "not_applicable",
+          "review": {
+            "date": "2026-12-02",
+            "method": "labelled_contact_sheet",
+            "proof_path": "docs/rolling-stock-meshy/angers_302-references.jpg",
+            "proof_sha256": "0fd446aee6b5e1007b10e1f71fa5f1a8a60b5cc246ec03c9cab7b44ba6d7f7cc",
+            "contact_sheet_label_id": 21057272
+          },
+          "legacy_download_sha256": "153e3d3c28d3b050e2e105bf4a19e86b6d6351e681d89551f1aa0ade5eddb53a",
+          "legacy_cache_available": false,
+          "notes": "Porte vue intérieure, sièges et textures de référence documentaire."
+        },
+        {
+          "page_id": 21057264,
+          "title": "File:Angers - Tramway - Details (7661532738).jpg",
+          "page_url": "https://commons.wikimedia.org/wiki/File:Angers_-_Tramway_-_Details_(7661532738).jpg",
+          "original_url": "https://upload.wikimedia.org/wikipedia/commons/e/ec/Angers_-_Tramway_-_Details_%287661532738%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+          "original_sha1": "35a757b89aacd08f4d7b18ac1276f057ffbab2b6",
+          "original_width": 4096,
+          "original_height": 3072,
+          "thumb_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/ec/Angers_-_Tramway_-_Details_%287661532738%29.jpg/960px-Angers_-_Tramway_-_Details_%287661532738%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+          "author": "IngolfBLN",
+          "capture_date": "2012-07-28 14:18",
+          "license": "CC BY-SA 2.0",
+          "license_url": "https://creativecommons.org/licenses/by-sa/2.0",
+          "description": "Angers - Tramway - Details",
+          "categories": "Flickr images reviewed by File Upload Bot (Magnus Manske)|Photographs by IngolfBLN|Uploaded by user Magnus Manske|Citadis 302 trams in Angers interiors",
+          "angle": "intérieur longitudinal, soufflet",
+          "role": "interior",
+          "subject": "authentic_photo_of_Angers_stock",
+          "subject_basis": "Commons metadata/category and visual review; not a manufacturer drawing",
+          "metric_calibration": "none",
+          "end_identity_AB": "unknown",
+          "operating_end_observation": "not_applicable",
+          "review": {
+            "date": "2026-12-02",
+            "method": "labelled_contact_sheet",
+            "proof_path": "docs/rolling-stock-meshy/angers_302-references.jpg",
+            "proof_sha256": "0fd446aee6b5e1007b10e1f71fa5f1a8a60b5cc246ec03c9cab7b44ba6d7f7cc",
+            "contact_sheet_label_id": 21057264
+          },
+          "legacy_download_sha256": "a7421ef6f6224e7b3ee115a3aed60711914a0a03aa33f7b46f2b58518fe30edc",
+          "legacy_cache_available": false,
+          "notes": "Articulations, plafond décoré et poignées ; géométrie au-delà des occultations inconnue."
+        }
+      ],
+      "model": {
+        "family": "angers_302",
+        "source": "tram_parts/compositions/angers_x02.json",
+        "source_sha256": "80eaf3a034f502b682673ec4fa1a49b3d7bed8c20b280cd7642229ba7842e89e",
+        "evidence_type": "declared_current_kit_plan; not a new mesh measurement or calibrated photo fit",
+        "module_layout": [
+          "end_a",
+          "suspended",
+          "powered",
+          "suspended",
+          "end_b"
+        ],
+        "module_count": 5,
+        "master_length_m": 32.4,
+        "module_lengths_m": [
+          9.0,
+          4.8,
+          4.8,
+          4.8,
+          9.0
+        ],
+        "module_length_sum_m": 32.4,
+        "width_m": 2.4,
+        "height_m": 3.3,
+        "generic_frame_length_m": 32.4,
+        "openings_per_module_per_face": [
+          1,
+          2,
+          0,
+          2,
+          1
+        ],
+        "leaves_per_opening_per_face": [
+          [
+            1
+          ],
+          [
+            2,
+            2
+          ],
+          [],
+          [
+            2,
+            2
+          ],
+          [
+            1
+          ]
+        ],
+        "openings_per_face": 6,
+        "leaves_per_face": 10,
+        "roof_items_per_module": [
+          3,
+          1,
+          0,
+          1,
+          3
+        ],
+        "pantograph_modules": [
+          2
+        ],
+        "pantograph_equipment_plan": {
+          "models": {
+            "lod0": "res://tram_parts/equipements/angers_x02/pantograph_lod0.glb",
+            "lod1": "res://tram_parts/equipements/angers_x02/pantograph_lod1.glb",
+            "lod1_m": "res://tram_parts/equipements/angers_x02/pantograph_lod1_m.glb",
+            "lod2": "res://tram_parts/equipements/angers_x02/pantograph_lod2.glb"
+          },
+          "triangles": {
+            "lod0": 1788,
+            "lod1": 1116,
+            "lod1_m": 284,
+            "lod2": 232
+          },
+          "role": "powered",
+          "z_ratio": 0.5,
+          "mount_y": 3.3,
+          "roof": {
+            "type": "pantograph",
+            "z_m": 2.4,
+            "size": [
+              1.6,
+              0.3,
+              2.0
+            ]
+          }
+        },
+        "front_profile": {
+          "p": 2.15,
+          "theta_w": 0.42,
+          "D": [
+            [
+              0.25,
+              0.8
+            ],
+            [
+              0.4,
+              0.95
+            ],
+            [
+              0.7,
+              1.0
+            ],
+            [
+              1.15,
+              0.95
+            ],
+            [
+              1.6,
+              0.8
+            ],
+            [
+              2.1,
+              0.6
+            ],
+            [
+              2.6,
+              0.4
+            ],
+            [
+              2.95,
+              0.22
+            ],
+            [
+              3.15,
+              0.1
+            ],
+            [
+              3.3,
+              0.0
+            ]
+          ]
+        },
+        "expected_Angers_opening_pattern_matches": true,
+        "expected_end_leaves_match": true,
+        "proportions_status": "declared dimensions only; no calibrated photo/survey dimensions acquired",
+        "roof_validation_status": "ground silhouettes visible; precise roof equipment layout unverified",
+        "interior_validation_status": "302 interior photographs available"
+      },
+      "limitations": [
+        "Photos do not provide calibrated metric proportions or identify physical cabin A/B.",
+        "No elevated roof survey."
+      ]
+    },
+    "angers_305": {
+      "variant": "angers__citadis_x05",
+      "distinct_eligible_photographs": 10,
+      "references": [
+        {
+          "page_id": 133460785,
+          "title": "File:2005lignefochmb.png",
+          "page_url": "https://commons.wikimedia.org/wiki/File:2005lignefochmb.png",
+          "original_url": "https://upload.wikimedia.org/wikipedia/commons/0/0b/2005lignefochmb.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+          "original_sha1": "8e9f20a896e40ab5a73255653ac30787fe86fd54",
+          "original_width": 867,
+          "original_height": 451,
+          "thumb_url": "https://upload.wikimedia.org/wikipedia/commons/0/0b/2005lignefochmb.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+          "author": "TCPDLL",
+          "capture_date": "2023-06-21",
+          "license": "CC BY-SA 4.0",
+          "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+          "description": "Rame 2005, sur la ligne C en sortant de la station Foch Maison Bleu. Lors d'essais le 21 juin 2023.",
+          "categories": "Self-published work|Citadis 305 trams in Angers",
+          "angle": "profil trois-quarts, extrémité",
+          "role": "exterior",
+          "subject": "authentic_photo_of_Angers_stock",
+          "subject_basis": "Commons metadata/category and visual review; not a manufacturer drawing",
+          "metric_calibration": "none",
+          "end_identity_AB": "unknown",
+          "operating_end_observation": "not_determined",
+          "review": {
+            "date": "2026-12-02",
+            "method": "direct_photo",
+            "proof_path": "docs/rolling-stock-rebuild/references/angers__citadis_x05-review-1.jpg",
+            "proof_sha256": "2f82c7ccfa6096fd4f36c3f043edcfd537cdd9c881dcd58dce6ff88ae91cd981",
+            "contact_sheet_label_id": null
+          },
+          "legacy_download_sha256": "2f82c7ccfa6096fd4f36c3f043edcfd537cdd9c881dcd58dce6ff88ae91cd981",
+          "legacy_cache_available": false,
+          "notes": "2005, porte double d’extrémité et silhouette du305 ; image douce, précision limitée."
+        },
+        {
+          "page_id": 171177511,
+          "title": "File:Angers - 15 boulevard du Maréchal-Foch 02.jpg",
+          "page_url": "https://commons.wikimedia.org/wiki/File:Angers_-_15_boulevard_du_Mar%C3%A9chal-Foch_02.jpg",
+          "original_url": "https://upload.wikimedia.org/wikipedia/commons/8/8f/Angers_-_15_boulevard_du_Mar%C3%A9chal-Foch_02.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+          "original_sha1": "d5aa91846bf36ea365e0eaace78d73b803b070cd",
+          "original_width": 5472,
+          "original_height": 3648,
+          "thumb_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8f/Angers_-_15_boulevard_du_Mar%C3%A9chal-Foch_02.jpg/960px-Angers_-_15_boulevard_du_Mar%C3%A9chal-Foch_02.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+          "author": "Fab5669",
+          "capture_date": "2024-07-10 13:07:25",
+          "license": "CC0",
+          "license_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+          "description": "Tramway in front of 15 Marechal Foch boulevard, in Angers (Maine-et-Loire, France)",
+          "categories": "CC-Zero|Hôtel Bessonneau|Self-published work|Citadis 305 trams in Angers",
+          "angle": "profil latéral, extrémité",
+          "role": "exterior",
+          "subject": "authentic_photo_of_Angers_stock",
+          "subject_basis": "Commons metadata/category and visual review; not a manufacturer drawing",
+          "metric_calibration": "none",
+          "end_identity_AB": "unknown",
+          "operating_end_observation": "not_determined",
+          "review": {
+            "date": "2026-12-02",
+            "method": "direct_photo",
+            "proof_path": "docs/rolling-stock-rebuild/references/angers__citadis_x05-review-2.jpg",
+            "proof_sha256": "0e695f8b9b4149cc0464bc0722a5f7e8652a6e2f8309c050241526718d225003",
+            "contact_sheet_label_id": null
+          },
+          "legacy_download_sha256": "7aaa0cc0df301671a87745dc2c3249d72307cf0067ef3dd09c90f4e223438b46",
+          "legacy_cache_available": false,
+          "notes": "Porte double d’extrémité et pantographe visibles ; rame partiellement hors cadre."
+        },
+        {
+          "page_id": 200659363,
+          "title": "File:Angers tram 2026 04.jpg",
+          "page_url": "https://commons.wikimedia.org/wiki/File:Angers_tram_2026_04.jpg",
+          "original_url": "https://upload.wikimedia.org/wikipedia/commons/9/9c/Angers_tram_2026_04.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+          "original_sha1": "8421da79db629686eca5fdb59fc9e0889a94b73e",
+          "original_width": 3648,
+          "original_height": 5472,
+          "thumb_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9c/Angers_tram_2026_04.jpg/960px-Angers_tram_2026_04.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+          "author": "Smiley.toerist",
+          "capture_date": "2026-09-21 12:04:50",
+          "license": "CC BY-SA 4.0",
+          "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+          "description": "Tram in Angers",
+          "categories": "Self-published work|2026 in tram transport in France|2026 in Angers|Citadis 305 trams in Angers|September 2026 in rail transport in France|Pays de la Loire photographs taken on 2026-09-21|Railway photographs taken on 2026-09-21",
+          "angle": "face rapprochée trois-quarts",
+          "role": "exterior",
+          "subject": "authentic_photo_of_Angers_stock",
+          "subject_basis": "Commons metadata/category and visual review; not a manufacturer drawing",
+          "metric_calibration": "none",
+          "end_identity_AB": "unknown",
+          "operating_end_observation": "trailing_red_lamps_visible",
+          "review": {
+            "date": "2026-12-02",
+            "method": "direct_photo",
+            "proof_path": "docs/rolling-stock-rebuild/references/angers__citadis_x05-review-3.jpg",
+            "proof_sha256": "7c4d901a2ed7c3ec89c920def89c65815111ebb1164d39684a7012c023b040af",
+            "contact_sheet_label_id": null
+          },
+          "legacy_download_sha256": "67ea30156884623601720ccb4e37949a350662b11d1a0d1d2948e2efcbd20c7d",
+          "legacy_cache_available": false,
+          "notes": "2002, pare-brise et optiques ; côté droit du nez coupé par le cadre."
+        },
+        {
+          "page_id": 200659362,
+          "title": "File:Angers tram 2026 05.jpg",
+          "page_url": "https://commons.wikimedia.org/wiki/File:Angers_tram_2026_05.jpg",
+          "original_url": "https://upload.wikimedia.org/wikipedia/commons/6/62/Angers_tram_2026_05.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+          "original_sha1": "7e9f62edbcd07fcbb37093dda004149159633334",
+          "original_width": 5472,
+          "original_height": 3648,
+          "thumb_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/62/Angers_tram_2026_05.jpg/960px-Angers_tram_2026_05.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+          "author": "Smiley.toerist",
+          "capture_date": "2026-09-21 12:23:06",
+          "license": "CC BY-SA 4.0",
+          "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+          "description": "Tram in Angers",
+          "categories": "Self-published work|2026 in tram transport in France|2026 in Angers|Citadis 302 trams in Angers|Tram stops in Angers|Citadis 305 trams in Angers|September 2026 in rail transport in France|Pays de la Loire photographs taken on 2026-09-21|Railway photographs taken on 2026-09-21",
+          "angle": "faces302 et 305 côte à côte",
+          "role": "exterior",
+          "subject": "authentic_photo_of_Angers_stock",
+          "subject_basis": "Commons metadata/category and visual review; not a manufacturer drawing",
+          "metric_calibration": "none",
+          "end_identity_AB": "unknown",
+          "operating_end_observation": "not_determined",
+          "review": {
+            "date": "2026-12-02",
+            "method": "direct_photo",
+            "proof_path": "docs/rolling-stock-rebuild/references/angers__citadis_x05-review-4.jpg",
+            "proof_sha256": "caa463b1a09589cfaa16af04eca69cc85fd11e16bfd9186ee4ef9ce5049e7229",
+            "contact_sheet_label_id": null
+          },
+          "legacy_download_sha256": "d4e89a7284fe1fcd5819596a2d5b7f0d5a5134382362329d32341d0f2ce15c0d",
+          "legacy_cache_available": false,
+          "notes": "2003 à gauche, 1012 à droite ; comparaison des silhouettes dans les mêmes conditions. Une photo, un seul comptage ici."
+        },
+        {
+          "page_id": 200659367,
+          "title": "File:Angers tram 2026 08.jpg",
+          "page_url": "https://commons.wikimedia.org/wiki/File:Angers_tram_2026_08.jpg",
+          "original_url": "https://upload.wikimedia.org/wikipedia/commons/e/ec/Angers_tram_2026_08.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+          "original_sha1": "8b4690e1c122b3dfb427ca2776a003c6ffaf3e6d",
+          "original_width": 5472,
+          "original_height": 3648,
+          "thumb_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/ec/Angers_tram_2026_08.jpg/960px-Angers_tram_2026_08.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+          "author": "Smiley.toerist",
+          "capture_date": "2026-09-21 12:53:29",
+          "license": "CC BY-SA 4.0",
+          "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+          "description": "Tram in Angers",
+          "categories": "Self-published work|2026 in tram transport in France|2026 in Angers|Ralliement (Angers Tramway)|Citadis 305 trams in Angers|September 2026 in rail transport in France|Pays de la Loire photographs taken on 2026-09-21|Railway photographs taken on 2026-09-21",
+          "angle": "face distante et contexte urbain",
+          "role": "exterior",
+          "subject": "authentic_photo_of_Angers_stock",
+          "subject_basis": "Commons metadata/category and visual review; not a manufacturer drawing",
+          "metric_calibration": "none",
+          "end_identity_AB": "unknown",
+          "operating_end_observation": "not_determined",
+          "review": {
+            "date": "2026-12-02",
+            "method": "labelled_contact_sheet",
+            "proof_path": "docs/rolling-stock-meshy/angers_305-references.jpg",
+            "proof_sha256": "3e24cc47db129607f2bc048828be9bb0258b7be02eef418753eb1d20348b5b5c",
+            "contact_sheet_label_id": 200659367
+          },
+          "legacy_download_sha256": "28500b5864bd404cf7138891af832e1ad4e31ec577e18363298a656330b6cb7f",
+          "legacy_cache_available": false,
+          "notes": "Reconnaissance silhouette en situation ; poids faible pour les proportions détaillées."
+        },
+        {
+          "page_id": 188202395,
+          "title": "File:Citadis 305.jpg",
+          "page_url": "https://commons.wikimedia.org/wiki/File:Citadis_305.jpg",
+          "original_url": "https://upload.wikimedia.org/wikipedia/commons/a/ab/Citadis_305.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+          "original_sha1": "b39bb54bcbb1ec5c938c147499227f6de74282e5",
+          "original_width": 1200,
+          "original_height": 800,
+          "thumb_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ab/Citadis_305.jpg/960px-Citadis_305.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+          "author": "Blauer Pfeil",
+          "capture_date": "2026-04-02",
+          "license": "CC BY-SA 4.0",
+          "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+          "description": "Triebwagen 2015 an der Haltestelle Europe",
+          "categories": "Self-published work|Citadis 305 trams in Angers",
+          "angle": "trois-quarts, face et flanc",
+          "role": "exterior",
+          "subject": "authentic_photo_of_Angers_stock",
+          "subject_basis": "Commons metadata/category and visual review; not a manufacturer drawing",
+          "metric_calibration": "none",
+          "end_identity_AB": "unknown",
+          "operating_end_observation": "not_determined",
+          "review": {
+            "date": "2026-12-02",
+            "method": "labelled_contact_sheet",
+            "proof_path": "docs/rolling-stock-meshy/angers_305-references.jpg",
+            "proof_sha256": "3e24cc47db129607f2bc048828be9bb0258b7be02eef418753eb1d20348b5b5c",
+            "contact_sheet_label_id": 188202395
+          },
+          "legacy_download_sha256": "c105bd9fd8f92e73ebfcca108414cd132cdac17b74ec0a2d9c38d3e412d9b8ce",
+          "legacy_cache_available": false,
+          "notes": "Vitrage, nez305 et sections latérales ; photo identifiée sur la planche existante."
+        },
+        {
+          "page_id": 171229978,
+          "title": "File:Grand théâtre et tramway d'Angers, place du Ralliement.jpg",
+          "page_url": "https://commons.wikimedia.org/wiki/File:Grand_th%C3%A9%C3%A2tre_et_tramway_d%27Angers,_place_du_Ralliement.jpg",
+          "original_url": "https://upload.wikimedia.org/wikipedia/commons/3/31/Grand_th%C3%A9%C3%A2tre_et_tramway_d%27Angers%2C_place_du_Ralliement.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+          "original_sha1": "dcf5a4545b46d05ba496c76f3aa76dce5f4ddbcf",
+          "original_width": 3718,
+          "original_height": 2091,
+          "thumb_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/31/Grand_th%C3%A9%C3%A2tre_et_tramway_d%27Angers%2C_place_du_Ralliement.jpg/960px-Grand_th%C3%A9%C3%A2tre_et_tramway_d%27Angers%2C_place_du_Ralliement.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+          "author": "Florent Pecassou",
+          "capture_date": "2025-07-30 13:29:25",
+          "license": "CC BY-SA 4.0",
+          "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+          "description": "Grand théâtre et tramway d'Angers, place du Ralliement",
+          "categories": "Grand théâtre d'Angers|Self-published work|Files with coordinates missing SDC location of creation|Place du Ralliement (Angers)|Citadis 305 trams in Angers",
+          "angle": "trois-quarts en place urbaine",
+          "role": "exterior",
+          "subject": "authentic_photo_of_Angers_stock",
+          "subject_basis": "Commons metadata/category and visual review; not a manufacturer drawing",
+          "metric_calibration": "none",
+          "end_identity_AB": "unknown",
+          "operating_end_observation": "not_determined",
+          "review": {
+            "date": "2026-12-02",
+            "method": "labelled_contact_sheet",
+            "proof_path": "docs/rolling-stock-meshy/angers_305-references.jpg",
+            "proof_sha256": "3e24cc47db129607f2bc048828be9bb0258b7be02eef418753eb1d20348b5b5c",
+            "contact_sheet_label_id": 171229978
+          },
+          "legacy_download_sha256": "b169e46cc2c08a8a4497a6c09004135f35498d28dab2c975bde02ea835bc25a3",
+          "legacy_cache_available": false,
+          "notes": "Face/flanc et livrée sur voie intégrée ; détails éloignés."
+        },
+        {
+          "page_id": 197513331,
+          "title": "File:Tramway quittant la station Farcy, Angers, 2026.jpg",
+          "page_url": "https://commons.wikimedia.org/wiki/File:Tramway_quittant_la_station_Farcy,_Angers,_2026.jpg",
+          "original_url": "https://upload.wikimedia.org/wikipedia/commons/7/7e/Tramway_quittant_la_station_Farcy%2C_Angers%2C_2026.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+          "original_sha1": "dcf87aac1d64dd8b3c33042b96b218622e317b97",
+          "original_width": 4032,
+          "original_height": 3024,
+          "thumb_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7e/Tramway_quittant_la_station_Farcy%2C_Angers%2C_2026.jpg/960px-Tramway_quittant_la_station_Farcy%2C_Angers%2C_2026.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+          "author": "Antimuonium",
+          "capture_date": "2026-08-14 16:16:00",
+          "license": "CC BY-SA 4.0",
+          "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+          "description": "La rame de tramway n°2010 quittant la station « Farcy » en direction du centre-ville à Angers (Maine-et-Loire).",
+          "categories": "Self-published work|Files with coordinates missing SDC location of creation|Citadis 305 trams in Angers|August 2026 in Maine-et-Loire|Farcy (Angers Tramway)",
+          "angle": "trois-quarts, rame entière",
+          "role": "exterior",
+          "subject": "authentic_photo_of_Angers_stock",
+          "subject_basis": "Commons metadata/category and visual review; not a manufacturer drawing",
+          "metric_calibration": "none",
+          "end_identity_AB": "unknown",
+          "operating_end_observation": "not_determined",
+          "review": {
+            "date": "2026-12-02",
+            "method": "labelled_contact_sheet",
+            "proof_path": "docs/rolling-stock-meshy/angers_305-references.jpg",
+            "proof_sha256": "3e24cc47db129607f2bc048828be9bb0258b7be02eef418753eb1d20348b5b5c",
+            "contact_sheet_label_id": 197513331
+          },
+          "legacy_download_sha256": "075e167c13c383cbcbdcb887d02fdab3c6f5463c455efa32cf2edfcf2b6e9c8a",
+          "legacy_cache_available": false,
+          "notes": "Rame quittant Farcy, cinq modules ; disposition portes et tête opposée."
+        },
+        {
+          "page_id": 197513329,
+          "title": "File:Tramway à la station Farcy, Angers, 2026.jpg",
+          "page_url": "https://commons.wikimedia.org/wiki/File:Tramway_%C3%A0_la_station_Farcy,_Angers,_2026.jpg",
+          "original_url": "https://upload.wikimedia.org/wikipedia/commons/9/9c/Tramway_%C3%A0_la_station_Farcy%2C_Angers%2C_2026.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+          "original_sha1": "e09c07affa03e902cad11f60889e1a1c2a3ac3b8",
+          "original_width": 4032,
+          "original_height": 3024,
+          "thumb_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9c/Tramway_%C3%A0_la_station_Farcy%2C_Angers%2C_2026.jpg/960px-Tramway_%C3%A0_la_station_Farcy%2C_Angers%2C_2026.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+          "author": "Antimuonium",
+          "capture_date": "2026-08-14 16:15:38",
+          "license": "CC BY-SA 4.0",
+          "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+          "description": "Deux rames (numéros 2002 et 2010) de tramway à l'arrêt à la station « Farcy » à Angers (Maine-et-Loire).",
+          "categories": "Self-published work|Files with coordinates missing SDC location of creation|Citadis 305 trams in Angers|August 2026 in Maine-et-Loire|Farcy (Angers Tramway)",
+          "angle": "trois-quarts rapproché",
+          "role": "exterior",
+          "subject": "authentic_photo_of_Angers_stock",
+          "subject_basis": "Commons metadata/category and visual review; not a manufacturer drawing",
+          "metric_calibration": "none",
+          "end_identity_AB": "unknown",
+          "operating_end_observation": "not_determined",
+          "review": {
+            "date": "2026-12-02",
+            "method": "labelled_contact_sheet",
+            "proof_path": "docs/rolling-stock-meshy/angers_305-references.jpg",
+            "proof_sha256": "3e24cc47db129607f2bc048828be9bb0258b7be02eef418753eb1d20348b5b5c",
+            "contact_sheet_label_id": 197513329
+          },
+          "legacy_download_sha256": "aa84a9244a8c7b11c0418e42cafba9baefbf70e4a37f5a1ab7c7e9395d4b203e",
+          "legacy_cache_available": false,
+          "notes": "Nez305, montants et optiques ; référence existante utilisée par le build report historique."
+        },
+        {
+          "page_id": 171231181,
+          "title": "File:Ponts d’Angers.jpg",
+          "page_url": "https://commons.wikimedia.org/wiki/File:Ponts_d%E2%80%99Angers.jpg",
+          "original_url": "https://upload.wikimedia.org/wikipedia/commons/a/ac/Ponts_d%E2%80%99Angers.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+          "original_sha1": "61644f94a3eb37903c3236100992bdbb1619b53b",
+          "original_width": 3063,
+          "original_height": 1723,
+          "thumb_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ac/Ponts_d%E2%80%99Angers.jpg/960px-Ponts_d%E2%80%99Angers.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+          "author": "Florent Pécassou",
+          "capture_date": "2025-07-30 14:30:19",
+          "license": "CC BY-SA 4.0",
+          "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+          "description": "Bridges in Angers",
+          "categories": "Pont des Arts et Métiers|Pont de la Haute-Chaîne|Pont de Verdun|Pont Confluences|Self-published work|Files with coordinates missing SDC location of creation|4 bridges|Pays de la Loire photographs taken on 2025-07-30|Citadis 305 trams in Angers",
+          "angle": "profil distant sur pont",
+          "role": "exterior",
+          "subject": "authentic_photo_of_Angers_stock",
+          "subject_basis": "Commons metadata/category and visual review; not a manufacturer drawing",
+          "metric_calibration": "none",
+          "end_identity_AB": "unknown",
+          "operating_end_observation": "not_determined",
+          "review": {
+            "date": "2026-12-02",
+            "method": "direct_photo",
+            "proof_path": "docs/angers-twin/stock-references/commons-171231181.jpg",
+            "proof_sha256": "736f8c513d85dcb26fd3e3aceafbbe7c17a09e210e3f53a44d0f30c0f18280fc",
+            "contact_sheet_label_id": null
+          },
+          "legacy_download_sha256": null,
+          "legacy_cache_available": false,
+          "notes": "Cinq modules visibles dans le contexte du pont ; insuffisant pour mesurer nez, vitrage ou portes. Catégorie Commons 305, numéro illisible."
+        }
+      ],
+      "model": {
+        "family": "angers_305",
+        "source": "tram_parts/compositions/angers_x05.json",
+        "source_sha256": "6a1372eb8d81de3577b1f6f76d021096fbf7b88a0eed9b2690f78bd1245e79f0",
+        "evidence_type": "declared_current_kit_plan; not a new mesh measurement or calibrated photo fit",
+        "module_layout": [
+          "end_a",
+          "suspended",
+          "powered",
+          "suspended",
+          "end_b"
+        ],
+        "module_count": 5,
+        "master_length_m": 33.0,
+        "module_lengths_m": [
+          9.239999999999998,
+          4.873846153846153,
+          4.772307692307693,
+          4.873846153846153,
+          9.239999999999998
+        ],
+        "module_length_sum_m": 33.0,
+        "width_m": 2.4,
+        "height_m": 3.3,
+        "generic_frame_length_m": 32.5,
+        "openings_per_module_per_face": [
+          1,
+          2,
+          0,
+          2,
+          1
+        ],
+        "leaves_per_opening_per_face": [
+          [
+            2
+          ],
+          [
+            2,
+            2
+          ],
+          [],
+          [
+            2,
+            2
+          ],
+          [
+            2
+          ]
+        ],
+        "openings_per_face": 6,
+        "leaves_per_face": 12,
+        "roof_items_per_module": [
+          3,
+          1,
+          0,
+          1,
+          3
+        ],
+        "pantograph_modules": [
+          2
+        ],
+        "pantograph_equipment_plan": {
+          "models": {
+            "lod0": "res://tram_parts/equipements/angers_x05/pantograph_lod0.glb",
+            "lod1": "res://tram_parts/equipements/angers_x05/pantograph_lod1.glb",
+            "lod1_m": "res://tram_parts/equipements/angers_x05/pantograph_lod1_m.glb",
+            "lod2": "res://tram_parts/equipements/angers_x05/pantograph_lod2.glb"
+          },
+          "triangles": {
+            "lod0": 1788,
+            "lod1": 1116,
+            "lod1_m": 284,
+            "lod2": 232
+          },
+          "role": "powered",
+          "z_ratio": 0.5,
+          "mount_y": 3.3,
+          "roof": {
+            "type": "pantograph",
+            "z_m": 2.3861538461538463,
+            "size": [
+              1.6,
+              0.3,
+              2.0
+            ]
+          }
+        },
+        "front_profile": {
+          "style": "x05",
+          "p": 3.0,
+          "theta_w": 0.53,
+          "D": [
+            [
+              0.25,
+              0.91
+            ],
+            [
+              0.4,
+              0.98
+            ],
+            [
+              0.8,
+              1.0
+            ],
+            [
+              1.1,
+              0.99
+            ],
+            [
+              1.9,
+              0.91
+            ],
+            [
+              2.4,
+              0.84
+            ],
+            [
+              2.8,
+              0.78
+            ],
+            [
+              3.02,
+              0.7
+            ],
+            [
+              3.2,
+              0.43
+            ],
+            [
+              3.3,
+              0.0
+            ]
+          ],
+          "windshield": {
+            "bottom_m": 1.02,
+            "top_m": 2.98,
+            "lower_curve_m": 0.08,
+            "upper_curve_m": 0.16
+          },
+          "recognition": [
+            "front presque vertical",
+            "pare-brise arrondi",
+            "six optiques rondes dans le bouclier blanc",
+            "montants blancs"
+          ],
+          "references": [
+            "docs/rolling-stock-meshy/reference-angers305.jpg",
+            "https://commons.wikimedia.org/wiki/File:Angers_tram_2026_04.jpg"
+          ]
+        },
+        "expected_Angers_opening_pattern_matches": true,
+        "expected_end_leaves_match": true,
+        "proportions_status": "declared dimensions only; no calibrated photo/survey dimensions acquired",
+        "roof_validation_status": "ground silhouettes visible; precise roof equipment layout unverified",
+        "interior_validation_status": "openly licensed 305 interior missing; no transfer from 302 certified"
+      },
+      "limitations": [
+        "Photos do not provide calibrated metric proportions or identify physical cabin A/B.",
+        "No elevated roof survey.",
+        "No openly licensed 305 interior found in this selected corpus; private brochure images excluded from eligible count."
+      ]
+    }
+  },
+  "historical_inputs": [
+    {
+      "path": "data/rolling_stock/meshy_sources/references.json",
+      "sha256": "87c0884d45eca03789c585a98e0ea1ce16df2d6c6a685439fa2796b9695266d9"
+    },
+    {
+      "path": "data/rolling_stock/meshy_citadis/build_report.json",
+      "sha256": "8cf4455a499a91117016354ef0a7e205668d0011b40809a0fdafc722566deded"
+    },
+    {
+      "path": "docs/rolling-stock-rebuild/gallery-data.json",
+      "sha256": "ab2e3ed1efbaea09df2e0fe4489ddc0d0855b870656f9a7ce46f42e94b2832f5"
+    },
+    {
+      "path": "docs/rolling-stock-meshy/angers_302-references.jpg",
+      "sha256": "0fd446aee6b5e1007b10e1f71fa5f1a8a60b5cc246ec03c9cab7b44ba6d7f7cc"
+    },
+    {
+      "path": "docs/rolling-stock-meshy/angers_305-references.jpg",
+      "sha256": "3e24cc47db129607f2bc048828be9bb0258b7be02eef418753eb1d20348b5b5c"
+    }
+  ],
+  "excluded_private_references": [
+    {
+      "id": "alm102-p5-photo23",
+      "title": "New Angers 305 at the tramway maintenance centre",
+      "license": "Copyright reserved; private reference study only",
+      "reason": "rights reserved; excluded from open photograph minimum and image redistribution"
+    },
+    {
+      "id": "alm-inauguration2023-p14",
+      "title": "Citadis 305 green seating, vestibule, rails and wheelchair bay",
+      "license": "Copyright reserved; private reference study only",
+      "reason": "rights reserved; excluded from open photograph minimum and image redistribution"
+    }
+  ],
+  "new_image_downloads": {
+    "files": [
+      {
+        "path": "docs/angers-twin/stock-references/commons-171231181.jpg",
+        "bytes": 199639
+      }
+    ],
+    "maximum_files": 20,
+    "maximum_bytes": 10000000
+  },
+  "errors": [],
+  "summary": {
+    "eligible_per_family": {
+      "angers_302": 10,
+      "angers_305": 10
+    },
+    "distinct_originals": 20,
+    "new_image_files": 1,
+    "new_image_bytes": 199639,
+    "photo_textures_added_to_game": 0,
+    "metric_photo_calibration_performed": false,
+    "precise_roof_layout_certified": false,
+    "errors": 0
+  },
+  "negative_fixture_checks": [
+    {
+      "test": "duplicate_original_rejected",
+      "passed": true
+    },
+    {
+      "test": "restricted_license_rejected",
+      "passed": true
+    },
+    {
+      "test": "changed_local_photo_rejected",
+      "passed": true
+    },
+    {
+      "test": "renamed_same_original_rejected",
+      "passed": true
+    }
+  ]
+}

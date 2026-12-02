@@ -39,6 +39,7 @@ static func allows_network(entry: Dictionary) -> bool:
 static func allows_path(path: String) -> bool:
 	if not restricted(): return true
 	if not path.begins_with("res://data/") or not path.ends_with(".json"): return false
+	if path.contains("..") or not path.get_base_dir() in ["res://data/networks", "res://data/free"]: return false
 	var key := path.get_file().get_basename().get_slice("_", 0)
 	return key in profile().get("city_ids", [])
 

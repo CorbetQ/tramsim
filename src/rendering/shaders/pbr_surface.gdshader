@@ -16,6 +16,8 @@ uniform float surface_roughness : hint_range(0.0, 1.0) = 0.8;
 uniform float surface_metallic : hint_range(0.0, 1.0) = 0.0;
 uniform float surface_specular : hint_range(0.0, 1.0) = 0.5;
 uniform float uv_scale_mul = 1.0;            // > 1 : motif agrandi
+uniform vec2 uv_scale_axes = vec2(1.0);      // dimensions métriques indépendantes (ex. grandes dalles rectangulaires)
+uniform float uv_rotation_rad = 0.0;        // orientation documentée du calepinage dans le repère monde/local
 uniform bool local_space = false;            // objets mobiles : projection dans le repère de l'objet
 uniform float macro_variation = 0.08;        // variation de teinte basse fréquence (anti-répétition, ≈ 9 m)
 
@@ -30,7 +32,14 @@ void vertex() {
 void fragment() {
 	vec3 wn = normalize(v_nrm);
 	vec3 T, B;
-	vec2 uvm = pbr_planar(v_pos, wn, T, B) / uv_scale_mul;
+	vec2 projected = pbr_planar(v_pos, wn, T, B);
+	float ca = cos(uv_rotation_rad), sa = sin(uv_rotation_rad);
+	mat2 rotation = mat2(vec2(ca, sa), vec2(-sa, ca));
+	vec2 uvm = (rotation * projected) / (max(uv_scale_mul, 0.05) * max(uv_scale_axes, vec2(0.05)));
+	// La normale suit le même changement de repère que le motif, y compris sur les façades et pentes.
+	vec3 old_T = T;
+	T = ca * old_T + sa * B;
+	B = -sa * old_T + ca * B;
 	vec2 gx = dFdx(uvm), gy = dFdy(uvm);
 	vec3 base = albedo_tint * (use_vertex_color ? COLOR.rgb : vec3(1.0));
 	float macro = (pbr_tnoise(v_pos.xz * 0.11 + v_pos.y * 0.07) - 0.5) * 2.0 * macro_variation;

@@ -51,7 +51,8 @@ var _decks: Array = []              # [type, largeur, PackedVector3Array repère
 var _road_level_cells: Dictionary = {}
 var _deck_cells: Dictionary = {}    # Vector2i (cellules de 32 m) -> Array de [pont, segment]
 var terrain: TerrainView = null     # sol continu TGR1 (relief + voirie drapée, couronne lointaine), sinon grille TTR
-var _file: PackedByteArray          # <ville>.bin ; TSC4 : tuiles compressées (Brotli), `buf` = tuile décompressée
+var _file: PackedByteArray          # legacy TSC1/2/3 only; TSC4 never retains the container
+var chunk_source: CityChunkSource
 var v4 := false
 var _tsc_cs: Dictionary = {}        # TSC4 : Vector2i -> taille compressée
 var _tsc_cur := Vector2i(1 << 30, 0)
@@ -97,9 +98,10 @@ static func available(c: String) -> bool:
 ## Ouvre la scène d'une ville et la cale sur le repère de la ligne (origine lat/lon de la ligne).
 func open(c: String, net_origin: Array) -> bool:
 	city = c
-	_file = CityDataStore.bytes(path_for(c))
-	buf = _file
-	var magic := _file.slice(0, 4).get_string_from_ascii() if _file.size() >= 8 else ""
+	chunk_source = CityChunkSource.new()
+	if not chunk_source.open(path_for(c)): return false
+	var header := chunk_source.read_range(0, 8)
+	var magic := header.slice(0, 4).get_string_from_ascii() if header.size() == 8 else ""
 	if magic not in ["TSC1", "TSC2", "TSC3", "TSC4"]:
 		return false
 	v4 = magic == "TSC4"
@@ -107,14 +109,24 @@ func open(c: String, net_origin: Array) -> bool:
 	v3 = magic == "TSC3" or v4
 	var meta = CityDataStore.document("res://data/scenes/%s.json" % c)
 	tile_m = float(meta.tile_m)
-	var n := _file.decode_u32(4)
+	var n := header.decode_u32(4)
+	var stride := 20 if v4 else 16
+	if n > (chunk_source.file_size - 8) / stride: return false
+	var index := chunk_source.read_range(8, n * stride)
+	if index.size() != n * stride: return false
+	_file = PackedByteArray() if v4 else CityDataStore.bytes(path_for(c))
+	buf = _file
+	table.clear(); _tsc_cs.clear(); _tsc_cur = Vector2i(1 << 30, 0)
 	for i in n:
-		var o := 8 + i * (20 if v4 else 16)
-		var k := Vector2i(_file.decode_s32(o), _file.decode_s32(o + 4))
+		var o := i * stride
+		var k := Vector2i(index.decode_s32(o), index.decode_s32(o + 4))
+		var offset := index.decode_u32(o + 8)
+		var stored := index.decode_u32(o + 12)
+		if offset < 8 + n * stride or offset > chunk_source.file_size or stored > chunk_source.file_size - offset: return false
 		if v4:   # [offset, taille compressée, taille] : table[k].y reste la taille du contenu
-			table[k] = Vector2i(_file.decode_u32(o + 8), _file.decode_u32(o + 16)); _tsc_cs[k] = _file.decode_u32(o + 12)
+			table[k] = Vector2i(offset, index.decode_u32(o + 16)); _tsc_cs[k] = stored
 		else:
-			table[k] = Vector2i(_file.decode_u32(o + 8), _file.decode_u32(o + 12))
+			table[k] = Vector2i(offset, stored)
 	align_to_origin(net_origin)
 	_load_style(c)
 	_load_track_nature(c)
@@ -137,7 +149,7 @@ func _tile_data(k: Vector2i) -> int:
 	var e: Vector2i = table[k]
 	if not v4: return e.x
 	if _tsc_cur != k:
-		buf = _file.slice(e.x, e.x + int(_tsc_cs[k])).decompress(e.y, FileAccess.COMPRESSION_BROTLI)
+		buf = chunk_source.block(e.x, int(_tsc_cs[k]), e.y)
 		_tsc_cur = k
 	return 0
 
@@ -420,6 +432,10 @@ func _tile_distance(k: Vector2i, center_in_tiles: Vector2) -> float:
 
 ## À appeler à chaque image avec la position de la caméra (repère de la ligne).
 func update(center_net: Vector3, budget_tiles: int = 1) -> void:
+	if _last_stream_center.is_finite() and center_net.distance_to(_last_stream_center) > radius * 2.0:
+		cancel_streaming()
+	_last_stream_center = center_net
+	var activation_started := Time.get_ticks_usec()
 	_poll_lod_tile()
 	var c := center_net - position
 	c.x /= _x_scale
@@ -440,12 +456,18 @@ func update(center_net: Vector3, budget_tiles: int = 1) -> void:
 	queue = queue.filter(func(k: Vector2i) -> bool: return _tile_distance(k, ctile) <= r * 1.5)
 	for i in budget_tiles:
 		if queue.is_empty(): break
+		# A tile is currently indivisible. Stop batching after the time slice;
+		# overruns of a single activation are measured, never hidden as a cap.
+		if i > 0 and Time.get_ticks_usec() - activation_started >= activation_budget_usec: break
 		if async_lod:
 			if _lod_task < 0: _start_lod_tile(queue.pop_front())
 			break
 		var k: Vector2i = queue.pop_front()
+		var started := Time.get_ticks_usec()
 		built[k] = _build_tile(k)
 		add_child(built[k])
+		_publish_halos(built[k])
+		_record_activation(Time.get_ticks_usec() - started)
 	if terrain != null and not _horizon_deferred: terrain.update_far(c, built)
 
 ## Independent builder owns all mutable terrain/decompression caches. Scene nodes are
@@ -455,25 +477,131 @@ var _lod_task := -1
 var _lod_job: Dictionary = {}
 var _lod_builder: CityScene
 static var retired_lod_jobs := 0
+var _stream_generation := 0
+var _last_stream_center := Vector3.INF
+var _discarded_tiles := 0
+var _activated_tiles := 0
+## Soft batching budget: a single tile attachment/build can exceed this value.
+var activation_budget_usec := 1500
+var _last_activation_usec := 0
+var _max_activation_usec := 0
+var _activation_overruns := 0
+var _worker_build := false
+var _shared_warm_key := ""
+var _shared_warm_usec := 0
+var _lod_corridor_revision := -1
+var _region_request_id := 0
+var preparation_status := "idle"
+var warm_status := "idle"
+var _region_preparing := false
+var _region_horizon_original := false
+
+## Initialize shared prototypes on the main thread, before worker construction.
+## Workers only read these caches; they never change global vegetation settings.
+func _warm_shared_prototypes() -> void:
+	var key := str(DayNight.low_quality) + ":" + VisualEffects.renderer()
+	if _shared_warm_key == key: return
+	var started := Time.get_ticks_usec()
+	Materials.building(); Materials.water()
+	Vegetation.set_mobile(DayNight.low_quality)
+	Vegetation.set_lod_distance(tree_ranges().lod)
+	for kind in TREE_KINDS:
+		Vegetation.mesh(kind)
+		if Vegetation.has_impostor(kind): Vegetation.impostor_mesh(kind)
+	for kind in StreetProps.KINDS:
+		StreetProps.mesh(kind); StreetProps.material(kind); StreetProps.detail_mesh(kind)
+	if RoadDecals.enabled():
+		for kind in RoadDecals.NAMES.size(): RoadDecals.texture(kind)
+	_shared_warm_key = key; _shared_warm_usec = Time.get_ticks_usec() - started
+
+func _publish_halos(node: Node) -> void:
+	if OS.get_thread_caller_id() != OS.get_main_thread_id(): return
+	if node.has_meta("street_halo"):
+		StreetProps.halo_sets.append(weakref(node))
+	for child in node.get_children(): _publish_halos(child)
+
+## Invalidate in-flight results after a teleport without joining
+## the worker or sharing its mutable builder. Its task is reaped normally.
+func cancel_streaming() -> void:
+	_end_region_preparation()
+	_stream_generation += 1
+	_region_request_id += 1
+	preparation_status = "cancelled"
+	queue.clear()
+
+func _begin_region_preparation() -> void:
+	if not _region_preparing: _region_horizon_original = _horizon_deferred
+	_region_preparing = true; _horizon_deferred = true
+
+func _end_region_preparation() -> void:
+	if _region_preparing: _horizon_deferred = _region_horizon_original
+	_region_preparing = false
+
+func _record_activation(elapsed_usec: int) -> void:
+	_activated_tiles += 1; _last_activation_usec = elapsed_usec
+	_max_activation_usec = maxi(_max_activation_usec, elapsed_usec)
+	if elapsed_usec > activation_budget_usec: _activation_overruns += 1
+
+func stream_metrics() -> Dictionary:
+	return {"source":chunk_source.metrics() if chunk_source != null else {},
+		"terrain":terrain.stream_metrics() if terrain != null else {},
+		"worker_source":_lod_builder.chunk_source.metrics() if _lod_task < 0 and is_instance_valid(_lod_builder) and _lod_builder.chunk_source != null else {},
+		"generation":_stream_generation, "pending_tiles":queue.size(),
+		"worker_active":_lod_task >= 0, "active_tiles":built.size(),
+		"discarded_tiles":_discarded_tiles, "activated_tiles":_activated_tiles,
+		"last_activation_usec":_last_activation_usec, "max_activation_usec":_max_activation_usec,
+		"activation_budget_usec":activation_budget_usec, "activation_overruns":_activation_overruns,
+		"shared_prototype_warm_usec":_shared_warm_usec,
+		"preparation_status":preparation_status, "warm_status":warm_status}
 
 func enable_async_lod() -> void:
+	_warm_shared_prototypes()
 	async_lod = true
 
 func lod_pending() -> bool:
 	return not queue.is_empty() or _lod_task >= 0
 
+## A drained task queue alone does not prove that the requested data exists.
+## Report ready only when every available tile in that region is attached.
+func region_ready(center_net: Vector3) -> bool:
+	var c := center_net - position; c.x /= _x_scale
+	var t0 := Vector2i(floori((c.x - radius) / tile_m), floori((c.z - radius) / tile_m))
+	var t1 := Vector2i(floori((c.x + radius) / tile_m), floori((c.z + radius) / tile_m))
+	var wanted := 0
+	for tx in range(t0.x, t1.x + 1):
+		for tz in range(t0.y, t1.y + 1):
+			var key := Vector2i(tx, tz)
+			if not table.has(key) and not _ter_table.has(key) and not (terrain != null and terrain.has_tile(key)): continue
+			wanted += 1
+			if not built.has(key) or not is_instance_valid(built[key]) or not (built[key] as Node).is_inside_tree(): return false
+	return wanted > 0
+
 func _start_lod_tile(k: Vector2i) -> void:
 	if _lod_builder == null:
 		_lod_builder = CityScene.new()
+		_lod_builder._worker_build = true
 		# Metadata/files already cached at city selection; worker has its own mutable caches.
 		var meta: Dictionary = CityDataStore.document("res://data/scenes/%s.json" % city)
 		_lod_job = {"key": k, "city": city, "origin": meta.origin, "initialize": true, "profile": {}}
 		for field in ["position", "scale", "_x_scale", "_keepout", "_portal_cut", "_hangar_footprints", "_ornament_footprints", "_track_pts", "_track_dirs", "_decks", "_deck_cells", "_road_level_cells", "_track_nat", "lite"]:
-			_lod_job.profile[field] = get(field)
+			_lod_job.profile[field] = _stream_snapshot(get(field))
 	else: _lod_job = {"key": k, "initialize": false}
+	_lod_job.generation = _stream_generation
 	_lod_job.builder = _lod_builder
-	if terrain != null: _lod_job.corridor = terrain.corridor_data()
+	if terrain != null and terrain.corridor_revision != _lod_corridor_revision:
+		_lod_job.corridor = terrain.corridor_data().duplicate(true)
+		_lod_corridor_revision = terrain.corridor_revision
 	_lod_task = WorkerThreadPool.add_task(_build_lod_tile.bind(_lod_job), false, "city_detail_lod")
+
+## The worker owns mutable dictionaries/arrays and keepout indices. Packed
+## buffers retain Godot's copy-on-write semantics; resources stay read-only.
+static func _stream_snapshot(value: Variant) -> Variant:
+	if value is Dictionary or value is Array: return value.duplicate(true)
+	if value is TrackView.KeepOut:
+		var result := TrackView.KeepOut.new()
+		result.cells = value.cells.duplicate(true); result.max_clear = value.max_clear
+		return result
+	return value
 
 static func _build_lod_tile(job: Dictionary) -> void:
 	# Static callable owns the independent builder, never the disappearing scene node.
@@ -490,10 +618,18 @@ func _poll_lod_tile() -> void:
 	WorkerThreadPool.wait_for_task_completion(_lod_task); _lod_task = -1
 	var node: Node3D = _lod_job.node
 	var k: Vector2i = _lod_job.key
-	if built.has(k): node.free()
+	var wanted := true
+	if _last_stream_center.is_finite():
+		var c := _last_stream_center - position
+		wanted = _tile_distance(k, Vector2(c.x / _x_scale, c.z) / tile_m) <= radius * 1.5
+	if built.has(k) or int(_lod_job.generation) != _stream_generation or not wanted:
+		node.free(); _discarded_tiles += 1
 	else:
+		var started := Time.get_ticks_usec()
 		built[k] = node; add_child(node)
+		_publish_halos(node)
 		if _lod_builder._water_tiles.has(k): _water_tiles[k] = _lod_builder._water_tiles[k]
+		_record_activation(Time.get_ticks_usec() - started)
 	_lod_job = {}
 
 func _exit_tree() -> void:
@@ -521,14 +657,57 @@ static func _reap_lod_task(task: int, job: Dictionary) -> void:
 	job.builder.free()
 	retired_lod_jobs -= 1
 
-## Construit toutes les tuiles proches d'un coup (chargement initial).
+## Awaitable MAIN-THREAD preparation. This is static so scene removal cannot
+## destroy the awaiting method's owner and strand its caller. Rendering and
+## process frames continue while a graphical worker needs the main thread.
+## A newer request, cancellation or teleport supersedes the old region.
+static func prepare_region(scene: CityScene, center_net: Vector3, cancellation = null, timeout_msec: int = 120000) -> bool:
+	if not is_instance_valid(scene) or not scene.is_inside_tree() or OS.get_thread_caller_id() != OS.get_main_thread_id(): return false
+	var tree := scene.get_tree()
+	var deadline := Time.get_ticks_msec() + maxi(1, timeout_msec)
+	scene.enable_async_lod()
+	if scene._last_stream_center.is_finite() and center_net.distance_to(scene._last_stream_center) > scene.radius * 2.0:
+		scene.cancel_streaming()
+	# Establish teleport focus before deferring the horizon. update() must not
+	# cancel this new preparation and restore its horizon in the same call.
+	scene._last_stream_center = center_net
+	scene._begin_region_preparation()
+	scene.update(center_net, 0)
+	scene._region_request_id += 1
+	var request_id := scene._region_request_id
+	var generation := scene._stream_generation
+	scene.preparation_status = "preparing"
+	while is_instance_valid(scene) and scene.is_inside_tree():
+		if scene._region_request_id != request_id or scene._stream_generation != generation: return false
+		if cancellation != null and cancellation.cancelled():
+			scene.cancel_streaming(); return false
+		if Time.get_ticks_msec() >= deadline:
+			scene.cancel_streaming(); scene.preparation_status = "timeout"; return false
+		scene.update(center_net, 1)
+		if scene._region_request_id != request_id or scene._stream_generation != generation: return false
+		if not scene.lod_pending():
+			var ready := scene.region_ready(center_net)
+			scene._end_region_preparation()
+			# One horizon update when the final set of tiles is known, instead of
+			# rebuilding it after every intermediate attachment during loading.
+			scene.update(center_net, 0)
+			scene.preparation_status = "ready" if ready else "unavailable"
+			return ready
+		await tree.process_frame
+	if is_instance_valid(scene) and scene._region_request_id == request_id:
+		scene._end_region_preparation(); scene.preparation_status = "detached"
+	return false
+
+## Legacy synchronous preparation for an idle/off-tree builder. Never wait for
+## an unfinished graphical worker here: that worker may need the main thread.
+## Live callers that require complete detail must await prepare_region instead.
 func warm(center_net: Vector3, cancellation = null) -> bool:
-	if cancellation != null and cancellation.cancelled(): return false
+	if cancellation != null and cancellation.cancelled(): warm_status = "cancelled"; return false
 	if _lod_task >= 0:
-		# Ne pas joindre ici : _poll_lod_tile() joint lui-même la tâche (une double jointure
-		# invalide l'identifiant et bloquait ensuite la récupération à la sortie de scène).
-		while not WorkerThreadPool.is_task_completed(_lod_task): OS.delay_msec(1)
+		if not WorkerThreadPool.is_task_completed(_lod_task):
+			warm_status = "worker_active_use_prepare_region"; return false
 		_poll_lod_tile()
+	warm_status = "preparing"
 	var was_async := async_lod
 	async_lod = false
 	_horizon_deferred = true
@@ -537,11 +716,13 @@ func warm(center_net: Vector3, cancellation = null) -> bool:
 		if cancellation != null and cancellation.cancelled():
 			_horizon_deferred = false
 			async_lod = was_async
+			warm_status = "cancelled"
 			return false
 		update(center_net, 4)
 	_horizon_deferred = false
 	update(center_net, 0)
 	async_lod = was_async
+	warm_status = "ready"
 	return true
 
 func _build_tile(k: Vector2i) -> Node3D:
@@ -859,7 +1040,7 @@ func _build_tile(k: Vector2i) -> Node3D:
 			pc[ck][0].append(_props[kind][0][i])
 			if i < _props[kind][1].size(): pc[ck][1].append(_props[kind][1][i])
 		for ck in pc:
-			for pmi in StreetProps.instances_lod(kind, pc[ck][0], pc[ck][1]): node.add_child(pmi)
+			for pmi in StreetProps.instances_lod(kind, pc[ck][0], pc[ck][1], false): node.add_child(pmi)
 	if not lite and RoadDecals.enabled():
 		for dc in _decals: node.add_child(RoadDecals.make(dc[0], dc[1], dc[2], dc[3]))
 	_decals = []
@@ -2525,7 +2706,9 @@ func density_at(p_net: Vector3) -> int:
 	var c := p_net - position
 	c.x /= _x_scale
 	var k := Vector2i(floori(c.x / tile_m), floori(c.z / tile_m))
-	return buf.decode_u16(_tile_data(k)) if table.has(k) else 0
+	if not table.has(k): return 0
+	var offset := _tile_data(k)
+	return buf.decode_u16(offset) if buf.size() >= offset + 2 else 0
 
 ## Zones interdites au décor (repère ville) : plateformes de tram (axe ± TRACK_KEEP) et quais.
 ## Arbres, lampadaires, éléments ponctuels et bâtiments n'y sont pas posés.
@@ -2659,8 +2842,9 @@ static func _mm(mesh: Mesh, xfs: Array, mat: Material = null) -> MultiMeshInstan
 
 func _add_trees(node: Node3D, v: int, xfs: Array) -> void:
 	var r := tree_ranges()
-	Vegetation.set_mobile(DayNight.low_quality)
-	Vegetation.set_lod_distance(r.lod)
+	if not _worker_build:
+		Vegetation.set_mobile(DayNight.low_quality)
+		Vegetation.set_lod_distance(r.lod)
 	# type 0 : tilleul ou marronnier (une instance sur deux, selon la position)
 	var groups := {v: xfs}
 	if v == 0:

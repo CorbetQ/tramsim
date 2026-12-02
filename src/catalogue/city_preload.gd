@@ -16,16 +16,25 @@ var _audio_assets: Array[Resource] = []
 ## Données téléchargeables (CityPacks, PackDownloader) : une ville absente n'est jamais téléchargée sans le joueur ;
 ## _launch publie missing (packs à télécharger, dépendances comprises) et une erreur, l'écran propose « Télécharger ».
 ## TRAMSIM_PACK_DOWNLOAD=0 : aucun accès réseau (tests, mode hors ligne forcé).
-var allow_download := OS.get_environment("TRAMSIM_PACK_DOWNLOAD") != "0"
+var allow_download := not GameEdition.offline() and OS.get_environment("TRAMSIM_PACK_DOWNLOAD") != "0"
 var missing: Array = []            # packs à télécharger pour city
 var updates: Array = []            # packs installés dont le manifeste annonce une nouvelle version
 var downloader: PackDownloader
 var _skip_updates := {}
+var _generation := 0
+class LoadControl:
+	var _mutex := Mutex.new()
+	var _cancelled := false
+	func cancel() -> void:
+		_mutex.lock(); _cancelled = true; _mutex.unlock()
+	func cancelled() -> bool:
+		_mutex.lock(); var value := _cancelled; _mutex.unlock(); return value
 signal download_progress(city: String, fraction: float)
 signal download_status(city: String, done: int, total: int, speed: float)
 signal download_finished(city: String, error: String)
 
 func _ready() -> void:
+	if GameEdition.offline(): allow_download = false
 	CityPacks.cleanup()
 	downloader = PackDownloader.new(); downloader.name = "pack_downloader"; add_child(downloader)
 	downloader.progress.connect(func(_id, done, total, speed):
@@ -38,7 +47,7 @@ func _ready() -> void:
 
 ## Télécharge les packs manquants (ou à mettre à jour) de la ville courante.
 func download() -> bool:
-	if not allow_download or downloader == null or downloader.busy(): return false
+	if GameEdition.offline() or not allow_download or downloader == null or downloader.busy(): return false
 	var ids := missing.duplicate()
 	for u in updates:
 		if not u in ids: ids.append(u)
@@ -64,6 +73,9 @@ func _downloaded(ok: bool, err: String) -> void:
 		error = err; completed.emit(city, error)
 
 func request(selected: String) -> void:
+	if selected != city:
+		_generation += 1
+		if _task >= 0: (_job.control as LoadControl).cancel()
 	if selected != city and downloading(): cancel_download()
 	city = selected
 	error = ""
@@ -102,7 +114,7 @@ func _launch() -> void:
 			error = err; ready_city = ""; _networks.clear()
 			completed.emit.call_deferred(city, error)
 			return
-	_job = {"city": city, "entries": entries, "cached_files": _bundle_files if _bundle_city == city else {}, "cached_documents": _bundle_documents if _bundle_city == city else {}}
+	_job = {"city": city, "generation": _generation, "control": LoadControl.new(), "entries": entries, "cached_files": _bundle_files if _bundle_city == city else {}, "cached_documents": _bundle_documents if _bundle_city == city else {}}
 	_task = WorkerThreadPool.add_task(_load.bind(_job), false, "city_data_preload")
 
 static func _read(job: Dictionary, path: String) -> PackedByteArray:
@@ -116,6 +128,7 @@ static func _parse(job: Dictionary, path: String, raw: PackedByteArray) -> Varia
 static func _load(job: Dictionary) -> void:
 	var files := {}; var documents := {}; var networks := {}; var sources := {}
 	for entry in job.entries:
+		if job.control.cancelled(): return
 		var path := str(entry.path)
 		if documents.has(path): continue
 		var raw := _read(job, path)
@@ -132,10 +145,14 @@ static func _load(job: Dictionary) -> void:
 			if not DirAccess.dir_exists_absolute(folder): continue
 			for filename in DirAccess.get_files_at(folder):
 				if filename == source + ".json" or filename == source + ".bin" or filename.begins_with(source + "_"):
+					# TSC/TGR tiles are read by indexed local FileAccess at runtime.
+					# Keep small JSON/landcover and legacy terrain metadata prepared.
+					if CityDataStore.indexed_scene_file(folder + "/" + filename): continue
 					if not filename.ends_with(".import"): paths.append(folder + "/" + filename)
 	for path in ["res://data/city_styles.json", "res://data/city_identity.json", "res://data/crossings.json", "res://data/landmarks.json", "res://data/audio/families.json"]:
 		if FileAccess.file_exists(path): paths.append(path)
 	for path in paths:
+		if job.control.cancelled(): return
 		if files.has(path): continue
 		var raw := _read(job, path)
 		files[path] = raw
@@ -144,6 +161,7 @@ static func _load(job: Dictionary) -> void:
 			if data == null: job.error = "Données invalides : " + path; return
 			documents[path] = data
 	for path in documents:
+		if job.control.cancelled(): return
 		if not (path.begins_with("res://data/networks/") or path.begins_with("res://data/free/")): continue
 		var n := NetworkLoader.new()
 		var errors := n.load_data(documents[path].duplicate(true))
@@ -156,7 +174,7 @@ func _process(_dt: float) -> void:
 	if not WorkerThreadPool.is_task_completed(_task): return
 	WorkerThreadPool.wait_for_task_completion(_task); _task = -1
 	var job := _job; _job = {}
-	if job.city != city:
+	if job.city != city or int(job.generation) != _generation:
 		if is_ready(city): completed.emit(city, "")
 		else: _launch()
 		return
@@ -192,8 +210,12 @@ func _process(_dt: float) -> void:
 	completed.emit(city, error)
 
 func invalidate() -> void:
+	_generation += 1
+	if _task >= 0: (_job.control as LoadControl).cancel()
 	ready_city = ""; _networks.clear()
 
 func _exit_tree() -> void:
-	if _task >= 0: WorkerThreadPool.wait_for_task_completion(_task)
+	if _task >= 0:
+		(_job.control as LoadControl).cancel()
+		WorkerThreadPool.wait_for_task_completion(_task)
 	if is_instance_valid(_scene): _scene.free()

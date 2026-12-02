@@ -37,7 +37,14 @@ var min_height := 0.0
 var table: Dictionary = {}          # Vector2i -> [offset, taille compressée, taille]
 var ymin: Dictionary = {}           # Vector2i -> altitude minimale de la tuile
 var keys: Array[Vector2i] = []      # ordre de la table (enregistrements de méta)
-var _buf: PackedByteArray
+var _buf: PackedByteArray          # kept empty: TGR payloads are read by indexed ranges
+var chunk_source: CityChunkSource
+var cache_limit_bytes := 16 * 1024 * 1024
+var _cache_bytes := 0
+var _cache_sizes: Dictionary = {}
+var _cache_hits := 0
+var _cache_misses := 0
+var _cache_evictions := 0
 var _wide_height := false
 var _cache: Dictionary = {}
 var _lru: Array[Vector2i] = []
@@ -66,29 +73,38 @@ static func available(c: String) -> bool:
 	return FileAccess.file_exists(path_for(c))
 
 func open(c: String) -> bool:
-	_buf = CityDataStore.bytes(path_for(c))
-	if _buf.size() < 40: return false
-	var magic := _buf.slice(0, 4).get_string_from_ascii()
+	chunk_source = CityChunkSource.new()
+	if not chunk_source.open(path_for(c)): return false
+	var header := chunk_source.read_range(0, 40)
+	if header.size() != 40: return false
+	var magic := header.slice(0, 4).get_string_from_ascii()
 	if magic not in ["TGR1", "TGR2"]: return false
 	_wide_height = magic == "TGR2"
-	tile_m = _buf.decode_float(8)
-	var n := _buf.decode_u32(12)
-	var far_off := _buf.decode_u32(16); var far_cs := _buf.decode_u32(20); var far_raw := _buf.decode_u32(24)
-	var meta_off := _buf.decode_u32(28); var meta_cs := _buf.decode_u32(32); var meta_raw := _buf.decode_u32(36)
+	tile_m = header.decode_float(8)
+	var n := header.decode_u32(12)
+	if n > (chunk_source.file_size - 40) / 24: return false
+	var index := chunk_source.read_range(40, n * 24)
+	if index.size() != n * 24: return false
+	var far_off := header.decode_u32(16); var far_cs := header.decode_u32(20); var far_raw := header.decode_u32(24)
+	var meta_off := header.decode_u32(28); var meta_cs := header.decode_u32(32); var meta_raw := header.decode_u32(36)
 	min_height = INF
 	for i in n:
-		var o := 40 + i * 24
-		var k := Vector2i(_buf.decode_s32(o), _buf.decode_s32(o + 4))
-		table[k] = [_buf.decode_u32(o + 8), _buf.decode_u32(o + 12), _buf.decode_u32(o + 16)]
-		ymin[k] = _buf.decode_float(o + 20)
+		var o := i * 24
+		var k := Vector2i(index.decode_s32(o), index.decode_s32(o + 4))
+		var offset := index.decode_u32(o + 8); var stored := index.decode_u32(o + 12)
+		if offset < 40 + n * 24 or offset > chunk_source.file_size or stored > chunk_source.file_size - offset: return false
+		table[k] = [offset, stored, index.decode_u32(o + 16)]
+		ymin[k] = index.decode_float(o + 20)
 		min_height = minf(min_height, ymin[k])
 		keys.append(k)
 	if n == 0: min_height = 0.0
-	_meta = _buf.slice(meta_off, meta_off + meta_cs).decompress(meta_raw, FileAccess.COMPRESSION_BROTLI)
-	var far := _buf.slice(far_off, far_off + far_cs).decompress(far_raw, FileAccess.COMPRESSION_BROTLI)
+	_meta = chunk_source.block(meta_off, meta_cs, meta_raw)
+	var far := chunk_source.block(far_off, far_cs, far_raw)
+	if _meta.size() != meta_raw or far.size() != far_raw: return false
 	if far.size() >= 16:
 		_far_x0 = far.decode_float(0); _far_z0 = far.decode_float(4); _far_step = far.decode_float(8)
 		_far_nx = far.decode_u16(12); _far_nz = far.decode_u16(14)
+		if 16 + _far_nx * _far_nz * 2 > far.size(): return false
 		_far_h.resize(_far_nx * _far_nz)
 		for i in _far_nx * _far_nz: _far_h[i] = far.decode_s16(16 + i * 2) * 0.1
 	_load_land(c)
@@ -146,12 +162,16 @@ func has_tile(k: Vector2i) -> bool:
 ## Tuile décodée (cache LRU).
 func tile(k: Vector2i) -> Tile:
 	if _cache.has(k):
+		_cache_hits += 1; _lru.erase(k); _lru.append(k)
 		return _cache[k]
 	if not table.has(k): return null
+	_cache_misses += 1
 	var e: Array = table[k]
-	var d := _buf.slice(e[0], e[0] + e[1]).decompress(e[2], FileAccess.COMPRESSION_BROTLI)
+	var d := chunk_source.block(e[0], e[1], e[2])
+	if d.size() < 12: return null
 	var t := Tile.new()
 	var base := d.decode_float(0); var nv := d.decode_u32(4); var nt := d.decode_u32(8)
+	if 12 + nv * (8 if _wide_height else 6) + nt * 7 > d.size(): return null
 	var ox := 12; var oz := ox + nv * 2; var oy := oz + nv * 2
 	t.pos.resize(nv)
 	var x := 0; var z := 0; var y := 0
@@ -183,11 +203,43 @@ func tile(k: Vector2i) -> Tile:
 			t.rects.append([d.decode_u8(o), Vector2(d.decode_s16(o + 1) * 0.1, d.decode_s16(o + 3) * 0.1), Vector2(cos(ang), sin(ang)),
 				d.decode_u8(o + 7) * 0.1, d.decode_u8(o + 8) * 0.1])
 			o += 9
-	_cache[k] = t
-	_lru.append(k)
-	if _lru.size() > MAX_CACHE:
-		_cache.erase(_lru.pop_front())
+	_cache[k] = t; _lru.append(k)
+	_account_tile(k, t)
 	return t
+
+## Exact packed-buffer payload plus fixed scalar records; excludes Variant,
+## dictionary and allocator overhead, and references temporarily held by callers.
+static func tile_payload_bytes(t: Tile) -> int:
+	var bytes := t.pos.size() * 12 + t.tri.size() * 4 + t.mat.size()
+	bytes += (t.cell_start.size() + t.cell_tris.size()) * 4
+	for line in t.lines: bytes += (line[1] as PackedVector2Array).size() * 8 + 16
+	bytes += t.rects.size() * 56
+	return bytes
+
+func _account_tile(k: Vector2i, t: Tile) -> void:
+	_cache_bytes -= int(_cache_sizes.get(k, 0))
+	_cache_sizes[k] = tile_payload_bytes(t); _cache_bytes += int(_cache_sizes[k])
+	_trim_cache()
+
+func _trim_cache() -> void:
+	while (_cache_bytes > cache_limit_bytes or _lru.size() > MAX_CACHE) and not _lru.is_empty():
+		var key: Vector2i = _lru.pop_front()
+		_cache_bytes -= int(_cache_sizes.get(key, 0))
+		_cache_sizes.erase(key); _cache.erase(key); _cache_evictions += 1
+
+func set_cache_limit(bytes: int) -> void:
+	cache_limit_bytes = maxi(0, bytes); _trim_cache()
+
+func _clear_tile_cache() -> void:
+	_cache.clear(); _lru.clear(); _cache_sizes.clear(); _cache_bytes = 0
+
+func stream_metrics() -> Dictionary:
+	return {"source":chunk_source.metrics() if chunk_source != null else {},
+		"decoded_payload_bytes":_cache_bytes, "decoded_limit_bytes":cache_limit_bytes,
+		"cached_tiles":_cache.size(), "cache_hits":_cache_hits,
+		"cache_misses":_cache_misses, "evictions":_cache_evictions,
+		"corridor_payload_bytes":_cor_cache_bytes, "corridor_limit_bytes":_cor_cache_limit,
+		"cached_corridor_cells":_cor_cache.size()}
 
 ## Sol des tuiles détaillées sous les voies au sol : sommets à moins de COR_CLAMP_R m d'un axe abaissés à
 ## COR_CLAMP m sous l'axe du rail jusqu'à 2,6 m (plateforme), puis pente douce de 12 % (rails visibles même là où le profil des voies diffère du sol nivelé à l'import) ;
@@ -285,6 +337,10 @@ func _index(t: Tile) -> void:
 			for cx in range(boxes[i * 4], boxes[i * 4 + 1] + 1):
 				var c := cz * nc + cx
 				t.cell_tris[count[c]] = i; count[c] += 1
+	# The spatial index is allocated lazily: include it in the byte budget too.
+	for key in _cache.keys():
+		if is_same(_cache[key], t):
+			_account_tile(key, t); break
 
 ## Altitude du maillage du sol au point (x, z) du repère de la ville ; NAN hors des tuiles.
 func height(x: float, z: float) -> float:
@@ -360,10 +416,29 @@ var _cor_pts: Dictionary = {}       # Vector2i (cellule 16 m) -> PackedVector3Ar
 var _cor_dirs: Dictionary = {}      # mêmes cellules : direction horizontale
 var _cor_cells: Dictionary = {}     # Vector2i (cellule FAR_STEP) -> true si remaillée
 var _cor_cache: Dictionary = {}     # Vector2i -> [PackedVector3Array triangles, Dictionary index (cellule 20 m -> PackedInt32Array)]
+var corridor_revision := 0
+var _cor_cache_limit := 4 * 1024 * 1024
+var _cor_cache_bytes := 0
+var _cor_cache_sizes: Dictionary = {}
+var _cor_lru: Array[Vector2i] = []
+
+func _clear_corridor_cache() -> void:
+	_cor_cache.clear(); _cor_cache_sizes.clear(); _cor_lru.clear(); _cor_cache_bytes = 0
+
+func set_corridor_cache_limit(bytes: int) -> void:
+	_cor_cache_limit = maxi(0, bytes)
+	_trim_corridor_cache()
+
+func _trim_corridor_cache() -> void:
+	while _cor_cache_bytes > _cor_cache_limit and not _cor_lru.is_empty():
+		var key: Vector2i = _cor_lru.pop_front()
+		_cor_cache_bytes -= int(_cor_cache_sizes[key])
+		_cor_cache.erase(key); _cor_cache_sizes.erase(key)
 
 ## Axe des voies au sol (hors ponts et tunnels), repère de la ville, points espacés de ~6 m.
 func set_corridor(pts: PackedVector3Array, dirs: PackedVector2Array) -> void:
-	_cor_pts.clear(); _cor_dirs.clear(); _cor_cells.clear(); _cor_cache.clear()
+	corridor_revision += 1
+	_cor_pts.clear(); _cor_dirs.clear(); _cor_cells.clear(); _clear_corridor_cache()
 	for i in pts.size():
 		var c := pts[i]
 		var ck := Vector2i(floori(c.x / 16.0), floori(c.z / 16.0))
@@ -373,13 +448,14 @@ func set_corridor(pts: PackedVector3Array, dirs: PackedVector2Array) -> void:
 			for iz in range(floori((c.z - COR_R) / FAR_STEP), floori((c.z + COR_R) / FAR_STEP) + 1):
 				_cor_cells[Vector2i(ix, iz)] = true
 	_far_at = Vector3(INF, INF, INF)
-	_cache.clear(); _lru.clear()
+	_clear_tile_cache()
 
 func corridor_data() -> Array:
 	return [_cor_pts, _cor_dirs, _cor_cells]
 
 func set_corridor_data(d: Array) -> void:
-	_cor_pts = d[0]; _cor_dirs = d[1]; _cor_cells = d[2]; _cor_cache.clear(); _cache.clear(); _lru.clear()
+	corridor_revision += 1
+	_cor_pts = d[0]; _cor_dirs = d[1]; _cor_cells = d[2]; _clear_corridor_cache(); _clear_tile_cache()
 
 func is_corridor(k: Vector2i) -> bool:
 	return _cor_cells.has(k)
@@ -411,7 +487,9 @@ func _cor_cell(k: Vector2i, loaded: Dictionary = {}) -> Array:
 		for c in [Vector2(x0 + 1, z0 - 1), Vector2(x0 + 1, z0 + FAR_STEP + 1), Vector2(x0 - 1, z0 + 1), Vector2(x0 + FAR_STEP + 1, z0 + 1),
 				Vector2(x0 - 1, z0 - 1), Vector2(x0 + FAR_STEP + 1, z0 - 1), Vector2(x0 - 1, z0 + FAR_STEP + 1), Vector2(x0 + FAR_STEP + 1, z0 + FAR_STEP + 1)]:
 			if loaded.has(Vector2i(floori(c.x / tile_m), floori(c.y / tile_m))): stitched = true
-	if not stitched and _cor_cache.has(k): return _cor_cache[k]
+	if not stitched and _cor_cache.has(k):
+		_cor_lru.erase(k); _cor_lru.append(k)
+		return _cor_cache[k]
 	var P := PackedVector2Array(); var H := PackedFloat32Array()
 	var seen := {}
 	var add := func(x: float, z: float, h: float) -> void:
@@ -478,7 +556,12 @@ func _cor_cell(k: Vector2i, loaded: Dictionary = {}) -> Array:
 				if not index.has(ik): index[ik] = PackedInt32Array()
 				index[ik].append(t)
 	var out := [T, index, Vector2(x0, z0)]
-	if not stitched: _cor_cache[k] = out
+	if not stitched:
+		var bytes := T.size() * 12 + index.size() * 8 + 16
+		for indices in index.values(): bytes += (indices as PackedInt32Array).size() * 4
+		if bytes <= _cor_cache_limit:
+			_cor_cache[k] = out; _cor_cache_sizes[k] = bytes
+			_cor_cache_bytes += bytes; _cor_lru.append(k); _trim_corridor_cache()
 	return out
 
 ## Altitude exacte du sol affiché (tuiles de sol chargées) au point q, NAN hors de ces tuiles.

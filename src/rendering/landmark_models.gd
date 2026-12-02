@@ -77,11 +77,16 @@ static func attach(v) -> LandmarkModels:
 	for m in list: node._add(m)
 	return node
 
+## Le profil de contenu reste Mobile sur Android même lorsque le pilote s'est replié sur OpenGL.
+## DayNight.low_quality est aussi utilisé par les captures et les audits de contenu Mobile sur PC.
+static func mobile_content() -> bool:
+	return DayNight.low_quality or OS.has_feature("mobile") or RenderingServer.get_current_rendering_method() == "mobile"
+
 func _add(m: Dictionary) -> void:
 	var a := anchor(view, m)
 	var root := Node3D.new(); root.name = str(m.id); root.position = a
 	add_child(root)
-	var mobile := RenderingServer.get_current_rendering_method() == "mobile"
+	var mobile := mobile_content()
 	var ranges: Array = m.ranges_m
 	var tris := 0
 	for lod in 3:
@@ -94,7 +99,7 @@ func _add(m: Dictionary) -> void:
 		inst.name = "lod%d" % lod
 		root.add_child(inst)
 		var begin := 0.0 if (lod == 0 or (mobile and lod == 1)) else float(ranges[lod])
-		_setup(inst, begin, float(ranges[lod + 1]), lod == 0 or (mobile and lod == 1))
+		_setup(inst, begin, float(ranges[lod + 1]), lod == 0 or (mobile and lod == 1), m.get("material_overrides", {}))
 		if lod == (1 if mobile else 0): tris = int(m.triangles[lod])
 	models.append({"id": m.id, "node": root, "triangles": tris})
 	var city = view.city
@@ -108,8 +113,8 @@ func _add(m: Dictionary) -> void:
 		var pc: Array = m.portal_cut
 		city.add_portal_cut(Vector2(a.x + float(pc[0][0]), a.z + float(pc[0][1])), Vector2(a.x + float(pc[1][0]), a.z + float(pc[1][1])), float(pc[2]))
 
-func _setup(n: Node, begin: float, end: float, keep_collision: bool) -> void:
-	for c in n.get_children(): _setup(c, begin, end, keep_collision)
+func _setup(n: Node, begin: float, end: float, keep_collision: bool, overrides: Dictionary = {}) -> void:
+	for c in n.get_children(): _setup(c, begin, end, keep_collision, overrides)
 	if n is CollisionObject3D and not keep_collision:
 		n.queue_free(); return
 	if n is MeshInstance3D:
@@ -123,8 +128,19 @@ func _setup(n: Node, begin: float, end: float, keep_collision: bool) -> void:
 		for i in mi.mesh.get_surface_count():
 			var src := mi.mesh.surface_get_material(i)
 			var id := src.resource_name if src != null else ""
-			var mat := material(id)
+			var mat := override_material(id, overrides.get(id, {}))
 			if mat != null: mi.set_surface_override_material(i, mat)
+
+## Variantes locales déclarées par le modèle, sans changer les fiches communes ni les emprises géographiques.
+static func override_material(id: String, options: Dictionary) -> Material:
+	if options.is_empty(): return material(id)
+	var donor := str(options.get("material", id))
+	if PbrMaterials.entry(donor).is_empty(): return material(id)
+	var axes: Array = options.get("scale_axes", [1.0, 1.0])
+	if axes.size() != 2 or float(axes[0]) <= 0.0 or float(axes[1]) <= 0.0: return material(id)
+	return PbrMaterials.surface(donor, {"tint": Color.from_string(str(options.get("tint", "")), PbrMaterials.color(donor)),
+		"scale": maxf(0.05, float(options.get("scale", 1.0))), "scale_axes": Vector2(float(axes[0]), float(axes[1])),
+		"rotation_deg": float(options.get("rotation_deg", 0.0))})
 
 ## Matériau d'une fiche de la bibliothèque (partagé entre modèles).
 static func material(id: String) -> Material:

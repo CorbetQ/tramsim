@@ -64,7 +64,7 @@ static func material(kind: int) -> ShaderMaterial:
 	return _mat_props
 
 ## Instances d'un modèle : transformations (repère du parent) et couleurs facultatives (parties TINT).
-static func instances(kind: int, xf: Array, colors: Array = [], detail := false) -> MultiMeshInstance3D:
+static func instances(kind: int, xf: Array, colors: Array = [], detail := false, register_halos := true) -> MultiMeshInstance3D:
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.use_custom_data = true
@@ -79,7 +79,9 @@ static func instances(kind: int, xf: Array, colors: Array = [], detail := false)
 	var mi := MultiMeshInstance3D.new()
 	mi.multimesh = mm
 	mi.material_override = material(kind)
-	if kind == HALO: halo_sets.append(weakref(mi))   # pied de chaque lampadaire : sources de NightLights (P4)
+	if kind == HALO:
+		mi.set_meta("street_halo", true)
+		if register_halos: halo_sets.append(weakref(mi))   # runtime/main thread only
 	var low := DayNight.low_quality
 	mi.visibility_range_end = RANGE[kind] * (0.6 if low else 1.0)
 	mi.visibility_range_end_margin = 20.0
@@ -89,13 +91,13 @@ static func instances(kind: int, xf: Array, colors: Array = [], detail := false)
 	return mi
 
 ## Instances avec LOD : modèle détaillé proche + modèle simple au-delà (mêmes cellules), ou simple seul.
-static func instances_lod(kind: int, xf: Array, colors: Array = []) -> Array:
-	if not has_detail(kind): return [instances(kind, xf, colors)]
+static func instances_lod(kind: int, xf: Array, colors: Array = [], register_halos := true) -> Array:
+	if not has_detail(kind): return [instances(kind, xf, colors, false, register_halos)]
 	var near := NEAR_MOBILE if DayNight.low_quality else NEAR
-	var d := instances(kind, xf, colors, true)
+	var d := instances(kind, xf, colors, true, register_halos)
 	d.visibility_range_end = near; d.visibility_range_end_margin = 0.0
 	d.name = "prop_hd_%d" % kind
-	var f := instances(kind, xf, colors)
+	var f := instances(kind, xf, colors, false, register_halos)
 	f.visibility_range_begin = near; f.visibility_range_begin_margin = 0.0
 	return [d, f]
 

@@ -52,7 +52,8 @@ func _run() -> void:
 	# Regression: small LOD radii used for aerial previews must not drop the tile under the camera.
 	var bascule: Dictionary = identity.by_name[StationIdentityView.key("Bascule")]
 	var xy := identity._point([bascule.lat, bascule.lon]); var center := Vector3(xy.x, 0, xy.y)
-	view.city.radius = 80.0; view.city.warm(center)
+	view.city.radius = 80.0
+	check(await CityScene.prepare_region(view.city, center), "préparation du décor de Bascule terminée")
 	var local_ := center - view.city.position; local_.x /= view.city._x_scale
 	var key_ := Vector2i(floori(local_.x / view.city.tile_m), floori(local_.z / view.city.tile_m))
 	check(view.city.built.has(key_), "la tuile sous Bascule reste chargée avec un LOD de 80 m")

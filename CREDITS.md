@@ -227,3 +227,14 @@ Meshy ni photographie plaquée. Références photographiques déjà créditées 
 Registre ciblé : `docs/catalogue-liveries/assets.csv` ; captures réelles Godot et limitations :
 `docs/catalogue-liveries/VALIDATION.md`. Les articles techniques sont consultés comme références,
 sans copie de leurs photographies dans les textures distribuées.
+
+## Pilote Angers — MNT LiDAR HD
+
+IGN — MNT LiDAR HD, Licence Ouverte 2.0 : deux extraits géoréférencés
+Ralliement/Foch–Maison Bleue, acquis le 2 décembre 2026 via le WMS officiel.
+Originaux et SHA-256 : `data/geography/angers_lidar_pilot/sources.json`.
+Ces rasters servent à la préparation et à la comparaison, sans remplacement
+automatique du terrain distribué. Voir `docs/angers-twin/LIDAR-PILOT.md`.
+Les photographies documentaires du secteur et des rames conservent leurs
+attributions et licences par fichier dans `docs/angers-twin/visual/` et
+`docs/angers-twin/stock-references/` ; leurs pixels ne sont pas des textures du jeu.

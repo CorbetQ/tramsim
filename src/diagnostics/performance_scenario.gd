@@ -86,6 +86,9 @@ func _process(_dt: float) -> void:
 	if active:
 		probe.context.edge=main.session.edge_id;probe.context.offset_m=main.session.offset
 		probe.context.simulation_s=main.session.time_s;probe.context.speed_ms=main.session.phys.speed
+		if main.view != null:
+			probe.context.rail_streaming = main.view.track_stream_metrics()
+			if main.view.city != null: probe.context.city_streaming = main.view.city.stream_metrics()
 
 func _stop(_state: String) -> void:
 	active=false;set_process(false)

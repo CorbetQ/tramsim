@@ -19,7 +19,8 @@ Lire `docs/angers-twin/GEODATA.md` ; aucune modification d'un seul repère/couch
 sans migration de l'ensemble et des checkpoints. Les lacunes restent signalées.
 
 Streaming : ne jamais attendre activement un worker graphique depuis le thread
-principal. Les préparations complètes passent par `await prepare_region(...)` ;
+principal. Les préparations complètes passent par
+`await CityScene.prepare_region(city, center, cancellation, timeout_msec)` ;
 le gameplay utilise l'ordonnanceur asynchrone, avec cache et métriques bornés.
 
 Livraison : commits de sauvegarde `[skip ci]`, commit final + workflow `angers.yml`.

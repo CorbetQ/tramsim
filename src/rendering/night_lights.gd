@@ -57,15 +57,19 @@ func set_profile(p: String) -> void:
 	street.clear(); cars.clear()
 	setup(view, p)
 
-## Positions des têtes de lampadaires (halos au sol relevés) : nouvelles tuiles prises en compte au fil du streaming.
+## Rebuild from live, attached instances. An append-only list would retain old
+## tiles' positions forever and duplicate lamps on every streamed revisit.
 func _scan() -> void:
 	var keep: Array = []
+	var retained := {}
+	_known.clear(); sources.clear()
 	for w in StreetProps.halo_sets:
 		var mi = (w as WeakRef).get_ref()
 		if mi == null: continue
-		keep.append(w)
 		var id: int = mi.get_instance_id()
-		if _known.has(id) or not (mi as Node).is_inside_tree(): continue
+		if retained.has(id): continue
+		retained[id] = true; keep.append(w)
+		if not (mi as Node).is_inside_tree() or not (view as Node).is_ancestor_of(mi): continue
 		_known[id] = true
 		var mm: MultiMesh = (mi as MultiMeshInstance3D).multimesh
 		var xf: Transform3D = (mi as Node3D).global_transform
@@ -74,8 +78,8 @@ func _scan() -> void:
 	StreetProps.halo_sets = keep
 	# bandeaux LED et mâts lumineux des abris de station (StationShelters, repère de la vue)
 	var xf: Transform3D = (view as Node3D).global_transform
-	while _shelter_n < StationShelters.lights.size():
-		sources.append(xf * StationShelters.lights[_shelter_n]); _shelter_n += 1
+	for position_ in StationShelters.lights: sources.append(xf * position_)
+	_shelter_n = StationShelters.lights.size()
 
 func _process(dt: float) -> void:
 	if view == null or view.cam == null or view.day_night == null: return

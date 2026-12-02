@@ -133,7 +133,7 @@ func _pass(mobile: bool, city := "angers") -> void:
 	main.hour0 = 13.5 - main.session.time_s / 3600.0; main.view.set_hour(13.5)
 	main.external_cam = true; main.view.orbit = 0.6; main.view.cam_dist = 32.0
 	await process_frame
-	if cs: cs.warm(main.view.cam.global_position)
+	if cs: check(await CityScene.prepare_region(cs, main.view.cam.global_position), "dense scenery preparation completes")
 	await _shot("dense_ext", true)
 	if short:   # P4 : cabine et oblique 150 m (cadrage de p3f_shots) au point dense de la ville
 		main.external_cam = false
@@ -179,7 +179,7 @@ func _pass(mobile: bool, city := "angers") -> void:
 	var pos: Vector3 = main.view.pos3(main.session.edge_id, main.session.offset)
 	var aer := Camera3D.new(); aer.far = 3000.0; aer.near = 5.0; aer.fov = rad_to_deg(2.0 * atan(125.0 / 600.0))
 	main.add_child(aer); aer.global_position = pos + Vector3(0, 600, 0); aer.look_at(pos, Vector3(0, 0, -1)); aer.make_current()
-	if cs: cs.warm(pos)
+	if cs: check(await CityScene.prepare_region(cs, pos), "aerial scenery preparation completes")
 	await _shot("dense_aer", true)
 	main.view.cam.make_current()
 	main.hour0 = 22.5 - main.session.time_s / 3600.0; main.view.set_hour(22.5)

@@ -1,0 +1,397 @@
+name: TramSim Angers
+
+on:
+  push:
+    branches: [codex/angers-digital-twin]
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publier les builds validés dans une préversion Angers dédiée
+        type: boolean
+        default: false
+      full_legacy_tests:
+        description: Exécuter également toute la suite historique multi-villes
+        type: boolean
+        default: true
+  workflow_call:
+    inputs:
+      publish:
+        description: Publier uniquement la préversion Angers après validation
+        type: boolean
+        required: false
+        default: false
+      full_legacy_tests:
+        description: Exécuter également la suite historique multi-villes
+        type: boolean
+        required: false
+        default: true
+    secrets:
+      ANDROID_KEYSTORE_BASE64:
+        required: false
+      ANDROID_KEYSTORE_PASSWORD:
+        required: false
+      ANDROID_KEYSTORE_ALIAS:
+        required: false
+      WINDOWS_SIGNING_PFX_BASE64:
+        required: false
+      WINDOWS_SIGNING_PFX_PASSWORD:
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: angers-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  GODOT_VERSION: 4.6.3
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: tools/import/requirements.txt
+      - name: Python and display dependencies
+        run: |
+          python -m pip install -r tools/import/requirements.txt
+          sudo apt-get update -qq
+          sudo apt-get install -y xvfb mesa-utils ffmpeg
+      - name: Pinned Godot exporter
+        run: |
+          curl --fail --location --retry 3 -o godot.zip "https://github.com/godotengine/godot-builds/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
+          unzip -q godot.zip
+          mv Godot_v${GODOT_VERSION}-stable_linux.x86_64 godot
+          chmod +x godot
+      - name: Edition dependency closure, source protection and Windows isolation
+        run: |
+          mkdir -p build/angers-reports
+          python -m unittest discover -s tests -p 'test_angers_*.py' -v 2>&1 | tee build/angers-reports/edition-tests.log
+          python -m unittest discover -s tests -p test_windows_packaging.py -v 2>&1 | tee build/angers-reports/windows-tests.log
+          python -m compileall -q tools/edition
+          python tools/qa/angers_twin.py --check --output build/angers-reports/geodata.json
+          python tools/qa/angers_stock_references.py --self-test --output build/angers-reports/stock-references.json
+      - name: Parse all Godot scripts
+        run: |
+          ./godot --headless --editor --path . --import > build/angers-reports/import.log 2>&1
+          ! grep -Eq 'SCRIPT ERROR|Parse Error' build/angers-reports/import.log
+      - name: Angers regressions and retained systems
+        env:
+          TRAMSIM_EDITION: france
+        run: |
+          set -euo pipefail
+          for t in test_game_edition test_city_chunk_source test_city_streaming test_line_streaming test_night_light_streaming test_audio_listener test_passenger_touch test_passenger_mode test_angers_home_ui test_performance_telemetry test_save_migrations test_world_geometry test_city_preload test_angers test_angers_real; do
+            timeout -k 10 600 ./godot --headless --path . -s tests/$t.gd > build/angers-reports/$t.log 2>&1
+            ! grep -Eq 'SCRIPT ERROR|Parse Error|^ECHEC|TOTAL_ECHECS\|[1-9]' build/angers-reports/$t.log
+          done
+          for t in test_surface_readability test_angers_visual_materials test_quality_profiles test_city_async_preparation; do
+            timeout -k 10 600 xvfb-run -a ./godot --path . --rendering-method gl_compatibility --audio-driver Dummy --resolution 1280x720 -s tests/$t.gd > build/angers-reports/$t.log 2>&1
+            ! grep -Eq 'SCRIPT ERROR|Parse Error|^ECHEC|TOTAL_ECHECS\|[1-9]' build/angers-reports/$t.log
+          done
+      - name: Full historical regression suite
+        if: (github.event_name == 'workflow_dispatch' || github.event_name == 'workflow_call') && inputs.full_legacy_tests
+        env:
+          TRAMSIM_EDITION: france
+        run: GODOT="$PWD/godot" tests/run_all.sh 2>&1 | tee build/angers-reports/full-legacy.log
+      - name: Evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Angers-audit
+          path: build/angers-reports/
+          retention-days: 14
+
+  build:
+    if: github.event_name == 'workflow_dispatch' || github.event_name == 'workflow_call'
+    needs: audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    outputs:
+      app_version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: '21'}
+      - name: Version and build identity
+        id: version
+        run: |
+          python tools/perf/write_build_info.py
+          python - <<'PY'
+          import os, re
+          from pathlib import Path
+          version = re.search(r'config/version="([0-9.]+)"', Path('project.godot').read_text()).group(1)
+          with open(os.environ['GITHUB_OUTPUT'], 'a') as f: f.write('version=' + version + '\n')
+          PY
+      - name: Godot and export templates
+        run: |
+          curl --fail --location --retry 3 -o godot.zip "https://github.com/godotengine/godot-builds/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
+          unzip -q godot.zip
+          mv Godot_v${GODOT_VERSION}-stable_linux.x86_64 godot
+          chmod +x godot
+          curl --fail --location --retry 3 -o tpl.tpz "https://github.com/godotengine/godot-builds/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_export_templates.tpz"
+          unzip -q tpl.tpz
+          mkdir -p ~/.local/share/godot/export_templates/${GODOT_VERSION}.stable
+          mv templates/* ~/.local/share/godot/export_templates/${GODOT_VERSION}.stable/
+      - name: Android SDK and development signing
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEYSTORE_ALIAS: ${{ secrets.ANDROID_KEYSTORE_ALIAS }}
+        run: |
+          echo "ANDROID_HOME=${ANDROID_HOME:-/usr/local/lib/android/sdk}" >> "$GITHUB_ENV"
+          SDKM=$(ls -d "${ANDROID_HOME:-/usr/local/lib/android/sdk}"/cmdline-tools/*/bin/sdkmanager | sort -V | tail -1)
+          yes | "$SDKM" 'platform-tools' 'build-tools;36.0.0' 'platforms;android-36' >/dev/null
+          mkdir -p ~/.config/godot
+          python - <<'PY'
+          import base64, json, os, subprocess
+          from pathlib import Path
+          key = Path(os.environ['RUNNER_TEMP']) / 'angers.keystore'
+          if os.environ.get('ANDROID_KEYSTORE_BASE64'):
+              key.write_bytes(base64.b64decode(os.environ['ANDROID_KEYSTORE_BASE64'], validate=True))
+              password = os.environ['ANDROID_KEYSTORE_PASSWORD']
+              alias = os.environ['ANDROID_KEYSTORE_ALIAS']
+              if not password or not alias: raise SystemExit('Incomplete Android signing configuration')
+          else:
+              password, alias = 'tramsim-dev', 'dev'
+              subprocess.run(['keytool', '-genkeypair', '-keystore', str(key), '-alias', alias,
+                  '-keyalg', 'RSA', '-keysize', '2048', '-validity', '10000', '-storepass', password,
+                  '-keypass', password, '-dname', 'CN=TramSim Angers Dev'], check=True)
+              print('::warning::Temporary development key: uninstall previous development APK before installing a build signed with another key.')
+          settings = {'export/android/android_sdk_path': os.environ.get('ANDROID_HOME', '/usr/local/lib/android/sdk'),
+              'export/android/java_sdk_path': os.environ['JAVA_HOME'], 'export/android/debug_keystore': str(key),
+              'export/android/debug_keystore_user': alias, 'export/android/debug_keystore_pass': password}
+          text = '[gd_resource type="EditorSettings" format=3]\n\n[resource]\n'
+          text += '\n'.join(k + ' = ' + json.dumps(v) for k, v in settings.items()) + '\n'
+          (Path.home()/'.config/godot/editor_settings-4.6.tres').write_text(text)
+          PY
+      - name: Prepare offline edition trees
+        run: |
+          python tools/edition/build.py stage --platform pc --output build/angers/pc
+          python tools/edition/build.py stage --platform mobile --output build/angers/mobile
+          python tools/edition/build.py windows-support --output build/windows-support
+          python tools/edition/build.py validate --stage build/angers/pc
+          python tools/edition/build.py validate --stage build/angers/mobile
+          mkdir -p build/win-x64 build/win-arm64 build/angers-reports
+      - name: Import and export local content
+        run: |
+          set -euo pipefail
+          ./godot --headless --editor --path build/angers/pc --import > build/angers-reports/pc-import.log 2>&1
+          ! grep -Eq 'SCRIPT ERROR|Parse Error' build/angers-reports/pc-import.log
+          ./godot --headless --editor --path build/angers/mobile --import > build/angers-reports/mobile-import.log 2>&1
+          ! grep -Eq 'SCRIPT ERROR|Parse Error' build/angers-reports/mobile-import.log
+          export_all() {
+            ./godot --headless --path build/angers/pc --export-pack Windows "$PWD/build/win-x64/TramSimAngers.pck" &&
+            ./godot --headless --path build/angers/pc --export-pack 'Windows ARM64' "$PWD/build/win-arm64/TramSimAngers.pck" &&
+            ./godot --headless --path build/angers/mobile --export-debug Android "$PWD/build/TramSimAngers.apk"
+          }
+          if ! export_all > build/angers-reports/export.log 2>&1; then
+            echo '::warning::Retrying export with shader baker disabled; reported separately from device pipeline warm-up'
+            sed -i 's#^shader_baker/enabled=true#shader_baker/enabled=false#' build/angers/{pc,mobile}/export_presets.cfg
+            export_all >> build/angers-reports/export.log 2>&1
+          fi
+          test -s build/TramSimAngers.apk
+          test -s build/win-x64/TramSimAngers.pck
+          test -s build/win-arm64/TramSimAngers.pck
+      - name: Make indexed APK geometry seekable and verify final signature
+        env:
+          ANDROID_KEYSTORE_CONFIGURED: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEYSTORE_ALIAS: ${{ secrets.ANDROID_KEYSTORE_ALIAS }}
+        run: |
+          python tools/edition/apk_storage.py --input build/TramSimAngers.apk --output build/angers/seekable-unsigned.apk --report build/angers-reports/apk-storage-rewrite.json
+          if [ -f build/angers/seekable-unsigned.apk ]; then
+            "$ANDROID_HOME/build-tools/36.0.0/zipalign" -f -P 16 4 build/angers/seekable-unsigned.apk build/angers/seekable-aligned.apk
+            python - <<'PY'
+          import os, pathlib, shutil, subprocess
+          build = pathlib.Path('build')
+          final = build/'TramSimAngers.apk'
+          signed = build/'angers/seekable-signed.apk'
+          signer = pathlib.Path(os.environ['ANDROID_HOME'])/'build-tools/36.0.0/apksigner'
+          env = os.environ.copy()
+          configured = env.get('ANDROID_KEYSTORE_CONFIGURED') == 'true'
+          env['ANGERS_SIGN_PASSWORD'] = env['ANDROID_KEYSTORE_PASSWORD'] if configured else 'tramsim-dev'
+          alias = env['ANDROID_KEYSTORE_ALIAS'] if configured else 'dev'
+          subprocess.run([str(signer), 'sign', '--ks', str(pathlib.Path(env['RUNNER_TEMP'])/'angers.keystore'),
+              '--ks-key-alias', alias, '--ks-pass', 'env:ANGERS_SIGN_PASSWORD', '--key-pass', 'env:ANGERS_SIGN_PASSWORD',
+              '--v4-signing-enabled', 'false', '--out', str(signed), str(build/'angers/seekable-aligned.apk')], env=env, check=True)
+          subprocess.run([str(signer), 'verify', '--verbose', str(signed)], check=True)
+          shutil.copyfile(final, build/'angers/original-godot-signed.apk')
+          signed.replace(final)
+          PY
+          fi
+          python tools/edition/apk_storage.py --input build/TramSimAngers.apk --check --report build/angers-reports/apk-storage-final.json
+          "$ANDROID_HOME/build-tools/36.0.0/zipalign" -c -P 16 4 build/TramSimAngers.apk
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose build/TramSimAngers.apk > build/angers-reports/apk-signature.txt
+      - name: Reopen actual packs from an empty directory
+        env:
+          TRAMSIM_EDITION: angers
+        run: |
+          set -euo pipefail
+          verify="$PWD/tools/edition/verify_export.gd"
+          engine="$PWD/godot"
+          mkdir -p "$RUNNER_TEMP/angers-empty"
+          for arch in x64 arm64; do
+            pack="$PWD/build/win-$arch/TramSimAngers.pck"
+            (cd "$RUNNER_TEMP/angers-empty" && "$engine" --headless --path . --main-pack "$pack" -s "$verify") > "build/angers-reports/pack-$arch.log" 2>&1
+            grep 'ANGERS_EXPORT|passed' "build/angers-reports/pack-$arch.log"
+            ! grep -Eq 'SCRIPT ERROR|Parse Error|^ECHEC' "build/angers-reports/pack-$arch.log"
+          done
+          python - <<'PY'
+          import json, pathlib, zipfile
+          apk = pathlib.Path('build/TramSimAngers.apk')
+          with zipfile.ZipFile(apk) as z:
+              names = z.namelist()
+              assert any(n.endswith('data/editions/embedded.json') for n in names), 'Offline manifest missing'
+              assert any(n.endswith('data/scenes/angers.bin') for n in names), 'Angers geometry missing'
+              assert not any('data/scenes/nantes' in n or 'tram_parts/compositions/nantes' in n for n in names)
+          sizes = {str(p): p.stat().st_size for p in [apk, *pathlib.Path('build').glob('win-*/TramSimAngers.pck')]}
+          pathlib.Path('build/angers-reports/package-sizes.json').write_text(json.dumps(sizes, indent=2)+'\n')
+          print(sizes)
+          PY
+          "$ANDROID_HOME/build-tools/36.0.0/aapt2" dump badging build/TramSimAngers.apk > build/angers-reports/apk-badging.txt
+          grep -F "package: name='fr.tramsim.game.angers'" build/angers-reports/apk-badging.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Angers-windows-support
+          path: build/windows-support/
+          retention-days: 3
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Angers-export-x64
+          path: build/win-x64/
+          retention-days: 3
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Angers-export-arm64
+          path: build/win-arm64/
+          retention-days: 3
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Angers-Android
+          path: build/TramSimAngers.apk
+          retention-days: 14
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Angers-export-evidence
+          path: build/angers-reports/
+          retention-days: 14
+
+  windows:
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x64
+            runner: windows-latest
+          - arch: arm64
+            runner: windows-11-arm
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Angers-export-${{ matrix.arch }}
+          path: build/win-${{ matrix.arch }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: Angers-windows-support
+          path: support/
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - uses: actions/setup-dotnet@v4
+        with: {dotnet-version: '8.0.x'}
+      - name: Preserve official runtime signature
+        run: |
+          New-Item -ItemType Directory -Force reports, dist | Out-Null
+          python support/tools/windows/prepare_runtime.py --arch ${{ matrix.arch }} --destination build/win-${{ matrix.arch }} --cache "$env:RUNNER_TEMP/godot-runtime" --godot-version 4.6.3
+          if ($LASTEXITCODE -ne 0) { throw 'Runtime preparation failed' }
+          ./support/tools/windows/verify_runtime.ps1 -Directory build/win-${{ matrix.arch }} -Architecture ${{ matrix.arch }} -Report reports/runtime-signature.json
+      - name: Native Angers MSI
+        run: |
+          dotnet tool install wix --version 5.0.2 --tool-path "$env:RUNNER_TEMP/wix"
+          if ($LASTEXITCODE -ne 0) { throw 'WiX installation failed' }
+          python support/tools/windows/build_installer.py --source build/win-${{ matrix.arch }} --arch ${{ matrix.arch }} --version ${{ needs.build.outputs.app_version }} --output build/TramSimAngers-${{ matrix.arch }}.wxs
+          if ($LASTEXITCODE -ne 0) { throw 'MSI authoring failed' }
+          & "$env:RUNNER_TEMP/wix/wix.exe" build -arch ${{ matrix.arch }} -o dist/TramSimAngers-${{ matrix.arch }}.msi build/TramSimAngers-${{ matrix.arch }}.wxs
+          if ($LASTEXITCODE -ne 0) { throw 'Native MSI build failed' }
+      - name: Optional project MSI signature
+        env:
+          WINDOWS_SIGNING_PFX_BASE64: ${{ secrets.WINDOWS_SIGNING_PFX_BASE64 }}
+          WINDOWS_SIGNING_PFX_PASSWORD: ${{ secrets.WINDOWS_SIGNING_PFX_PASSWORD }}
+        run: ./support/tools/windows/sign_installer.ps1 -Msi dist/TramSimAngers-${{ matrix.arch }}.msi -Report reports/msi-signature.json
+      - name: Native installation, boot, repair and uninstall
+        env:
+          TRAMSIM_EDITION: angers
+        run: ./support/tools/windows/test_package.ps1 -Directory build/win-${{ matrix.arch }} -Msi dist/TramSimAngers-${{ matrix.arch }}.msi -Architecture ${{ matrix.arch }} -Reports reports
+      - name: Package verified portable build
+        run: |
+          Compress-Archive -Path build/win-${{ matrix.arch }}/* -DestinationPath dist/TramSimAngers-windows-${{ matrix.arch }}.zip
+          Copy-Item reports/package-validation.json dist/Windows-validation-${{ matrix.arch }}.json
+          Copy-Item reports/msi-signature.json dist/MSI-signature-${{ matrix.arch }}.json
+          Get-ChildItem dist -File | ForEach-Object { "$((Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant())  $($_.Name)" } | Set-Content dist/SHA256SUMS-${{ matrix.arch }}.txt -Encoding utf8
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Angers-validated-${{ matrix.arch }}
+          path: dist/
+          retention-days: 14
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Angers-windows-evidence-${{ matrix.arch }}
+          path: reports/
+          retention-days: 14
+
+  publish:
+    if: (github.event_name == 'workflow_dispatch' || github.event_name == 'workflow_call') && inputs.publish
+    needs: [build, windows]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: Angers-validated-*
+          path: dist/
+          merge-multiple: true
+      - uses: actions/download-artifact@v4
+        with:
+          name: Angers-Android
+          path: dist/
+      - uses: softprops/action-gh-release@v2
+        with:
+          target_commitish: ${{ github.sha }}
+          tag_name: angers-v${{ needs.build.outputs.app_version }}-build.${{ github.run_number }}
+          name: TramSim Angers ${{ needs.build.outputs.app_version }} — build ${{ github.run_number }}
+          prerelease: true
+          fail_on_unmatched_files: true
+          body: |
+            Édition autonome Angers : réseau A/B/C, dépôt, Citadis 302 et 305 Irigo.
+            Les cartes, modèles, textures et sons sont inclus ; aucune donnée à télécharger au premier lancement.
+            Android : `TramSimAngers.apk` ; Windows Snapdragon : `windows-arm64.zip` ou `arm64.msi` ; Intel/AMD : `windows-x64.zip` ou `x64.msi`.
+            Extraire entièrement le ZIP et conserver le PCK à côté du moteur signé d’origine.
+            Application et sauvegardes distinctes de TramSim France. Licences et provenance dans CREDITS.md.
+            Tests natifs Windows : signature du moteur, lancement réel, installation, réparation, désinstallation.
+            Les mesures headless ne constituent pas une validation des FPS sur GPU ou téléphone physique.
+          files: dist/*

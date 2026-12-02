@@ -50,7 +50,7 @@ func _run() -> void:
 	for pair in [["04_pan", IntroCamera.HOLD + intro._pan_duration * .5], ["05_city_zoom", IntroCamera.HOLD + intro._pan_duration + .6], ["06_station_zoom", intro.duration - 1.1]]:
 		intro._apply(pair[1])
 		if is_instance_valid(intro._aerial) and intro._aerial.visible: intro._aerial.warm(intro.cam.global_position)
-		elif main.view.city: main.view.city.warm(main.view.cam.global_position)
+		elif main.view.city: check(await CityScene.prepare_region(main.view.city, main.view.cam.global_position), "décor préparé pendant transition")
 		await process_frame; await shot(pair[0])
 	intro._apply(intro.duration)
 	var final: Transform3D = main.view.cam.global_transform

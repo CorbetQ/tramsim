@@ -19,6 +19,15 @@ var sectors: Dictionary = {}       # edge id -> Node3D (affiché/masqué selon l
 var sector_bounds: Dictionary = {} # emprise complète, y compris les arêtes courbes
 var tunnel_lights: Array[OmniLight3D] = []
 var sector_center: Dictionary = {} # edge id -> Vector3
+## Keep logical sectors/platforms/signals resident; expensive rail/LAC meshes have
+## their own disposable children. The France regression mode retains eager construction.
+var stream_tracks := GameEdition.restricted()
+var track_activation_budget_usec := 2000
+var _track_nodes: Dictionary = {}
+var _priority_track := ""
+var _track_builds := 0
+var _track_evictions := 0
+var _track_max_build_usec := 0
 var view_distance := 400.0
 var car_nodes: Array[MeshInstance3D] = []
 var light_nodes: Array[MeshInstance3D] = []
@@ -53,6 +62,7 @@ var night_lights: NightLights        # éclairage urbain dynamique de nuit (lot 
 
 func build(network: NetworkLoader, start_edge: String, vehicle: VehicleProfile = null, prepared_city: CityScene = null) -> void:
 	net = network
+	_priority_track = start_edge
 	StationShelters.reset()
 	var fx_layer := CanvasLayer.new(); fx_layer.layer = -1; add_child(fx_layer)
 	var fx := ColorRect.new(); fx.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -94,9 +104,10 @@ func build(network: NetworkLoader, start_edge: String, vehicle: VehicleProfile =
 		sector_bounds[id] = bounds.grow(12.0)
 		lo = Vector3(minf(lo.x, minf(a.x, b.x)), 0, minf(lo.z, minf(a.z, b.z)))
 		hi = Vector3(maxf(hi.x, maxf(a.x, b.x)), 0, maxf(hi.z, maxf(a.z, b.z)))
-		_track(sec, id)
-		if geometric: ElectrificationView.build(self, id)
-		if geometric and city == null: _generic_buildings(sec, id)
+		if not stream_tracks:
+			_track(sec, id)
+			if geometric: ElectrificationView.build(self, id)
+			if geometric and city == null: _generic_buildings(sec, id)
 	if layout != null:
 		for pf in layout.platforms: _platform(sectors[net.stations[pf.station].edge], pf)
 	else:
@@ -139,6 +150,51 @@ func build(network: NetworkLoader, start_edge: String, vehicle: VehicleProfile =
 		light.light_color = Color("#ffe7c3"); light.shadow_enabled = false; light.visible = false
 		add_child(light); tunnel_lights.append(light)
 	night_lights = NightLights.new(); add_child(night_lights); night_lights.setup(self)
+	if stream_tracks: _ensure_track_sector(start_edge)
+
+func _ensure_track_sector(id: String) -> void:
+	if _track_nodes.has(id) or not sectors.has(id): return
+	var began := Time.get_ticks_usec()
+	var holder := Node3D.new(); holder.name = "streamed_track"
+	sectors[id].add_child(holder)
+	_track(holder, id)
+	if geometric: ElectrificationView.build(self, id, holder)
+	if geometric and city == null: _generic_buildings(holder, id)
+	_track_nodes[id] = holder
+	_track_builds += 1
+	_track_max_build_usec = maxi(_track_max_build_usec, Time.get_ticks_usec() - began)
+
+func _sector_distance(id: String, center: Vector3) -> float:
+	var bounds: AABB = sector_bounds[id]
+	var closest := Vector3(clampf(center.x, bounds.position.x, bounds.end.x), clampf(center.y, bounds.position.y, bounds.end.y), clampf(center.z, bounds.position.z, bounds.end.z))
+	return closest.distance_to(center)
+
+## Explicit diagnostic/preparation path. Gameplay uses the budgeted update below.
+func warm_track_sectors(center: Vector3) -> void:
+	if not stream_tracks: return
+	for id in sectors:
+		if _sector_distance(id, center) <= view_distance + 150.0: _ensure_track_sector(id)
+
+func track_stream_metrics() -> Dictionary:
+	return {"enabled": stream_tracks, "active": _track_nodes.size(), "logical_sectors": sectors.size(),
+		"builds": _track_builds, "evictions": _track_evictions, "max_build_usec": _track_max_build_usec}
+
+func _update_track_stream(center: Vector3) -> void:
+	var wanted: Array = []
+	for id in sectors:
+		var distance := _sector_distance(id, center)
+		if distance <= view_distance + 150.0 and not _track_nodes.has(id):
+			wanted.append({"id": str(id), "distance": -1.0 if str(id) == _priority_track else distance})
+		elif distance > view_distance * 1.6 + 250.0 and _track_nodes.has(id) and str(id) != _priority_track:
+			var retired: Node3D = _track_nodes[id]
+			retired.get_parent().remove_child(retired); retired.queue_free()
+			_track_nodes.erase(id); _track_evictions += 1
+	wanted.sort_custom(func(a, b): return float(a.distance) < float(b.distance))
+	var began := Time.get_ticks_usec()
+	# A budget is soft for one unsplittable legacy edge; report its measured cost.
+	for request in wanted:
+		_ensure_track_sector(str(request.id))
+		if Time.get_ticks_usec() - began >= track_activation_budget_usec: break
 
 func set_hour(h: float) -> void:
 	day_night.set_hour(h)
@@ -722,6 +778,7 @@ func _ensure_modules(length_m: float) -> void:
 	_rig_fresh = true
 
 func update_sectors(center: Vector3) -> int:
+	if stream_tracks: _update_track_stream(center)
 	var shown := 0
 	for id in sectors:
 		var bounds: AABB = sector_bounds[id]
@@ -732,6 +789,7 @@ func update_sectors(center: Vector3) -> int:
 	return shown
 
 func update_from(s: MissionSession, external: bool) -> void:
+	_priority_track = s.edge_id
 	external_view = external; speed_mps = s.phys.speed
 	_ensure_modules(s.phys.profile.length_m)
 	EventView.sync(self, s)

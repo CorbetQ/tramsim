@@ -1,0 +1,45 @@
+{
+  "schema": 1,
+  "author": "IGN",
+  "license": "Licence Ouverte 2.0",
+  "sources": {
+    "ralliement": {
+      "station": "Ralliement",
+      "bbox_lambert93_m": [
+        432471.5,
+        6713783.0,
+        432671.5,
+        6713983.0
+      ],
+      "pixel_size_m": 0.5,
+      "shape": [
+        400,
+        400
+      ],
+      "url": "https://data.geopf.fr/wms-r?SERVICE=WMS&VERSION=1.3.0&EXCEPTIONS=text%2Fxml&REQUEST=GetMap&LAYERS=IGNF_LIDAR-HD_MNT_ELEVATION.ELEVATIONGRIDCOVERAGE.LAMB93&FORMAT=image%2Fgeotiff&STYLES=&CRS=EPSG%3A2154&BBOX=432471.5%2C6713783.0%2C432671.5%2C6713983.0&WIDTH=400&HEIGHT=400&FILENAME=angers_ralliement_mnt_2025_50cm.tif",
+      "bytes": 640513,
+      "sha256": "c50ef9be5e1e8dd023ecddcdbff65d138ac2a3750cac0f8a039898325bfea773",
+      "retrieved_at_utc": "2026-12-02T21:20:52.666082+00:00",
+      "retrieval_evidence": "File written by the explicit HTTP200 fetch executed in this session; original write time recorded before checkout/copy."
+    },
+    "foch": {
+      "station": "Foch-Maison Bleue",
+      "bbox_lambert93_m": [
+        432607.5,
+        6713533.5,
+        432807.5,
+        6713733.5
+      ],
+      "pixel_size_m": 0.5,
+      "shape": [
+        400,
+        400
+      ],
+      "url": "https://data.geopf.fr/wms-r?SERVICE=WMS&VERSION=1.3.0&EXCEPTIONS=text%2Fxml&REQUEST=GetMap&LAYERS=IGNF_LIDAR-HD_MNT_ELEVATION.ELEVATIONGRIDCOVERAGE.LAMB93&FORMAT=image%2Fgeotiff&STYLES=&CRS=EPSG%3A2154&BBOX=432607.5%2C6713533.5%2C432807.5%2C6713733.5&WIDTH=400&HEIGHT=400&FILENAME=angers_foch_mnt_2025_50cm.tif",
+      "bytes": 640513,
+      "sha256": "f104ad58ff7872107b78e3eff749f431676ba30ce37e44680f492598aad204b8",
+      "retrieved_at_utc": "2026-12-02T21:20:54.558180+00:00",
+      "retrieval_evidence": "File written by the explicit HTTP200 fetch executed in this session; original write time recorded before checkout/copy."
+    }
+  }
+}
