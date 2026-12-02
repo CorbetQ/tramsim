@@ -1,0 +1,12 @@
+{
+  "schema": 1,
+  "id": "angers",
+  "name": "TramSim Angers",
+  "cities": ["Angers"],
+  "city_ids": ["angers"],
+  "variants": ["angers__citadis_302", "angers__citadis_x05"],
+  "kits": ["angers_x02", "angers_x05"],
+  "offline": true,
+  "corridor_m": 200,
+  "reference_epoch": "current"
+}

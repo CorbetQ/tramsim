@@ -22,6 +22,7 @@ static func _load(city_id: String) -> Dictionary:
 ## duration_min, start_station, conditions} (+ données internes utilisées par create_session).
 static func for_city(city_id: String) -> Array:
 	var out: Array = []
+	if not GameEdition.allows_city(city_id): return out
 	for m in _load(city_id).get("missions", []):
 		var it: Dictionary = m.duplicate(true)
 		it["city"] = city_id

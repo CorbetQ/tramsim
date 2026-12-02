@@ -169,6 +169,7 @@ static func release_base() -> String:
 
 ## Sources de données dans l'ordre : serveur (manifeste par format), puis release GitHub de ce build.
 static func sources() -> Array:
+	if GameEdition.offline(): return []
 	var out: Array = []
 	var b := base_url()
 	if b != "":
@@ -204,6 +205,7 @@ static func entry(id: String) -> Dictionary:
 	return manifest().get("platforms", {}).get(platform(), {}).get(id, {})
 
 static func requires(id: String) -> Array:
+	if GameEdition.offline(): return []
 	if is_common(id): return []
 	var e := entry(id)
 	return e.get("requires", COMMONS) if not e.is_empty() else COMMONS.duplicate()
@@ -231,6 +233,8 @@ static func status(id: String) -> String:
 
 ## Packs à télécharger pour ces clés de ville (dépendances comprises) : absents, ou à mettre à jour si with_updates.
 static func needed(keys: Array, with_updates := false) -> Array:
+	# Embedded editions report an installation problem in ensure(), never an HTTP download.
+	if GameEdition.offline(): return []
 	var out: Array = []
 	for id in closure(keys):
 		var s := status(id)
@@ -285,6 +289,11 @@ static func mount(id: String) -> bool:
 ## Monte le pack d'une ville et ses dépendances. Retourne "" si la ville est jouable, sinon un message.
 static func ensure(city: String) -> String:
 	if city == "": return ""
+	if GameEdition.offline():
+		if not GameEdition.allows_city(city): return "Ce réseau ne fait pas partie de cette édition."
+		for path in ["res://data/free/%s.json" % city, "res://data/scenes/%s.json" % city, "res://data/scenes/%s.bin" % city]:
+			if not FileAccess.file_exists(path): return "Installation Angers incomplète : %s. Réinstallez cette édition." % path.get_file()
+		return ""
 	var missing: Array = []
 	for id in closure([city]):
 		if not mount(id): missing.append(id)

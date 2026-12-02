@@ -70,7 +70,7 @@ static func entries()->Array:
    for key in patch.get("technical",{}):entry.estimated.erase(key)
    for source in patch.get("sources",[]):
     if not source in entry.sources:entry.sources.append(source)
- return _entries
+ return GameEdition.stocks(_entries)
 static func find(id:String)->Dictionary:
  for entry in entries():
   if str(entry.id)==id or id in entry.get("aliases",[]):return entry
@@ -140,7 +140,7 @@ static func origin_meta(entry:Dictionary)->Dictionary:
 
 static var _targets:Array=[]
 static func targets()->Array:
- if not _targets.is_empty():return _targets
+ if not _targets.is_empty():return _targets.filter(func(e): return GameEdition.allows_city(str(e.source_id)))
  for filename in DirAccess.get_files_at("res://data/free"):
   if not filename.ends_with(".json"):continue
   var path:="res://data/free/"+filename;var data:Dictionary=JSON.parse_string(FileAccess.get_file_as_string(path))
@@ -152,4 +152,4 @@ static func targets()->Array:
     if str(zone[2])!="none" and not str(zone[2]) in modes:modes.append(str(zone[2]))
   _targets.append({"path":path,"source_id":data.get("source_id",filename.get_basename()),"city":data.get("city",filename.get_basename()),"guidance":data.get("guidance","steel"),"supplies":modes,"gauge_mm":1000 if filename.get_basename() in ["lille","saintetienne"] else 1435})
  _targets.sort_custom(func(a,b):return str(a.city).naturalnocasecmp_to(str(b.city))<0)
- return _targets
+ return _targets.filter(func(e): return GameEdition.allows_city(str(e.source_id)))

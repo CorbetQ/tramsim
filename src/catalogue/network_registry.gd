@@ -16,7 +16,7 @@ static func entries() -> Array:
 			if FileAccess.file_exists(extra):
 				var free_lines: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(extra))
 				result.append_array(free_lines.get("networks", []))
-			return result
+			return GameEdition.networks(result)
 	var out: Array = []
 	for name in DirAccess.get_files_at("res://data/networks"):
 		if not name.ends_with(".json"): continue
@@ -24,7 +24,7 @@ static func entries() -> Array:
 		if n.load_file("res://data/networks/" + name).is_empty():
 			out.append({"city": n.meta.get("city", "?"), "line": n.meta.get("line", "?"), "long_name": n.meta.get("long_name", ""),
 				"path": "res://data/networks/" + name, "kind": n.meta.get("kind", "tram"), "guidance": n.meta.get("guidance", "steel")})
-	return out
+	return GameEdition.networks(out)
 
 static func cities() -> PackedStringArray:
 	var c := PackedStringArray()
