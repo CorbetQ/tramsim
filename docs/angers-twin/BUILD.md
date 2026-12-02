@@ -146,9 +146,11 @@ France. Les autres branches gardent leur fonctionnement habituel. Omettre
 `angers_publish` ou le fixer à `false` produit des artefacts sans release.
 
 L'option `publish` est désactivée par défaut. Quand elle est demandée, la
-préversion GitHub `angers-v<version>-build.<numéro>` n'est créée qu'après succès
+préversion GitHub `angers-v<version>-build.<run_id>` n'est créée qu'après succès
 des exports et des deux validations Windows natives. Elle est distincte des
-releases générales ; aucune fusion ni PR n'est ouverte.
+releases générales ; aucune fusion ni PR n'est ouverte. L'identifiant global
+`run_id` évite les collisions entre un lancement direct et l'appel par `release.yml`,
+dont les compteurs `run_number` sont indépendants.
 
 La CI joint les journaux, les tailles réellement exportées, les contrôles de
 signature et les résultats d'installation. Les tests headless ou en rendu

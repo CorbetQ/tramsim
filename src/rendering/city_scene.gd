@@ -505,7 +505,9 @@ func _warm_shared_prototypes() -> void:
 	Materials.building(); Materials.water()
 	Vegetation.set_mobile(DayNight.low_quality)
 	Vegetation.set_lod_distance(tree_ranges().lod)
-	for kind in TREE_KINDS:
+	# TREE_KINDS is the ten-category on-disk format, not the runtime species
+	# catalogue: regional enrichment also creates the eleventh (marronnier).
+	for kind in Vegetation.species().size():
 		Vegetation.mesh(kind)
 		if Vegetation.has_impostor(kind): Vegetation.impostor_mesh(kind)
 	for kind in StreetProps.KINDS:

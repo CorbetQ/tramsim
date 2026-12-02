@@ -47,7 +47,10 @@ func _run() -> void:
 	check(snapshot.cells[0][0] == 1, "worker snapshot owns nested CPU containers")
 	var key: Vector2i = scene.table.keys()[0]
 	var center := Vector3((key.x + .5) * scene.tile_m, 0, (key.y + .5) * scene.tile_m)
-	scene.radius = 40; scene.enable_async_lod(); scene.update(center, 1)
+	scene.radius = 40; scene.enable_async_lod()
+	check(Vegetation._meshes.has(Vegetation.MARRONNIER), "regional chestnut mesh already exists before any graphical worker")
+	check(not Vegetation.has_impostor(Vegetation.MARRONNIER) or Vegetation._impostors.has(Vegetation.MARRONNIER), "regional chestnut impostor is also prepared on the main thread")
+	scene.update(center, 1)
 	check(scene._lod_task >= 0, "asynchronous tile worker started")
 	scene.cancel_streaming()
 	var deadline := Time.get_ticks_msec() + 60000

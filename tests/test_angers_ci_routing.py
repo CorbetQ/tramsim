@@ -37,6 +37,12 @@ def evaluate(expression, context):
 
 
 class AngersCiRoutingTests(unittest.TestCase):
+    def test_release_tag_is_unique_across_direct_and_reusable_workflows(self):
+        publication = block(ANGERS, "publish")
+        tag = re.search(r"^          tag_name: (.+)$", publication, re.M).group(1)
+        self.assertIn("github.run_id", tag)
+        self.assertNotIn("github.run_number", tag)
+
     def context(self, ref=BRANCH, preview=False, event="workflow_dispatch", build="skipped", publish=False):
         return {"github.ref": ref, "github.event_name": event, "inputs.rolling_stock_preview": preview,
                 "needs.build.result": build, "needs.windows.result": "skipped" if build == "skipped" else "success",

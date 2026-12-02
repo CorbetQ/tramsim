@@ -6,10 +6,10 @@ Les fichiers sources des autres villes et les banques approuvées sont conservé
 
 ## Exécuté réellement dans l'environnement de travail
 
-- 38 tests Python Angers, sans saut avec l'environnement géographique existant ;
+- 39 tests Python Angers, sans saut avec l'environnement géographique existant ;
   ils couvrent géodésie, staging, APK, routage CI et MNT réels.
 - 12 tests Python du packaging Windows historique.
-- 50 contrôles dédiés lecture/cache/annulation/éclairage des tuiles ; équivalence
+- 52 contrôles dédiés lecture/cache/annulation/éclairage des tuiles ; équivalence
   exacte de 535 blocs de scène et 130 blocs de terrain angevins.
 - Régression graphique de préparation asynchrone : 19 contrôles, 133 callbacks
   processus et 132 callbacks de rendu, y compris téléportation et retrait de scène.
@@ -91,3 +91,13 @@ distincts. Désinstaller cette édition ne doit pas viser TramSim France. Garder
 les sauvegardes exportées/importées et revenir à une release Angers antérieure
 compatible ; ne pas écraser une sauvegarde d'une version future. Les sources de
 base restent accessibles dans l'historique Git au commit `a1478c2`.
+
+## Revue indépendante
+
+La revue a rejoué les tests de cache, édition, passager, voies et fermeture.
+Deux risques statiques ont été corrigés avant publication : préchauffage de la
+onzième essence (marronnier) avant travailleur et identité des tags par
+`github.run_id`, commun à tous les workflows. Les probes avant/après confirment
+les deux prototypes du marronnier prêts ; quatre tests valident le routage CI.
+Aucun autre défaut bloquant qualifié n’a été trouvé. Cette relecture ne remplace
+pas la qualification GPU et Android physique.
