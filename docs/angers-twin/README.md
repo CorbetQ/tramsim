@@ -8,7 +8,9 @@ et les sources générales. Elle ne prétend pas avoir relevé toute la ville.
 ## Utiliser et produire
 
 - [Installation, staging, exports et CI](BUILD.md).
+- [Validation exécutée et travail restant](VALIDATION.md).
 - [Géodésie, données et lacunes mesurées](GEODATA.md).
+- [Deux extraits réels MNT LiDAR HD et comparaison au terrain actuel](LIDAR-PILOT.md).
 - [Comparaisons visuelles et photos réelles](visual/VISUAL.md).
 - [Auditeurs et démonstrations du vrai mixage Godot](../audio-studio/angers-listeners.md).
 
