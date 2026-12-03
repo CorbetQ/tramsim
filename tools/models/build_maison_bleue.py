@@ -40,6 +40,7 @@ CELLS = [
     "frieze",
     "cobalt",
     "entry",
+    "fan",
     *(f"window{i}" for i in range(4)),
     *(f"shop{i}" for i in range(3)),
     *PALETTE,
@@ -63,12 +64,14 @@ def atlas(path):
         return out
 
     buff = tile(buff, 3)
-    blue = tile(blue, 3)
+    # The upper crown receives less sky light in the documentary views. Mix a small
+    # amount of the actual cobalt tesserae with its paler grey-blue stone.
+    blue = Image.blend(tile(blue, 3), tile(sample("cobalt"), 3), 0.21)
     cells = {
         f"wall{i}": Image.blend(buff, blue, t)
         for i, t in enumerate([0, 0.02, 0.07, 0.16, 0.40, 0.72, 0.87, 0.92])
     }
-    for key in ("spiral", "frieze", "cobalt", "entry"):
+    for key in ("spiral", "frieze", "cobalt", "entry", "fan"):
         cells[key] = sample(key)
     for i in range(4):
         # Opaque but reflective glass. Vary interior curtains, pale sky and partially lowered blinds.
@@ -89,6 +92,9 @@ def atlas(path):
             d.rectangle((0, 0, SIZE, blind), fill="#c6bdab")
             for y in range(3, blind, 6):
                 d.line((0, y, SIZE, y), fill="#a49e90")
+        # Narrow secondary mullions divide the French doors facing the street.
+        for x in (51, 205):
+            d.line((x, 50, x, SIZE), fill="#a5a9a7", width=3)
         # White frames painted into the distant LOD as well as extruded at close range.
         for x in (0, SIZE // 2, SIZE - 1):
             d.line((x, 0, x, SIZE), fill="#dedbd1", width=6)
@@ -105,6 +111,12 @@ def atlas(path):
             d.rectangle(
                 (x, 112 + (x % 3) * 8, x + 19, 148), fill=("#aea180", "#b3b0a1", "#818f83")[x % 3]
             )
+        if i in (0, 2):
+            # Muted shop displays observed in the corner windows.
+            color = "#48655b" if i == 0 else "#95623e"
+            d.rectangle((15, 139, 75, 235), fill=color)
+            d.rectangle((25, 150, 65, 155), fill="#d2c7af")
+            d.rectangle((29, 162, 59, 165), fill="#b5ac9a")
         d.line((0, 207, SIZE, 207), fill="#a5a295", width=3)
         cells[f"shop{i}"] = q
     for key, color in PALETTE.items():
@@ -172,9 +184,16 @@ class Wall:
 
     def ledge(self, x0, x1, y, depth, thick, pointed, mat, lod):
         """Polygonal shelf with clipped corners, soffit and edge; upper gilt bands use real tesserae."""
-        cut = min(0.40, (x1 - x0) * 0.13)
+        solid_parapet = mat == "frieze"
+        cut = min(0.70, (x1 - x0) * 0.18)
         front = (
-            [(x0, depth * 0.53), (x0 + cut, depth), (x1 - cut, depth), (x1, depth * 0.53)]
+            [
+                (x0, depth * 0.47),
+                (x0 + cut, depth * 0.89),
+                ((x0 + x1) / 2, depth),
+                (x1 - cut, depth * 0.89),
+                (x1, depth * 0.47),
+            ]
             if pointed
             else [(x0, depth), (x1, depth)]
         )
@@ -200,15 +219,16 @@ class Wall:
                 self.k.quad(
                     self.p(a, y - thick, d),
                     self.p(b, y - thick, e),
-                    self.p(b, y, e),
-                    self.p(a, y, d),
+                    self.p(b, y + (0.50 if solid_parapet else 0), e),
+                    self.p(a, y + (0.50 if solid_parapet else 0), d),
                     mat,
                     hint,
                     ((0, 1), (1, 1), (1, 0), (0, 0)),
                 )
         if lod < 2:
             for (u, z), (v, w) in zip(front, front[1:]):
-                for h in (0.33, 0.78) if lod == 0 else (0.73,):
+                rails = (0.33, 0.78) if lod == 0 and not solid_parapet else (0.75,)
+                for h in rails:
                     self.k.seg_box(
                         self.p(u, y + h, z - 0.025),
                         self.p(v, y + h, w - 0.025),
@@ -269,13 +289,18 @@ def building(poly, height, lod):
                             x0 + 0.11, x1 - 0.11, 0.14, y1 - 0.59, 0.025, f"shop{(j+edge)%3}"
                         )
                         face.bar(mid - 0.032, mid + 0.032, 0.1, y1 - 0.5, 0.03, 0.095, "frame")
-                        face.panel(x0, x1, y1 - 0.61, y1 - 0.11, 0.045, "cobalt")
+                        # The cobalt portal is midway along rue d'Alsace. On Foch, the
+                        # gilt dentil band sits above the corner and the cream pilasters.
+                        fascia = "frieze" if pointed else ("shopframe" if j % 3 == 0 else "bronze")
+                        face.panel(x0, x1, y1 - 0.54, y1 - 0.11, 0.045, fascia)
                         face.bar(x0 + 0.013, x0 + 0.10, y0, y1 - 0.1, 0.03, 0.105, "shopframe")
                     face.bar(x0, x1, y1 - 0.10, y1, 0, 0.20, "coping")
                     continue
                 wide = step * (0.71 if edge == 6 else 0.55 if pointed else 0.46)
                 left, right = mid - wide * 0.5, mid + wide * 0.5
                 lo, hi = y0 + 0.36, y1 - 0.52
+                if floor >= 5:
+                    face.panel(x0 + 0.07, x1 - 0.07, hi + 0.06, y1 - 0.015, depth + 0.012, "fan")
                 if pointed and floor in (4, 5, 6, 7):
                     # Isolated shell-and-ray ornament sampled from an original mosaic pier.
                     for u, v in [(x0 + 0.055, left - 0.09), (right + 0.09, x1 - 0.055)]:
@@ -305,9 +330,9 @@ def building(poly, height, lod):
                         x1 + 0.025,
                         y0 + 0.18,
                         0.97 + depth if crown else 0.60 + depth,
-                        0.40 if crown else 0.13,
+                        0.23 if crown else (0.23 if floor >= 5 else 0.13),
                         pointed,
-                        "frieze" if crown else "sandstone",
+                        "frieze" if crown else ("gilt" if floor >= 5 else "sandstone"),
                         lod,
                     )
                 elif lod < 2:

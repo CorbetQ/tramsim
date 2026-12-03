@@ -97,6 +97,54 @@
         500
       ],
       "sha256": "1cbbfd133f6c473be20282022d83ac9e61cd795723061c0f86eee6f8a0484d6c"
+    },
+    {
+      "filename": "galerie-foch-mw014.jpg",
+      "provider": "Panoramax",
+      "id": "93a8eec0-747d-4ca2-aaf1-022ee13ecd60",
+      "author": "mw014",
+      "taken": "2026-04-19T12:52:23+00:00",
+      "license": "etalab-2.0",
+      "license_url": "https://alliance.numerique.gouv.fr/licence-ouverte-open-licence/",
+      "viewer": "https://panoramax.xyz/#pic=93a8eec0-747d-4ca2-aaf1-022ee13ecd60",
+      "api_metadata": "https://api.panoramax.xyz/api/collections/6cfaf0cd-0b68-45e1-a4b1-3b7904106c90/items/93a8eec0-747d-4ca2-aaf1-022ee13ecd60",
+      "source_url": "https://panoramax-storage-public-fast.s3.gra.perf.cloud.ovh.net/main-pictures/93/a8/ee/c0/747d-4ca2-aaf1-022ee13ecd60.jpg",
+      "source_sha256": "ba3d10acaa00e5d4740b988f2b5dd64289f5360a8faccc73f40f39f949229c8e",
+      "captured_lon_lat": [
+        -0.5497641,
+        47.4690214
+      ],
+      "horizontal_accuracy_m_as_reported": 4.0,
+      "derivation": "ffmpeg -i <source.jpg> -vf v360=input=equirect:output=flat:yaw=0:pitch=32:h_fov=95:v_fov=99:w=620:h=680:interp=lanczos -q:v 3 <output.jpg>",
+      "size_px": [
+        620,
+        680
+      ],
+      "sha256": "e9bf165696a859ebf50815b94224475432b5b4787db2c5b029fb45f6e829d6ea"
+    },
+    {
+      "filename": "balcons-foch-mw014.jpg",
+      "provider": "Panoramax",
+      "id": "fcd20f68-db7c-46d5-b90c-357336277332",
+      "author": "mw014",
+      "taken": "2026-04-19T11:21:24+00:00",
+      "license": "etalab-2.0",
+      "license_url": "https://alliance.numerique.gouv.fr/licence-ouverte-open-licence/",
+      "viewer": "https://panoramax.xyz/#pic=fcd20f68-db7c-46d5-b90c-357336277332",
+      "api_metadata": "https://api.panoramax.xyz/api/collections/cb350f02-a6ad-4afb-a8ac-1b721207a7c7/items/fcd20f68-db7c-46d5-b90c-357336277332",
+      "source_url": "https://panoramax-storage-public-fast.s3.gra.perf.cloud.ovh.net/main-pictures/fc/d2/0f/68/db7c-46d5-b90c-357336277332.jpg",
+      "source_sha256": "8ef5093434ede45192956f7f220895b2aa4d64db934294299e6685f1c25509b6",
+      "captured_lon_lat": [
+        -0.5494688,
+        47.4689982
+      ],
+      "horizontal_accuracy_m_as_reported": 4.0,
+      "derivation": "ffmpeg -i <source.jpg> -vf v360=input=equirect:output=flat:yaw=147.91049167439888:pitch=18:h_fov=66:v_fov=66:w=640:h=640 <output.jpg>",
+      "size_px": [
+        640,
+        640
+      ],
+      "sha256": "80e362653e517c922b91c05f05b9f22692d68c183c8819504fa04647c4828c01"
     }
   ]
 }

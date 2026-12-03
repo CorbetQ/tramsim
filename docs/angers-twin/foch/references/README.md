@@ -20,6 +20,8 @@ Le ministère de la Culture documente une construction en béton armé, huit niv
 
 **Foch–Maison Bleue.** Les arbres suivent deux limites lisibles, celle du quai et celle du trottoir commerçant. Les luminaires du quai ont une tête plate sur mât fin. L’immeuble face au quai comprend un rez-de-chaussée en retrait derrière des poteaux, des vitrines et de longs balcons clairs. Ce front bâti moderne aide à situer la Maison Bleue, plus loin au carrefour. Photo de mw014, 19 avril 2026, Licence Ouverte 2.0, extraite en perspective du panorama. [Panorama](https://panoramax.xyz/#pic=93a8eec0-747d-4ca2-aaf1-022ee13ecd60) · [Licence](https://alliance.numerique.gouv.fr/licence-ouverte-open-licence/).
 
+Les deux vues de la galerie permettent de suivre les poteaux depuis le trottoir et de distinguer les balcons de ceux de son voisin. [Galerie en face du quai](../arcades.md).
+
 ## Tracé et alignement
 
 Les deux vues zénithales IGN déjà archivées permettent de recouper l’axe du boulevard, les doubles voies axiales, les îlots de quai, les rives bâties et les ruptures d’alignement aux carrefours. Les ombres et les frondaisons recouvrent une partie du mobilier. L’archive indique une consultation le 14 novembre 2026. La date de prise de vue est inconnue. IGN BD ORTHO, Licence Ouverte 2.0. [Foch–Haras](../../../angers-stations/ign/19-foch-haras.webp) · [Foch–Maison Bleue](../../../angers-stations/ign/20-foch-maison-bleue.webp) · [Requêtes WMS archivées](../../../../tools/import/angers_station_references.json).

@@ -1,5 +1,33 @@
 [
   {
+    "file": "fan.jpg",
+    "commons": "File:Angers - maison bleue 03.jpg",
+    "original_sha256": "4ac548ac7f7ba0bf756bd11b212b21e5dfaa01e6d1b61fad891ba4c402478413",
+    "quad_tl_bl_br_tr_at_width_1040": [
+      [
+        665,
+        266
+      ],
+      [
+        666,
+        292
+      ],
+      [
+        749,
+        291
+      ],
+      [
+        748,
+        264
+      ]
+    ],
+    "size": [
+      256,
+      96
+    ],
+    "sha256": "d46a17c9445ef4e3a4f8de1ea1480bb8646fe7770dcdb24eae27184a3c41f73e"
+  },
+  {
     "file": "buff.jpg",
     "commons": "File:Angers - maison bleue 04.jpg",
     "original_sha256": "c2370f47e8dac36a321b770a51fdbddb8c924df9524f3b9d00bcd87327fbf9fa",

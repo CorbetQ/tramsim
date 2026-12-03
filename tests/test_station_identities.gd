@@ -15,7 +15,8 @@ func _run() -> void:
 	check(identity.stats.stations == 42 and identity.stats.platforms == 79, "42 arrêts et 79 emprises réelles")
 	# Ralliement (2 auvents, Grand Théâtre) : modèle dédié assets/models (LandmarkModels), plus construit ici
 	var dedicated := LandmarkModels.replaces_station(view, "Ralliement")
-	check(identity.stats.canopies == (76 if dedicated else 78) and identity.stats.landmarks == (43 if dedicated else 44), "abris et voisinages individuels construits (%d, %d)" % [identity.stats.canopies, identity.stats.landmarks])
+	var landmark_count := (43 if dedicated else 44) + int(GameEdition.id() == "angers") # galerie Foch–Maison Bleue
+	check(identity.stats.canopies == (76 if dedicated else 78) and identity.stats.landmarks == landmark_count, "abris et voisinages individuels construits (%d, %d)" % [identity.stats.canopies, identity.stats.landmarks])
 	check(not dedicated or view.get_node_or_null("landmark_models/angers_ralliement") != null, "Ralliement : modèle dédié instancié")
 	var finite := true; var culled := true; var vertices := 0; var ground_faces_up := true
 	for node in identity.find_children("*", "MeshInstance3D", true, false):

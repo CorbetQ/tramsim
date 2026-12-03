@@ -743,7 +743,7 @@ func _build_tile(k: Vector2i) -> Node3D:
 	var ground := Color.from_string(str(style.get("ground", "#cfcac0")), Color.GRAY)
 	# sol : maillage continu relief + voirie (TerrainView / RoadView), sinon grille de relief héritée
 	var gmesh: ArrayMesh = null
-	if terrain != null and terrain.has_tile(k): gmesh = RoadView.build(terrain, terrain.tile(k), k, style, _portal_cut)
+	if terrain != null and terrain.has_tile(k): gmesh = RoadView.build(terrain, terrain.tile(k), k, style, _portal_cut, city)
 	elif has_terrain and _ter_table.has(k): _terrain_mesh(S, k, ground)
 	elif terrain != null and table.has(k): _far_ground(S, k, ground)   # décor lointain allégé (light_tiles)
 	else: S.quad(Vector3(0, 0, 0), Vector3(tile_m, 0, 0), Vector3(tile_m, 0, tile_m), Vector3(0, 0, tile_m), ground, -1.0)

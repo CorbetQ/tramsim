@@ -5,8 +5,10 @@ extends SceneTree
 # Latitude, longitude, metres above local ground. The tram stays on line C for every pose.
 const POSES := [
 	{"id":"maison-bleue","station":"Foch-Maison Bleue","eye":[47.46929,-0.54920,2.1],"target":[47.46971,-0.54920,10.8],"hour":14.0,"fov":53.0,"offset":5.0},
-	{"id":"mosaique","station":"Foch-Maison Bleue","eye":[47.46945,-0.54903,2.0],"target":[47.46967,-0.54920,12.4],"hour":14.0,"fov":52.0,"offset":5.0},
+	{"id":"mosaique","station":"Foch-Maison Bleue","eye":[47.46945,-0.54903,2.0],"target":[47.46967,-0.54920,19.5],"hour":14.0,"fov":52.0,"offset":5.0},
 	{"id":"boulevard","station":"Foch-Maison Bleue","eye":[47.46844,-0.55018,14.0],"target":[47.46947,-0.54905,4.0],"hour":15.0,"fov":55.0,"offset":5.0},
+	{"id":"facade-foch","station":"Foch-Maison Bleue","eye":[47.4688653,-0.5496139,2.45],"target":[47.4690484,-0.54989384,15.0],"hour":15.0,"fov":63.0,"offset":5.0},
+	{"id":"arcades","station":"Foch-Maison Bleue","eye":[47.4690214,-0.5497641,2.30],"target":[47.4690484,-0.54989384,4.3],"hour":15.0,"fov":64.0,"offset":5.0},
 	{"id":"haras","station":"Foch-Haras","eye":[47.4670478,-0.5524129,2.25],"target":[47.4669135,-0.5521245,5.5],"hour":15.0,"fov":45.0,"offset":5.0},
 	{"id":"haras-quai","station":"Foch-Haras","eye":[47.46661,-0.55280,2.0],"target":[47.46685,-0.55229,4.2],"hour":16.0,"fov":60.0,"offset":25.0},
 	{"id":"heure-bleue","station":"Foch-Maison Bleue","eye":[47.46929,-0.54920,2.1],"target":[47.46971,-0.54920,10.8],"hour":20.5,"fov":53.0,"offset":5.0},

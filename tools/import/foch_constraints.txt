@@ -1,0 +1,3 @@
+# Byte-for-byte FSF1 mesh generation; the official Shapely wheel embeds GEOS 3.14.1.
+shapely==2.2.0
+numpy==2.5.4

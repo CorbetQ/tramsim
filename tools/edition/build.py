@@ -313,6 +313,8 @@ def stage(root: Path, output: Path, platform: str) -> dict:
                 continue
             if platform == "mobile" and relative.startswith("assets/textures/pbr/") and path.name.endswith("_2k.jpg"):
                 continue
+            if platform == "mobile" and relative == "data/station_models/angers_foch/angers_maison_bleue_lod0.glb":
+                continue
             selected.add(relative)
     selected.update(("project.godot", "export_presets.cfg", "icon.svg", "CREDITS.md", "README.md"))
     for path in (root / "docs/windows").glob("*"):

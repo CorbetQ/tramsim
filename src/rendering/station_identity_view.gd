@@ -4,6 +4,7 @@ extends Node3D
 ## The platform/track graph is preserved. Model details are culled independently on mobile.
 const HarasFrontage := preload("res://src/rendering/haras_frontage.gd")
 
+const FochArcades := preload("res://src/rendering/foch_arcades.gd")
 const FochQuays := preload("res://src/rendering/foch_quays.gd")
 var _foch_tactile: ShaderMaterial
 var view: LineView
@@ -175,6 +176,9 @@ func build_sites() -> void:
 				continue # The two surveyed platform back edges now own this guardrail.
 			_item(owner, item)
 		for landmark in profile.get("landmarks", []): _landmark(owner, landmark)
+		if GameEdition.id() == "angers" and profile.id == "foch-maison-bleue":
+			FochArcades.new().build(self, owner)
+			stats.landmarks += 1
 		stats.stations += 1
 	if not data.is_empty() and not view.net.meta.get("depots", []).is_empty(): _depot_context()
 
@@ -363,16 +367,19 @@ func _solid(_parent: Node3D, poly: PackedVector2Array, base: float, height_: flo
 		g.quad(_v(a, base), _v(b, base), _v(b, base + height_), _v(a, base + height_), wall)
 	return g
 
+const MAISON_BLEUE_LOD := "res://data/station_models/angers_foch/angers_maison_bleue_lod%d.glb"
+const MAISON_BLEUE_RANGES := [0.0, 68.0, 185.0, 520.0]
+
 ## Each GLB is an offline batch of the same georeferenced envelope. Mobile starts
 ## with the middle mesh. Imported mipmaps carry the tesserae between LODs.
 func _maison_bleue(owner: Node3D, anchor: Vector3) -> bool:
-	var start := 1 if LandmarkModels.mobile_content() else 0
+	var start := 1 if LandmarkModels.mobile_content() or not ResourceLoader.exists(MAISON_BLEUE_LOD % 0) else 0
 	var building := Node3D.new()
 	building.name = "MaisonBleue"
 	building.position = anchor
 	if view.city: building.scale.x = view.city._x_scale
 	for lod in range(start, 3):
-		var path := "res://data/station_models/angers_foch/angers_maison_bleue_lod%d.glb" % lod
+		var path := MAISON_BLEUE_LOD % lod
 		var scene := load(path) as PackedScene if ResourceLoader.exists(path) else null
 		if scene == null:
 			building.free()
@@ -380,10 +387,9 @@ func _maison_bleue(owner: Node3D, anchor: Vector3) -> bool:
 		var instance := scene.instantiate() as Node3D
 		instance.name = "LOD%d" % lod
 		building.add_child(instance)
-		var thresholds := [0.0, 68.0, 185.0, 520.0]
 		for child: MeshInstance3D in instance.find_children("*", "MeshInstance3D", true, false):
-			child.visibility_range_begin = 0.0 if lod == start else thresholds[lod]
-			child.visibility_range_end = thresholds[lod + 1]
+			child.visibility_range_begin = 0.0 if lod == start else MAISON_BLEUE_RANGES[lod]
+			child.visibility_range_end = MAISON_BLEUE_RANGES[lod + 1]
 			child.visibility_range_begin_margin = 3.0
 			child.visibility_range_end_margin = 3.0
 	owner.add_child(building)

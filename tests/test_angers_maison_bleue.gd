@@ -35,12 +35,16 @@ func _run() -> void:
 		for ll in model.footprint: expected += sites._point(ll)
 		expected /= model.footprint.size()
 		check(expected.distance_to(Vector2(building.position.x,building.position.z)) < 0.02, "IGN footprint anchor")
-		check(building.has_node("LOD0") == (not mobile), "near PC mesh withheld for Mobile")
+		var high_detail := not LandmarkModels.mobile_content() and ResourceLoader.exists(StationIdentityView.MAISON_BLEUE_LOD % 0)
+		check(building.has_node("LOD0") == high_detail, "near PC mesh withheld for mobile and reduced packages")
+		check(building.get_child_count() == (3 if high_detail else 2), "complete LOD chain")
 		var last_count := 1000000
 		var last_end := 0.0
 		for instance in building.get_children():
 			var meshes := instance.find_children("*","MeshInstance3D",true,false)
 			check(meshes.size() == 1, "batched scene mesh")
+			if meshes.size() != 1:
+				continue
 			var mi: MeshInstance3D = meshes[0]
 			var count := 0
 			check(mi.mesh.get_surface_count() <= 3,"no more than three material batches")

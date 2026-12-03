@@ -53,6 +53,21 @@ class AngersEditionBuildTests(unittest.TestCase):
         for path in reached:
             self.assertTrue((self.pc / path).is_file(), path)
 
+    def test_foch_meshes_and_atlas_survive_staging(self):
+        sector = "data/station_models/angers_foch"
+        near = f"{sector}/angers_maison_bleue_lod0.glb"
+        atlas = f"{sector}/angers_maison_bleue_atlas.jpg"
+        self.assertTrue((self.pc / near).is_file())
+        self.assertFalse((self.mobile / near).exists())
+        self.assertFalse((self.mobile / (near + ".import")).exists())
+        for project in (self.pc, self.mobile):
+            for lod in (1, 2):
+                mesh = f"{sector}/angers_maison_bleue_lod{lod}.glb"
+                self.assertEqual(edition.resource_dependencies(project / mesh, mesh), {atlas})
+                self.assertTrue((project / (mesh + ".import")).is_file())
+            self.assertTrue((project / atlas).is_file())
+            self.assertIn("mipmaps/generate=true", (project / (atlas + ".import")).read_text())
+
     def test_platform_texture_payload_and_local_identity(self):
         self.assertTrue(edition.validate(self.mobile)["ok"])
         self.assertTrue((self.pc / "assets/textures/pbr/albedo_2k.jpg").is_file())

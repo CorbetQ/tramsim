@@ -1,0 +1,331 @@
+{
+  "base": "cd807f0bb44be8407416e9619532bb157705c05b",
+  "godot": "4.6.3",
+  "driver": "Mesa llvmpipe",
+  "vues": [
+    {
+      "id": "maison-bleue",
+      "pose": {
+        "eye": [
+          47.46929,
+          -0.5492,
+          2.1
+        ],
+        "fov": 53.0,
+        "hour": 14.0,
+        "id": "maison-bleue",
+        "offset": 5.0,
+        "station": "Foch-Maison Bleue",
+        "target": [
+          47.46971,
+          -0.5492,
+          10.8
+        ]
+      },
+      "resolution": [
+        1600,
+        900
+      ],
+      "renderer": "gl_compatibility",
+      "textures": "high",
+      "avant": {
+        "draw_calls": 273,
+        "primitives": 818952,
+        "sha256": "01a9cd9c491bc30880699959a8e2b473f28d14f7b13a21cf55fc722519fae9be"
+      },
+      "apres": {
+        "draw_calls": 277,
+        "primitives": 834024,
+        "sha256": "755776a9a839f2e06ea311bd9d14096868984971eca33d2e8a60e1854aed58e8"
+      }
+    },
+    {
+      "id": "mosaique",
+      "pose": {
+        "eye": [
+          47.46945,
+          -0.54903,
+          2.0
+        ],
+        "fov": 52.0,
+        "hour": 14.0,
+        "id": "mosaique",
+        "offset": 5.0,
+        "station": "Foch-Maison Bleue",
+        "target": [
+          47.46967,
+          -0.5492,
+          19.5
+        ]
+      },
+      "resolution": [
+        1600,
+        900
+      ],
+      "renderer": "gl_compatibility",
+      "textures": "high",
+      "avant": {
+        "draw_calls": 159,
+        "primitives": 751434,
+        "sha256": "07240ecda3b83c8ef77d373ebe3142f9d4d63c9bb94c5a3d3ef1ab86f28cd6ad"
+      },
+      "apres": {
+        "draw_calls": 162,
+        "primitives": 767836,
+        "sha256": "45aa0274ed4f2020248d6e88c7d4008f5d7b20b37146076f88cad8fcd095fded"
+      }
+    },
+    {
+      "id": "boulevard",
+      "pose": {
+        "eye": [
+          47.46844,
+          -0.55018,
+          14.0
+        ],
+        "fov": 55.0,
+        "hour": 15.0,
+        "id": "boulevard",
+        "offset": 5.0,
+        "station": "Foch-Maison Bleue",
+        "target": [
+          47.46947,
+          -0.54905,
+          4.0
+        ]
+      },
+      "resolution": [
+        1600,
+        900
+      ],
+      "renderer": "gl_compatibility",
+      "textures": "high",
+      "avant": {
+        "draw_calls": 588,
+        "primitives": 940682,
+        "sha256": "097d41bd1ca53524e2f841886e3add9ea7fc6938700bfde035720c88537b189f"
+      },
+      "apres": {
+        "draw_calls": 578,
+        "primitives": 915619,
+        "sha256": "fb1247d78bcdc2e53e6608968e48e6eff914660055179a6dae1adc50f4efe826"
+      }
+    },
+    {
+      "id": "facade-foch",
+      "pose": {
+        "eye": [
+          47.4688653,
+          -0.5496139,
+          2.45
+        ],
+        "fov": 63.0,
+        "hour": 15.0,
+        "id": "facade-foch",
+        "offset": 5.0,
+        "station": "Foch-Maison Bleue",
+        "target": [
+          47.4690484,
+          -0.54989384,
+          15.0
+        ]
+      },
+      "resolution": [
+        1600,
+        900
+      ],
+      "renderer": "gl_compatibility",
+      "textures": "high",
+      "avant": {
+        "draw_calls": 483,
+        "primitives": 909816,
+        "sha256": "251650c5741a44194fba3d8097f1b53ef697770d8315935ce5ee8b84976d3810"
+      },
+      "apres": {
+        "draw_calls": 481,
+        "primitives": 867234,
+        "sha256": "a1aa7f8603a564aa7597ddfea81a13f7927ba34fb0d3b68b7e8bba9f56984dc5"
+      }
+    },
+    {
+      "id": "arcades",
+      "pose": {
+        "eye": [
+          47.4690214,
+          -0.5497641,
+          2.3
+        ],
+        "fov": 64.0,
+        "hour": 15.0,
+        "id": "arcades",
+        "offset": 5.0,
+        "station": "Foch-Maison Bleue",
+        "target": [
+          47.4690484,
+          -0.54989384,
+          4.3
+        ]
+      },
+      "resolution": [
+        1600,
+        900
+      ],
+      "renderer": "gl_compatibility",
+      "textures": "high",
+      "avant": {
+        "draw_calls": 353,
+        "primitives": 839296,
+        "sha256": "3890efb66f0f106a55a5178e1d7f6db3bfa85a0e77fd8d1e9ff1f495ae3d8094"
+      },
+      "apres": {
+        "draw_calls": 358,
+        "primitives": 816025,
+        "sha256": "f28d93ab237a6775f289c1f1b10608f7251e94772f43a528d9cf18a33b4bd421"
+      }
+    },
+    {
+      "id": "haras",
+      "pose": {
+        "eye": [
+          47.4670478,
+          -0.5524129,
+          2.25
+        ],
+        "fov": 45.0,
+        "hour": 15.0,
+        "id": "haras",
+        "offset": 5.0,
+        "station": "Foch-Haras",
+        "target": [
+          47.4669135,
+          -0.5521245,
+          5.5
+        ]
+      },
+      "resolution": [
+        1600,
+        900
+      ],
+      "renderer": "gl_compatibility",
+      "textures": "high",
+      "avant": {
+        "draw_calls": 188,
+        "primitives": 546819,
+        "sha256": "0798e28131747451600206b0101e2322fb7d8a2eb9bbd5b72ec6d1b049a12d23"
+      },
+      "apres": {
+        "draw_calls": 191,
+        "primitives": 554421,
+        "sha256": "160586b5ea99832e1bd2dcac25954af7b86816b634e29e188d7920b1b578aa50"
+      }
+    },
+    {
+      "id": "haras-quai",
+      "pose": {
+        "eye": [
+          47.46661,
+          -0.5528,
+          2.0
+        ],
+        "fov": 60.0,
+        "hour": 16.0,
+        "id": "haras-quai",
+        "offset": 25.0,
+        "station": "Foch-Haras",
+        "target": [
+          47.46685,
+          -0.55229,
+          4.2
+        ]
+      },
+      "resolution": [
+        1600,
+        900
+      ],
+      "renderer": "gl_compatibility",
+      "textures": "high",
+      "avant": {
+        "draw_calls": 565,
+        "primitives": 921968,
+        "sha256": "454bea2301c000fa9bb8f22fabde3ee161eedc1926def8b96956611ea2b015c2"
+      },
+      "apres": {
+        "draw_calls": 569,
+        "primitives": 937726,
+        "sha256": "815e6aced38bf1a3cb08189677bc37c085c9b52f566764116937af303396ec50"
+      }
+    },
+    {
+      "id": "heure-bleue",
+      "pose": {
+        "eye": [
+          47.46929,
+          -0.5492,
+          2.1
+        ],
+        "fov": 53.0,
+        "hour": 20.5,
+        "id": "heure-bleue",
+        "offset": 5.0,
+        "station": "Foch-Maison Bleue",
+        "target": [
+          47.46971,
+          -0.5492,
+          10.8
+        ]
+      },
+      "resolution": [
+        1600,
+        900
+      ],
+      "renderer": "gl_compatibility",
+      "textures": "high",
+      "avant": {
+        "draw_calls": 268,
+        "primitives": 679753,
+        "sha256": "e0b7287b718e7bbc967662afc910a8638400c3523f1985393f168ee726bcae28"
+      },
+      "apres": {
+        "draw_calls": 271,
+        "primitives": 702694,
+        "sha256": "1aa21242e87bd7988267961808c534486a188b1c1c868d25c7f7263579b4dfc2"
+      }
+    },
+    {
+      "id": "foch-aerien",
+      "pose": {
+        "eye": [
+          47.46849,
+          -0.5489,
+          100.0
+        ],
+        "fov": 60.0,
+        "hour": 14.0,
+        "id": "foch-aerien",
+        "offset": 13.0,
+        "station": "Foch-Maison Bleue",
+        "target": [
+          47.46913,
+          -0.54958,
+          0.0
+        ]
+      },
+      "resolution": [
+        1600,
+        900
+      ],
+      "renderer": "gl_compatibility",
+      "textures": "high",
+      "avant": {
+        "draw_calls": 508,
+        "primitives": 851393,
+        "sha256": "1641e6a32cb3550958a203752ba3bea60dfc0360a2c34d7f3d875b6b4ff87426"
+      },
+      "apres": {
+        "draw_calls": 491,
+        "primitives": 832547,
+        "sha256": "fa9792e3ffa2b8afd7d3a278bae5430d741cd8857fd6f8cf8eb19c6535ed836c"
+      }
+    }
+  ]
+}

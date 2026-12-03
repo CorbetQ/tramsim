@@ -96,3 +96,6 @@ couleur uniquement ; elles ne sont pas distribuées.
 - Maison Bleue : monument historique PA49000016, ministère de la Culture.
 Les modèles sont des reconstructions stylisées originales, à partir des empreintes géographiques et
 références citées ; les décors photographiques propriétaires ne sont pas incorporés aux textures.
+
+Angers, boulevard Foch. Axes des aménagements cyclables : Direction Transports Déplacements, Angers Loire Métropole (extrait du 03/12/2026). Base dérivée Finitions Foch sous ODbL 1.0. https://data.angers.fr/explore/dataset/voies-cyclables-angers-loire-metropole/ — https://opendatacommons.org/licenses/odbl/1-0/
+IGN BD ORTHO et BD TOPO, Licence Ouverte 2.0. Vues de référence des revêtements : mw014, Panoramax, 19/04/2026 (liens et licences dans docs/angers-twin/foch/references/origine.json).

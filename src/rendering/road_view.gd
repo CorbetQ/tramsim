@@ -15,6 +15,7 @@ extends RefCounted
 ## surface surélevée (trottoir, îlot) et une surface au niveau de la chaussée. Les marquages (axes discontinus,
 ## rives, passages piétons, lignes d'arrêt) sont des décalques posés sur le maillage (altitude exacte du triangle).
 
+const FochGround := preload("res://src/rendering/foch_ground.gd")
 const BORDURE := 0.15
 const DECAL := 0.03
 # identifiants de surface (tools/import/road_mesh.py MAT)
@@ -139,7 +140,7 @@ class _Out:
 		return m
 
 ## Maillage du sol d'une tuile (repère tuile). `cut` : zones sans sol (portails de tunnel), repère de la ville.
-static func build(tv: TerrainView, t: TerrainView.Tile, k: Vector2i, style: Dictionary, cut: TrackView.KeepOut) -> ArrayMesh:
+static func build(tv: TerrainView, t: TerrainView.Tile, k: Vector2i, style: Dictionary, cut: TrackView.KeepOut, city: String = "") -> ArrayMesh:
 	var pal := palette(style)
 	var out := _Out.new()
 	var origin := Vector2(k.x, k.y) * tv.tile_m
@@ -150,6 +151,7 @@ static func build(tv: TerrainView, t: TerrainView.Tile, k: Vector2i, style: Dict
 		var e: Array = pal[i]
 		var col: Color = e[0]; col.a = _legacy_a(e[1])
 		cols.append(col); ids.append(Vector2(float(e[1]) + float(i) / 1024.0, 0.0))
+	var finishes := FochGround.for_tile(city, k)
 	var nt := t.mat.size()
 	for i in nt:
 		var code := t.mat[i]
@@ -164,7 +166,8 @@ static func build(tv: TerrainView, t: TerrainView.Tile, k: Vector2i, style: Dict
 		fn = fn.normalized()
 		var id := ids[m]
 		if raised: id.y = BORDURE
-		out.triangle(a + up, b + up, c + up, fn, cols[m], id)
+		if not finishes.has(i) or not FochGround.draw(finishes[i], t, i, m, a + up, b + up, c + up, fn, cols[m], id, out.triangle):
+			out.triangle(a + up, b + up, c + up, fn, cols[m], id)
 		var curb := code >> 5
 		if raised and curb != 0:
 			var corners := [a, b, c]

@@ -1,0 +1,132 @@
+{
+  "source": "Angers Loire Métropole, Direction Transports Déplacements · Infrastructures cyclables",
+  "url": "https://data.angers.fr/explore/dataset/voies-cyclables-angers-loire-metropole/",
+  "license": "ODbL 1.0",
+  "license_url": "https://opendatacommons.org/licenses/odbl/1-0/",
+  "consulted": "2026-12-03",
+  "axis_segments": [
+    {
+      "id_voie": "548",
+      "libvoi": "Boulevard du maréchal Foch",
+      "velo_type": "COULOIR BUS+VELO",
+      "circulatio": "UNIDIRECTIONNEL",
+      "date_maj": "2026-04-27",
+      "lonlat": [
+        [
+          -0.5526787106,
+          47.4665724467
+        ],
+        [
+          -0.5511670125,
+          47.4677127394
+        ]
+      ]
+    },
+    {
+      "id_voie": "548",
+      "libvoi": "Boulevard du maréchal Foch",
+      "velo_type": "COULOIR BUS+VELO",
+      "circulatio": "UNIDIRECTIONNEL",
+      "date_maj": "2026-04-27",
+      "lonlat": [
+        [
+          -0.5509471704,
+          47.467878564
+        ],
+        [
+          -0.5503993354,
+          47.4682917811
+        ]
+      ]
+    },
+    {
+      "id_voie": "548",
+      "libvoi": "Boulevard du maréchal Foch",
+      "velo_type": "COULOIR BUS+VELO",
+      "circulatio": "UNIDIRECTIONNEL",
+      "date_maj": "2026-04-27",
+      "lonlat": [
+        [
+          -0.5503067881,
+          47.4683615863
+        ],
+        [
+          -0.5498980464,
+          47.4686698823
+        ]
+      ]
+    },
+    {
+      "id_voie": "548",
+      "libvoi": "Boulevard du maréchal Foch",
+      "velo_type": "COULOIR BUS+VELO",
+      "circulatio": "UNIDIRECTIONNEL",
+      "date_maj": null,
+      "lonlat": [
+        [
+          -0.5502411414,
+          47.4686960865
+        ],
+        [
+          -0.5529077317,
+          47.4667251678
+        ]
+      ]
+    },
+    {
+      "id_voie": "548",
+      "libvoi": "Boulevard du maréchal Foch",
+      "velo_type": "BANDE CYCLABLE",
+      "circulatio": "UNIDIRECTIONNEL",
+      "date_maj": "2026-04-27",
+      "lonlat": [
+        [
+          -0.5497648213,
+          47.4687587867
+        ],
+        [
+          -0.5493098828,
+          47.4691004555
+        ]
+      ]
+    },
+    {
+      "id_voie": "548",
+      "libvoi": "Boulevard du maréchal Foch",
+      "velo_type": "BANDE CYCLABLE",
+      "circulatio": "UNIDIRECTIONNEL",
+      "date_maj": null,
+      "lonlat": [
+        [
+          -0.549424899,
+          47.4692993424
+        ],
+        [
+          -0.5502411414,
+          47.4686960865
+        ]
+      ]
+    },
+    {
+      "id_voie": "548",
+      "libvoi": "Boulevard du maréchal Foch",
+      "velo_type": "COULOIR BUS+VELO",
+      "circulatio": "UNIDIRECTIONNEL",
+      "date_maj": null,
+      "lonlat": [
+        [
+          -0.5490875017,
+          47.4692689123
+        ],
+        [
+          -0.5481812997,
+          47.4699443556
+        ],
+        [
+          -0.5478145799,
+          47.4702145178
+        ]
+      ]
+    }
+  ]
+}

@@ -5,7 +5,7 @@ Branche : `codex/angers-digital-twin`. Base auditée :
 Windows x64/ARM64 et la refonte PBR. Cette édition conserve les systèmes du jeu
 et les sources générales. Elle ne prétend pas avoir relevé toute la ville.
 
-[Télécharger TramSim Angers 0.13.2 pour Android, Windows ARM64 et x64](https://github.com/CorbetQ/tramsim/releases/tag/angers-v0.13.2-build.47087506232).
+[Télécharger les préversions Angers pour Android, Windows ARM64 et x64](https://github.com/CorbetQ/tramsim/releases?q=angers-v&expanded=true).
 
 ## Utiliser et produire
 
@@ -13,6 +13,7 @@ et les sources générales. Elle ne prétend pas avoir relevé toute la ville.
 - [Validation exécutée et travail restant](VALIDATION.md).
 - [Géodésie, données et lacunes mesurées](GEODATA.md).
 - [Deux extraits réels MNT LiDAR HD et comparaison au terrain actuel](LIDAR-PILOT.md).
+- [Boulevard Foch en jeu, comparaisons avant/après et photographies géolocalisées](foch/README.md).
 - [Comparaisons visuelles et photos réelles](visual/VISUAL.md).
 - [Auditeurs et démonstrations du vrai mixage Godot](../audio-studio/angers-listeners.md).
 

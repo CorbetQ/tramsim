@@ -16,7 +16,7 @@ static func center(pts: Array) -> Vector2:
 static func boarding_direction(platforms: Array, way: int) -> Vector2:
 	# The mission graph can split a rail mid-platform. Its nearest endpoint is
 	# not a reliable transverse direction; both platform edges are mapped here.
-	if not PAIRS.has(way): return Vector2.ZERO
+	if not PAIRS.has(way) or GameEdition.id() != "angers": return Vector2.ZERO
 	var centers := {}
 	for pf in platforms:
 		centers[int(pf.osm_way)] = center(pf.pts)
@@ -67,8 +67,11 @@ static func edges(site: StationIdentityView, owner: Node3D, top: PackedVector3Ar
 	# the track centreline from the old manually centred furniture record.
 	a = top[back]
 	b = top[(back + 1) % top.size()]
+	var southwest := a if a.x < b.x else b
+	var northeast := b if a.x < b.x else a
+	_planting(detail, southwest.lerp(northeast, .35), southwest.lerp(northeast, .70), -inward)
 	var inner := (b - a).normalized()
-	var inside := Vector3(facing.x, 0, facing.y) * .10
+	var inside := -inward * .10
 	a += inner * 2.0 + inside
 	b += inside - inner * 2.0
 	var bays := maxi(1, roundi(a.distance_to(b) / 2.25))
@@ -76,6 +79,37 @@ static func edges(site: StationIdentityView, owner: Node3D, top: PackedVector3Ar
 		site._pole(detail, a.lerp(b, float(i) / bays), 1.06, .034, FRAME)
 	for h in [.32, .68, 1.02]:
 		site._beam(detail, a + Vector3.UP * h, b + Vector3.UP * h, .041, .045, FRAME)
+
+static func _planting(g: LineView._Geo, a: Vector3, b: Vector3, inside: Vector3) -> void:
+	# Two approx. 7 m troughs. On both georeferenced orthophotos the strip of
+	# vegetation occupies the central third, between shelter and clear approach.
+	var soil := Color("#4b4439")
+	var wall := Color("#454b47")
+	var foliage := [Color("#44583c"), Color("#62754c"), Color("#546c40"), Color("#66784e")]
+	for part in 2:
+		var start := a.lerp(b, .50 * part + .008) + inside * .16
+		var end := a.lerp(b, .50 * part + .495) + inside * .16
+		var width := inside * .53
+		var lip := Vector3.UP * .28
+		g.quad(start, end, end + lip, start + lip, wall)
+		g.quad(end + width, start + width, start + width + lip, end + width + lip, wall)
+		g.quad(start + width, start, start + lip, start + width + lip, wall)
+		g.quad(end, end + width, end + width + lip, end + lip, wall)
+		g.quad(start + lip, end + lip, end + width + lip, start + width + lip, soil)
+		var bays := ceili(start.distance_to(end) / .48)
+		# Adjacent faceted sections share a crest, with small irregularities in
+		# width and height so the low planted hedge catches the light.
+		var last_crown := Vector3.ZERO
+		for i in bays + 1:
+			var p := start.lerp(end, float(i) / bays) + lip
+			var crown := p + inside * (.26 + .061 * sin(i * 2.7 + part)) + Vector3.UP * (.19 + .083 * sin(i * 1.67 + part))
+			if i > 0:
+				var previous := start.lerp(end, float(i - 1) / bays) + lip
+				g.quad(previous + inside * .025, p + inside * .025, crown, last_crown, foliage[(i + part) % foliage.size()])
+				g.quad(last_crown, crown, p + width - inside * .025, previous + width - inside * .025, foliage[(i + 2 + part) % foliage.size()])
+			if i == 0 or i == bays:
+				g.tri(p + inside * .025, p + width - inside * .025, crown, foliage[0])
+			last_crown = crown
 
 static func shelter(site: StationIdentityView, owner: Node3D, profile: Dictionary, model: Dictionary, footprint: PackedVector2Array, facing: Vector2) -> void:
 	var f := site._frame(footprint)
