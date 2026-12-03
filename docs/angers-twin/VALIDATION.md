@@ -4,7 +4,35 @@ Le code livré étend le jeu existant. Il s'agit d'une édition Angers autonome 
 d'un premier secteur amélioré, pas d'une déclaration de jumeau intégral relevé.
 Les fichiers sources des autres villes et les banques approuvées sont conservés.
 
-## Exécuté réellement dans l'environnement de travail
+## Qualification du 3 décembre 2026
+
+Le build du commit `69ac1db` embarque le positionnement du voyageur sur les quais et la
+réutilisation du classement des secteurs ferroviaires. Les 42 destinations passent le contrôle
+géométrique. Avec l'ancien départ, 22 destinations se trouvaient en dehors du quai associé.
+[Capture à Allonneau-Dunant](visual/captures/allonneau-dunant-aerien.jpg).
+
+L'APK de la CI pèse 135 293 544 octets. Chaque PCK Windows pèse 273 101 688 octets.
+Les contrôles ont vérifié 123 empreintes JSON/BIN dans chacun des trois paquets.
+Les runners Windows x64 et ARM64 ont lancé la version portable, installé le MSI, démarré
+l'application installée, réparé puis désinstallé le produit. Le moteur a conservé sa signature
+Authenticode valide. Les MSI sont distribués sans signature de projet. La CI a utilisé une
+clé de développement temporaire pour l'APK. Une mise à jour Android sur place exige la même
+clé ; conserver une copie des sauvegardes avant toute désinstallation.
+
+La suite historique s’est terminée avec succès en CI, avec 143 tests Python, 149 réseaux
+validés et 5 879 tuiles contrôlées dans 28 villes. La préversion publique propose cinq
+téléchargements. Le 3 décembre, une requête HTTP anonyme partielle sur chacun a renvoyé
+206 avec la signature binaire attendue (ZIP/APK ou MSI).
+[Télécharger la préversion Angers](https://github.com/CorbetQ/tramsim/releases/tag/angers-v0.13.2-build.47087506232).
+
+Les suites de rendu locale et CI ont chacune validé 246 assertions sur 47 cadrages des 12 réseaux, avec Godot
+4.6.3, Compatibility et llvmpipe à 1280 × 720. Sur les 40 cadrages au contenu Mobile, les
+maximums sont 474 appels de dessin et 512 094 triangles. La qualification d'un téléphone ou
+du GPU Snapdragon reste à effectuer. Le premier échec historique avait été tronqué ; les
+journaux complets de chaque groupe de vues sont désormais conservés.
+[Compilation et rapports natifs](https://github.com/CorbetQ/tramsim/actions/runs/47087506232).
+
+## Mesures de l'instantané du 2 décembre
 
 - 39 tests Python Angers, sans saut avec l'environnement géographique existant ;
   ils couvrent géodésie, staging, APK, routage CI et MNT réels.

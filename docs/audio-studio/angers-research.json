@@ -31,5 +31,38 @@
       "usage": "visual reference; verify rights per file"
     }
   ],
-  "policy": "Originals and approved profiles preserved; no candidate activation, YouTube extraction, inference or paid service."
+  "policy": "Originals and approved profiles preserved; no candidate activation, YouTube extraction, inference or paid service.",
+  "follow_up": {
+    "date_utc": "2026-12-03",
+    "scope": "Public metadata and sound descriptions; no new audio obtained or auditioned.",
+    "findings": [
+      {
+        "provider": "Angers sonore / Agrocampus",
+        "url": "https://angersonore.wordpress.com/place-du-ralliement/",
+        "description": "The field notes identify tram warnings at the square. No explicit redistribution terms or stock series verified."
+      },
+      {
+        "provider": "Angers sonore / Agrocampus",
+        "url": "https://angersonore.wordpress.com/boulevard-foch/",
+        "description": "The itinerary identifies a tram ride. No explicit redistribution terms or stock series verified."
+      },
+      {
+        "provider": "Radio Aporee / Internet Archive",
+        "url": "https://archive.org/details/aporee_52899_60446",
+        "description": "Fourteen Angers-localized entries were found, marked Public Domain Mark 1.0; this is not a CC0 dedication or CC BY grant. No exact Citadis recording identified."
+      },
+      {
+        "provider": "Freesound",
+        "url": "https://freesound.org/people/arnaud%20coutancier/sounds/577270/",
+        "description": "Two Angers ambiences identified with a non-commercial restriction."
+      },
+      {
+        "provider": "Wikimedia Commons",
+        "url": "https://commons.wikimedia.org/wiki/Category:Tram_transport_in_Angers",
+        "description": "No sound/video candidates in the recursive category search or geolocation search within 10 km."
+      }
+    ],
+    "downloaded_assets": [],
+    "approved_routing_changed": false
+  }
 }

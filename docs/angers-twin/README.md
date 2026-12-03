@@ -5,6 +5,8 @@ Branche : `codex/angers-digital-twin`. Base auditée :
 Windows x64/ARM64 et la refonte PBR. Cette édition conserve les systèmes du jeu
 et les sources générales. Elle ne prétend pas avoir relevé toute la ville.
 
+[Télécharger TramSim Angers 0.13.2 pour Android, Windows ARM64 et x64](https://github.com/CorbetQ/tramsim/releases/tag/angers-v0.13.2-build.47087506232).
+
 ## Utiliser et produire
 
 - [Installation, staging, exports et CI](BUILD.md).
