@@ -3,9 +3,10 @@
 Ce lot apporte un repère de préparation Lambert-93, un adaptateur réversible du
 repère livré et un audit reproductible des données existantes. Il ne remplace ni
 les rails, ni les bâtiments, ni les textures, ni les sauvegardes. Le jeu conserve
-ses coordonnées actuelles. Les seuls nouveaux éléments IGN consultés sont
-**3 922 octets de métadonnées** de deux dalles ; aucun nuage, raster ou nouveau
-GTFS n'a été importé dans le jeu.
+ses coordonnées actuelles. L’audit initial a consulté 3 922 octets de métadonnées IGN.
+Deux extraits ultérieurs de terrain à 50 cm ont été comparés aux hauteurs du jeu
+au Ralliement et à Foch. Le terrain embarqué conserve ses données initiales.
+[Mesures et provenance des extraits](LIDAR-PILOT.md).
 
 Le [registre](../../data/geography/angers_twin.json) fixe 21 fichiers par SHA256,
 taille, provenance, licence et limites. Le [rapport JSON](geodata-audit.json)
@@ -41,6 +42,11 @@ Cette commande modifie les hashes du registre et le rapport, jamais les couches
 cartographiques. Ne pas l'utiliser pour faire disparaître une divergence sans
 en comprendre la cause. Les dates, licences et limites du registre demandent
 toujours une revue ; elles ne sont pas inventées par le calcul d'un hash.
+
+L’inventaire relie les stations du jeu aux quais par l’identifiant numérique de leur voie OSM.
+Cette jointure retrouve les deux quais d’Avrillé-Ardenne, de Hauts de St-Aubin, de St-Gilles et
+de St-Serge Université malgré leurs variantes de nom. Elle contrôle l’affectation des 79 quais aux
+42 stations et signale les identifiants absents, inconnus ou affectés plusieurs fois.
 
 ## Contrat de coordonnées
 
@@ -151,7 +157,7 @@ séparée du sol, du tablier, de la plateforme et des quais.
   [réponse de catalogue conservée](lidar-metadata-sample.json) pour les dalles
   `0432-6714` et `0432-6715`, acquisition le 14 janvier 2025, édition le 13 juin
   2025, mission `24LHDFH2`, classement `IGN_AUTO_V5`. Les liens COPC et
-  MNT/MNS/MNH à 50 cm sont présents ; leur contenu n'a pas été téléchargé.
+  MNT/MNS/MNH à 50 cm sont présents ; les rasters du pilote proviennent de requêtes WMS séparées et documentées.
   L'original de réponse est gardé dans `build/cache/angers-twin/`, ignoré par Git,
   et son SHA256 est inscrit dans la preuve. La consultation de deux dalles ne
   certifie pas la couverture complète ni la densité locale.
@@ -180,7 +186,7 @@ La prochaine collecte peut découper MNT/MNS/MNH au corridor et réserver les
 lectures COPC aux stations/ouvrages. Elle devra enregistrer l'acquisition,
 l'édition, la requête, le checksum, la licence, le repère et le masque de qualité,
 puis compiler des packs hors ligne. Les données brutes ne doivent pas devenir
-une dépendance réseau du jeu. Avant de viser des cibles submétriques, choisir
-l'époque représentée et obtenir des contrôles indépendants : pas raster,
+une dépendance réseau du jeu. L’édition vise le réseau actuel. Pour vérifier des cibles submétriques, il reste à
+dater chaque couche et à obtenir des contrôles indépendants. Pas raster,
 réversibilité numérique, cohérence visuelle et exactitude terrain sont quatre
 mesures distinctes.

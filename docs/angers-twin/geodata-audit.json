@@ -3,6 +3,7 @@
   "dataset": "angers_digital_twin_preflight",
   "report_version": 1,
   "scope": "Angers only; offline audit and preparation coordinates, shipped geometry unchanged",
+  "target_epoch": "current",
   "source_lock_id": "angers-existing-geodata-2026-12-02-v1",
   "source_code_reference": "a1478c25bd62deedea30134f57667f9e0fb98b4b",
   "frozen_inputs": [
@@ -1681,6 +1682,10 @@
       ],
       "physical_stop_records": 2,
       "platforms": 2,
+      "platform_ways": [
+        193116255,
+        193116256
+      ],
       "street_references": 4,
       "reference_capture_dates": [
         "2026-04-18",
@@ -1704,6 +1709,10 @@
       ],
       "physical_stop_records": 2,
       "platforms": 2,
+      "platform_ways": [
+        892442744,
+        892442745
+      ],
       "street_references": 3,
       "reference_capture_dates": [
         "2026-05-08"
@@ -1725,7 +1734,11 @@
         6718510.45
       ],
       "physical_stop_records": 2,
-      "platforms": 0,
+      "platforms": 2,
+      "platform_ways": [
+        193120243,
+        193120244
+      ],
       "street_references": 4,
       "reference_capture_dates": [
         "2026-11-10"
@@ -1748,6 +1761,10 @@
       ],
       "physical_stop_records": 2,
       "platforms": 2,
+      "platform_ways": [
+        197528637,
+        197528638
+      ],
       "street_references": 4,
       "reference_capture_dates": [
         "2026-03-07",
@@ -1771,6 +1788,10 @@
       ],
       "physical_stop_records": 2,
       "platforms": 2,
+      "platform_ways": [
+        244839015,
+        244839016
+      ],
       "street_references": 1,
       "reference_capture_dates": [
         "2012"
@@ -1793,6 +1814,10 @@
       ],
       "physical_stop_records": 2,
       "platforms": 2,
+      "platform_ways": [
+        892269019,
+        969580992
+      ],
       "street_references": 4,
       "reference_capture_dates": [
         "2025-08-09",
@@ -1816,6 +1841,10 @@
       ],
       "physical_stop_records": 2,
       "platforms": 2,
+      "platform_ways": [
+        892269020,
+        896306916
+      ],
       "street_references": 3,
       "reference_capture_dates": [
         "2025-08-09"
@@ -1838,6 +1867,10 @@
       ],
       "physical_stop_records": 2,
       "platforms": 2,
+      "platform_ways": [
+        197500247,
+        197500251
+      ],
       "street_references": 3,
       "reference_capture_dates": [
         "2026-04-19"
@@ -1860,6 +1893,10 @@
       ],
       "physical_stop_records": 2,
       "platforms": 2,
+      "platform_ways": [
+        197487682,
+        197487683
+      ],
       "street_references": 3,
       "reference_capture_dates": [
         "2026-05-08"
@@ -1882,6 +1919,9 @@
       ],
       "physical_stop_records": 2,
       "platforms": 1,
+      "platform_ways": [
+        892442746
+      ],
       "street_references": 3,
       "reference_capture_dates": [
         "2026-05-08"
@@ -1904,6 +1944,10 @@
       ],
       "physical_stop_records": 2,
       "platforms": 2,
+      "platform_ways": [
+        189666754,
+        189666755
+      ],
       "street_references": 3,
       "reference_capture_dates": [
         "2026-06-20"
@@ -1926,6 +1970,10 @@
       ],
       "physical_stop_records": 2,
       "platforms": 2,
+      "platform_ways": [
+        189849089,
+        189849091
+      ],
       "street_references": 3,
       "reference_capture_dates": [
         "2026-06-20"
@@ -1948,6 +1996,10 @@
       ],
       "physical_stop_records": 2,
       "platforms": 2,
+      "platform_ways": [
+        701645218,
+        701645219
+      ],
       "street_references": 3,
       "reference_capture_dates": [
         "2026-05-08",
@@ -1972,6 +2024,10 @@
       ],
       "physical_stop_records": 2,
       "platforms": 2,
+      "platform_ways": [
+        892271598,
+        892271599
+      ],
       "street_references": 3,
       "reference_capture_dates": [
         "2026-05-08",
@@ -1996,6 +2052,9 @@
       ],
       "physical_stop_records": 2,
       "platforms": 1,
+      "platform_ways": [
+        892271593
+      ],
       "street_references": 3,
       "reference_capture_dates": [
         "2026-05-08"
@@ -2018,6 +2077,9 @@
       ],
       "physical_stop_records": 2,
       "platforms": 1,
+      "platform_ways": [
+        928580480
+      ],
       "street_references": 3,
       "reference_capture_dates": [
         "2026-06-20"
@@ -2040,6 +2102,10 @@
       ],
       "physical_stop_records": 2,
       "platforms": 2,
+      "platform_ways": [
+        892442742,
+        892442743
+      ],
       "street_references": 3,
       "reference_capture_dates": [
         "2026-06-14"
@@ -2062,6 +2128,10 @@
       ],
       "physical_stop_records": 2,
       "platforms": 2,
+      "platform_ways": [
+        892269015,
+        1082328909
+      ],
       "street_references": 4,
       "reference_capture_dates": [
         "2025-05-22",
@@ -2085,6 +2155,10 @@
       ],
       "physical_stop_records": 2,
       "platforms": 2,
+      "platform_ways": [
+        190452800,
+        190452801
+      ],
       "street_references": 3,
       "reference_capture_dates": [
         "2026-04-19"
@@ -2107,6 +2181,10 @@
       ],
       "physical_stop_records": 2,
       "platforms": 2,
+      "platform_ways": [
+        190452611,
+        190452612
+      ],
       "street_references": 3,
       "reference_capture_dates": [
         "2026-04-19"
@@ -2128,7 +2206,11 @@
         6716246.686
       ],
       "physical_stop_records": 2,
-      "platforms": 0,
+      "platforms": 2,
+      "platform_ways": [
+        197496341,
+        197496344
+      ],
       "street_references": 3,
       "reference_capture_dates": [
         "2026-05-08",
@@ -2152,6 +2234,10 @@
       ],
       "physical_stop_records": 2,
       "platforms": 2,
+      "platform_ways": [
+        701645216,
+        701645217
+      ],
       "street_references": 3,
       "reference_capture_dates": [
         "2026-04-19"
@@ -2174,6 +2260,10 @@
       ],
       "physical_stop_records": 2,
       "platforms": 2,
+      "platform_ways": [
+        192088029,
+        192088030
+      ],
       "street_references": 3,
       "reference_capture_dates": [
         "2026-06-20"
@@ -2196,6 +2286,10 @@
       ],
       "physical_stop_records": 2,
       "platforms": 2,
+      "platform_ways": [
+        246328091,
+        246328093
+      ],
       "street_references": 3,
       "reference_capture_dates": [
         "2026-07-09"
@@ -2218,6 +2312,10 @@
       ],
       "physical_stop_records": 2,
       "platforms": 2,
+      "platform_ways": [
+        192257028,
+        192257030
+      ],
       "street_references": 4,
       "reference_capture_dates": [
         "2025-12-03",
@@ -2242,6 +2340,9 @@
       ],
       "physical_stop_records": 2,
       "platforms": 1,
+      "platform_ways": [
+        892269018
+      ],
       "street_references": 4,
       "reference_capture_dates": [
         "2025-05-24"
@@ -2264,6 +2365,10 @@
       ],
       "physical_stop_records": 2,
       "platforms": 2,
+      "platform_ways": [
+        245445701,
+        245445702
+      ],
       "street_references": 4,
       "reference_capture_dates": [
         "2025-08-07",
@@ -2288,6 +2393,10 @@
       ],
       "physical_stop_records": 2,
       "platforms": 2,
+      "platform_ways": [
+        890151134,
+        890151135
+      ],
       "street_references": 3,
       "reference_capture_dates": [
         "2026-06-20"
@@ -2310,6 +2419,12 @@
       ],
       "physical_stop_records": 2,
       "platforms": 4,
+      "platform_ways": [
+        197501765,
+        197501767,
+        835015304,
+        835023145
+      ],
       "street_references": 3,
       "reference_capture_dates": [
         "2026-04-19"
@@ -2332,6 +2447,10 @@
       ],
       "physical_stop_records": 2,
       "platforms": 2,
+      "platform_ways": [
+        890141470,
+        890141471
+      ],
       "street_references": 3,
       "reference_capture_dates": [
         "2026-05-08"
@@ -2354,6 +2473,9 @@
       ],
       "physical_stop_records": 2,
       "platforms": 1,
+      "platform_ways": [
+        892442740
+      ],
       "street_references": 3,
       "reference_capture_dates": [
         "2026-06-14"
@@ -2376,6 +2498,10 @@
       ],
       "physical_stop_records": 2,
       "platforms": 2,
+      "platform_ways": [
+        892271595,
+        892271597
+      ],
       "street_references": 3,
       "reference_capture_dates": [
         "2026-10-02"
@@ -2398,6 +2524,9 @@
       ],
       "physical_stop_records": 2,
       "platforms": 1,
+      "platform_ways": [
+        892269017
+      ],
       "street_references": 4,
       "reference_capture_dates": [
         "2025-05-24"
@@ -2420,6 +2549,10 @@
       ],
       "physical_stop_records": 2,
       "platforms": 2,
+      "platform_ways": [
+        197491340,
+        197491341
+      ],
       "street_references": 3,
       "reference_capture_dates": [
         "2026-05-08",
@@ -2443,6 +2576,10 @@
       ],
       "physical_stop_records": 2,
       "platforms": 2,
+      "platform_ways": [
+        193089410,
+        193089411
+      ],
       "street_references": 3,
       "reference_capture_dates": [
         "2026-04-19"
@@ -2465,6 +2602,10 @@
       ],
       "physical_stop_records": 2,
       "platforms": 2,
+      "platform_ways": [
+        192253147,
+        192253148
+      ],
       "street_references": 3,
       "reference_capture_dates": [
         "2026-07-09"
@@ -2486,7 +2627,11 @@
         6717896.669
       ],
       "physical_stop_records": 2,
-      "platforms": 0,
+      "platforms": 2,
+      "platform_ways": [
+        197487140,
+        197487141
+      ],
       "street_references": 2,
       "reference_capture_dates": [
         "2021-05-31",
@@ -2510,7 +2655,11 @@
         6714438.597
       ],
       "physical_stop_records": 2,
-      "platforms": 0,
+      "platforms": 2,
+      "platform_ways": [
+        1279080725,
+        1279080726
+      ],
       "street_references": 3,
       "reference_capture_dates": [
         "2026-05-08",
@@ -2535,6 +2684,10 @@
       ],
       "physical_stop_records": 2,
       "platforms": 2,
+      "platform_ways": [
+        196278333,
+        196278334
+      ],
       "street_references": 3,
       "reference_capture_dates": [
         "2026-04-19"
@@ -2557,6 +2710,10 @@
       ],
       "physical_stop_records": 2,
       "platforms": 2,
+      "platform_ways": [
+        197489412,
+        197489413
+      ],
       "street_references": 3,
       "reference_capture_dates": [
         "2026-05-08"
@@ -2579,6 +2736,10 @@
       ],
       "physical_stop_records": 2,
       "platforms": 2,
+      "platform_ways": [
+        197495289,
+        197495294
+      ],
       "street_references": 3,
       "reference_capture_dates": [
         "2026-05-08",
@@ -2602,6 +2763,9 @@
       ],
       "physical_stop_records": 2,
       "platforms": 1,
+      "platform_ways": [
+        928615618
+      ],
       "street_references": 4,
       "reference_capture_dates": [
         "2025-05-24",
@@ -2614,6 +2778,11 @@
       "survey_limitations": "Facade ornaments and furniture reconstructed stylistically; aerial image capture date not supplied by IGN service."
     }
   ],
+  "station_platform_errors": {
+    "unknown": [],
+    "unassigned": [],
+    "repeated": []
+  },
   "structure_sections": [
     {
       "edge": "osm:126985376:0",
@@ -2732,8 +2901,8 @@
   "open_gaps": [
     {
       "id": "epoch",
-      "severity": "product_decision",
-      "detail": "Select the represented network/urban epoch before replacing imagery or geometry."
+      "severity": "data_gap",
+      "detail": "Record each local acquisition date and reconcile older imagery with the current network before replacing geometry."
     },
     {
       "id": "survey-control",

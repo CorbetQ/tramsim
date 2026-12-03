@@ -277,6 +277,7 @@ def comparison(net, physical):
 
 
 def build_report(root, manifest):
+    edition = load_json(root / "data/editions/angers.json")
     physical = load_json(root / "data/free/angers.json")
     models = load_json(root / "data/station_models/angers.json")
     references = load_json(root / "tools/import/angers_station_references.json")
@@ -307,16 +308,22 @@ def build_report(root, manifest):
     lock = validate_lock(root, manifest)
     graphs = [graph_inventory(net, osm_nodes) for net in [physical, *missions]]
     stations = []
+    platform_ids = {row["osm_way"] for row in physical["platforms"]}
+    mapped = Counter()
     for model in models["stations"]:
         name = model["name"]
         views = references["stations"].get(name, {}).get("street", [])
+        ways = model["platform_ways"]
+        mapped.update(ways)
         stations.append({"id": model["id"], "name": name, "lat_lon": [model["lat"], model["lon"]],
                          "projected_en_m": [round(v, 3) for v in geographic_to_lambert93(model["lat"], model["lon"])],
                          "physical_stop_records": sum(s["name"] == name for s in physical["stations"]),
-                         "platforms": sum(p.get("name") == name for p in physical["platforms"]),
+                         "platforms": len(platform_ids.intersection(ways)), "platform_ways": ways,
                          "street_references": len(views), "reference_capture_dates": sorted({r["date"][:10] for r in views if r.get("date")}),
                          "reference_licenses": sorted({r["license"] for r in views if r.get("license")}),
                          "survey_limitations": model.get("survey_limitations", [])})
+    platform_errors = {"unknown": sorted(mapped.keys() - platform_ids), "unassigned": sorted(platform_ids - mapped.keys()),
+                       "repeated": sorted(way for way, n in mapped.items() if n > 1)}
     structures = []
     for edge in physical["edges"]:
         for kind in ("bridge", "tunnel", "trench"):
@@ -328,7 +335,7 @@ def build_report(root, manifest):
                   for key in ("precision_planimetrique", "precision_altimetrique", "position_par_rapport_au_sol")}
     return {"schema": 1, "dataset": "angers_digital_twin_preflight", "report_version": 1,
             "scope": "Angers only; offline audit and preparation coordinates, shipped geometry unchanged",
-            "source_lock_id": manifest["lock_id"], "source_code_reference": manifest["source_code_reference"],
+            "target_epoch": edition["reference_epoch"], "source_lock_id": manifest["lock_id"], "source_code_reference": manifest["source_code_reference"],
             "frozen_inputs": lock, "frame": frame.descriptor(),
             "layer_frames": layer_frames, "frame_mismatches": frame_mismatches,
             "adapter_roundtrip_m": {**quantiles(roundtrips), "tolerance_m": 0.000001,
@@ -336,7 +343,7 @@ def build_report(root, manifest):
                                     "meaning": "numerical adapter reversibility only; not source or surveyed accuracy"},
             "corridor": corridor_inventory(all_segments(projected_edges), radius=200),
             "graphs": graphs, "mission_physical_comparison": [comparison(net, physical) for net in missions],
-            "station_inventory": stations, "structure_sections": structures,
+            "station_inventory": stations, "station_platform_errors": platform_errors, "structure_sections": structures,
             "depots": [{"name": d["name"], "kind": d["kind"], "track_edge_count": len(d.get("tracks", [])),
                         "building_count": len(d.get("buildings", [])), "position_legacy_xz": d["position"],
                         "quality": "OSM tracks, IGN footprints; building details reconstructed"} for d in physical["depots"]],
@@ -354,7 +361,7 @@ def build_report(root, manifest):
                                "coverage_is_independent_survey_validation": False},
             "open_gaps": manifest["open_gaps"],
             "summary": {"locked_files": sum(r["status"] == "locked" for r in lock), "changed_or_missing_files": sum(r["status"] != "locked" for r in lock),
-                        "structural_errors": sum(len(g["structural_errors"]) for g in graphs) + len(frame_mismatches),
+                        "structural_errors": sum(len(g["structural_errors"]) for g in graphs) + len(frame_mismatches) + sum(map(len, platform_errors.values())),
                         "junction_gaps_over_1cm": sum(len(g["junction_gaps_over_1cm"]) for g in graphs),
                         "documented_gaps": len(manifest["open_gaps"]),
                         "absolute_accuracy_measured": False, "runtime_migration_active": False, "new_map_acquisition_imported": False}}

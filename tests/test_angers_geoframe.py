@@ -164,7 +164,13 @@ class AngersAudit(unittest.TestCase):
         self.assertFalse(report["summary"]["absolute_accuracy_measured"])
         self.assertFalse(report["summary"]["runtime_migration_active"])
         self.assertFalse(report["frame_mismatches"])
-        self.assertEqual(len(report["station_inventory"]), 42)
+        self.assertEqual(report["target_epoch"], audit.load_json(ROOT / "data/editions/angers.json")["reference_epoch"])
+        inventory = report["station_inventory"]
+        self.assertEqual(len(inventory), 42)
+        self.assertEqual(sum(site["platforms"] for site in inventory), 79)
+        self.assertEqual(next(site["platform_ways"] for site in inventory if site["name"] == "St-Serge Université"),
+                         [1279080725, 1279080726])
+        self.assertFalse(any(report["station_platform_errors"].values()))
         self.assertGreater(report["summary"]["junction_gaps_over_1cm"], 0)
         self.assertTrue(all(row["not_absolute_accuracy"] for row in report["mission_physical_comparison"]))
 

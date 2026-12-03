@@ -4,8 +4,8 @@
   "source_code_reference": "a1478c25bd62deedea30134f57667f9e0fb98b4b",
   "scope": "Angers A/B/C, physical network, stations and Raymond-Perron depot only",
   "status": "preparation_and_audit; no new city geometry imported",
-  "target_epoch": null,
-  "target_epoch_note": "Product epoch not selected. Current delivered archives have several acquisition dates; consultation is not acquisition.",
+  "target_epoch_from": "data/editions/angers.json#reference_epoch",
+  "target_epoch_note": "Network reference epoch follows the edition. Source acquisition varies by layer and place.",
   "frame_policy": {
     "canonical_preparation_xy": "EPSG:2154 RGF93 / Lambert-93",
     "canonical_preparation_height": "EPSG:5720 NGF-IGN69 normal height",
@@ -94,8 +94,8 @@
   "open_gaps": [
     {
       "id": "epoch",
-      "severity": "product_decision",
-      "detail": "Select the represented network/urban epoch before replacing imagery or geometry."
+      "severity": "data_gap",
+      "detail": "Record each local acquisition date and reconcile older imagery with the current network before replacing geometry."
     },
     {
       "id": "survey-control",

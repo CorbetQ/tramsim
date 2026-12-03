@@ -29,6 +29,23 @@ La photographie fournit un contexte architectural ; son angle et sa météo diff
 [Vues de contrôle Foch–Maison Bleue et Les Gares](captures/foch-gares-comparison.jpg).
 [Avant/après au contenu Mobile](captures/ralliement-mobile-comparison.jpg).
 
+## Descendre à Allonneau-Dunant
+
+La vue aérienne montre le déplacement du départ passager sur le quai associé à la voie OSM 892442745.
+L’ancien décalage vers l’est plaçait le voyageur à 5,82 m en dehors de ce quai. Le point d’arrivée se situe
+dans un triangle du quai rendu. La caméra se trouve à hauteur des yeux et regarde vers la voie.
+Les largeurs de quai de cette carte sont estimées à partir des lignes OSM.
+
+[Vue aérienne annotée](captures/allonneau-dunant-aerien.jpg) · [Vue passager au même départ](captures/allonneau-dunant-passager.jpg) · [Orthophoto IGN du secteur](../../angers-stations/ign/02-allonneau-dunant.webp).
+
+Captures Godot 4.6.3, Compatibility, 1280 × 720, à 13 h 30. Les deux repères de la vue aérienne sont ajoutés
+par le script de contrôle. Pour reproduire ces images avec un affichage OpenGL disponible :
+
+```sh
+godot --path . --rendering-method gl_compatibility --audio-driver Dummy \
+  -s tests/audit/angers_passenger_shots.gd -- build/angers-shots Allonneau-Dunant
+```
+
 ## Référence et attribution
 
 [Grand théâtre et tramway d'Angers, place du Ralliement](https://commons.wikimedia.org/wiki/File:Grand_th%C3%A9%C3%A2tre_et_tramway_d%27Angers,_place_du_Ralliement.jpg),
