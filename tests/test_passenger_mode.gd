@@ -8,6 +8,7 @@ func run() -> void:
 	var mode := PassengerMode.new();root.add_child(mode);mode.set_process(false)
 	check(mode.start("Angers","res://data/free/angers.json",12,200,true),"passenger starts on existing city network")
 	mode.set_process(false)
+	check_platforms(mode)
 	check(mode.ai!=null and not mode.ai.trams.is_empty(),"actual AI services available")
 	mode.hour=23.99;mode.time_rate_hours_per_second=1;mode._process(.02)
 	check(mode.hour<.02,"passenger day/night clock wraps midnight")
@@ -101,3 +102,68 @@ func run() -> void:
 	mode.queue_free();await process_frame;await CityScene.drain_background_jobs(self)
 	StockHD.reset_cache()
 	print("TOTAL_ECHECS|",fails);quit(1 if fails else 0)
+
+func check_platforms(mode: PassengerMode) -> void:
+	var by_way := {}
+	for pf in mode.net.meta.platforms:
+		var polygon := PackedVector2Array()
+		for q in pf.pts: polygon.append(Vector2(q[0], q[1]))
+		by_way[int(pf.osm_way)] = polygon
+	var station_count := 0
+	var all_inside := true
+	var all_on_deck := true
+	var faces_track := true
+	var opposite_platforms := false
+	var first_heading := Vector2.ZERO
+	var edges := {}
+	for station in mode.net.stations:
+		if not edges.has(station.name): edges[station.name] = mode.net.edge_info[station.edge].pts
+	check(mode.walker.position.is_equal_approx(mode.places[0].pos + Vector3.UP * PassengerController.EYE), "initial passenger stands at eye height on the mapped platform")
+	for place in mode.places:
+		if place.kind != "station": continue
+		station_count += 1
+		var point: Vector3 = place.pos
+		var profile: Dictionary = mode.view.station_identity.by_name[StationIdentityView.key(place.name)]
+		var inside := false
+		for way in profile.platform_ways:
+			inside = inside or Geometry2D.is_point_in_polygon(Vector2(point.x, point.z), by_way[int(way)])
+		all_inside = all_inside and inside
+		all_on_deck = all_on_deck and is_equal_approx(mode._platforms.deck_height(point, 0.01), point.y)
+		mode._land_on_foot(point)
+		var heading := Vector2(-mode.view.cam.basis.z.x, -mode.view.cam.basis.z.z)
+		var origin := Vector2(point.x, point.z)
+		var track: PackedVector2Array = edges[place.name]
+		faces_track = faces_track and track_distance(origin + heading * 0.25, track) < track_distance(origin, track)
+		if first_heading.is_zero_approx(): first_heading = heading
+		else: opposite_platforms = opposite_platforms or first_heading.dot(heading) < -0.8
+	check(faces_track and opposite_platforms, "on opposite-facing platforms the arriving camera looks towards the corresponding track")
+	check(station_count == 42 and all_inside, "all 42 Angers passenger destinations fall inside their own rendered platform")
+	check(all_on_deck, "all station landings stand on the platform surface in the network data")
+	for place in mode.places:
+		if place.name != "Les Gares": continue
+		mode.go_to(place.pos)
+		check(mode.walker.position.is_equal_approx(place.pos + Vector3.UP * PassengerController.EYE), "station picker lands on the Les Gares bridge platform")
+		check(is_nan(mode._platforms.deck_height(place.pos - Vector3.UP * 4.0, PassengerController.MAX_STEP_M)), "lower-level walkers are not snapped onto an overhead platform")
+
+	mode.walker.look(Vector2(111,50))
+	var manual_yaw := mode.walker.yaw
+	var manual_pitch := mode.walker.pitch
+	mode._process(0.001)
+	check(is_equal_approx(mode.walker.yaw, manual_yaw) and is_equal_approx(mode.walker.pitch, manual_pitch), "looking around after arrival keeps the passenger camera under manual control")
+	for place in mode.places:
+		if place.kind != "monument": continue
+		mode.go_to(place.pos)
+		check(is_equal_approx(mode.walker.yaw, manual_yaw) and is_equal_approx(mode.walker.pitch, manual_pitch), "monument destinations preserve the passenger view")
+		break
+
+	var local := PassengerMode.PlatformSurfaces.new()
+	local.build([{"osm_way": 1, "pts": [[-5,0],[5,0],[5,4],[-5,4]], "y": [2,3,3,2], "height_m": 0.3}])
+	check(is_equal_approx(local.deck_height(Vector3(-2,2.6,2), 0.1), 2.6), "walking floor interpolates the platform across a negative cell coordinate")
+	check(is_nan(local.deck_height(Vector3(-2,2.6,-1), 0.4)), "step beside the mapped polygon retains terrain height")
+
+func track_distance(point: Vector2, track: PackedVector2Array) -> float:
+	var distance := INF
+	for i in range(1, track.size()):
+		var nearest := Geometry2D.get_closest_point_to_segment(point, track[i - 1], track[i])
+		distance = minf(distance, point.distance_squared_to(nearest))
+	return distance

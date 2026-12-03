@@ -1,6 +1,9 @@
 class_name PassengerMode
 extends ExploreMode
 ## Uses the real AI sessions and rendered articulated modules. No dummy moving vehicle.
+const PlatformSurfaces := preload("res://src/modes/passenger_platforms.gd")
+var _platforms := PlatformSurfaces.new()
+var _arrival_yaws := {}
 var walker := PassengerController.new()
 var info: Label
 var action: Button
@@ -19,14 +22,62 @@ var onboard_audio: TramAudio
 var time_rate_hours_per_second := 0.0
 
 func start(city_name: String, path: String, hour_: float, distance: float = 400.0, with_trams: bool = true) -> bool:
-	if not super.start(city_name,path,hour_,distance,true):return false
+	if not super.start(city_name,path,hour_,distance,with_trams):return false
 	view.cam.near=.08
 	view.cam.cull_mask=view.cam.cull_mask & ~TramInterior.EXTERIOR_LAYER
-	var p: Vector3 = places[0].pos if not places.is_empty() else view.pos3(str(net.graph.edges.keys()[0]),0)
-	# Start alongside the station track, not standing on it.
-	walker.position=p+Vector3(3,0,0);walker.position.y=view.ground_at(walker.position)+PassengerController.EYE
-	view.cam.rotation=Vector3.ZERO
+	var p: Vector3 = places[0].pos if not places.is_empty() else view.pos3(str(net.graph.edges.keys()[0]),0) + Vector3.RIGHT * 3.0
+	_land_on_foot(p)
 	return true
+
+func _collect_places() -> void:
+	super._collect_places()
+	if str(net.meta.get("source_id", "")) != "angers":
+		for place in places: place.pos += Vector3.RIGHT * 3.0
+		return
+	_platforms.build(net.meta.get("platforms", []))
+	var station_ways := {}
+	var station_edges := {}
+	for station in net.stations:
+		if station_ways.has(station.name): continue
+		station_edges[station.name] = str(station.edge)
+		var way := int(station.get("stop_area", {}).get("osm_way", 0))
+		if way != 0:
+			station_ways[station.name] = [way]
+		elif view.station_identity:
+			# Authored site profiles link alternate GTFS and OSM stop names.
+			var profile: Dictionary = view.station_identity.by_name.get(StationIdentityView.key(station.name), {})
+			station_ways[station.name] = profile.get("platform_ways", [])
+	for place in places:
+		var landing := _platforms.landing(station_ways.get(place.name, []), place.pos)
+		if place.kind != "station" or not landing.is_finite():
+			place.pos += Vector3.RIGHT * 3.0
+			continue
+		var point := Vector2(landing.x, landing.z)
+		var boarding := Vector2(place.pos.x, place.pos.z)
+		var track: PackedVector2Array = net.edge_info[station_edges[place.name]].pts
+		for i in range(1, track.size()):
+			var q := Geometry2D.get_closest_point_to_segment(point, track[i - 1], track[i])
+			if q.distance_squared_to(point) < boarding.distance_squared_to(point): boarding = q
+		var facing := boarding - point
+		if not facing.is_zero_approx(): _arrival_yaws[landing] = atan2(-facing.x, -facing.y)
+		place.pos = landing
+
+func _land_on_foot(foot: Vector3) -> void:
+	walker.position = _eye_at(foot)
+	if _arrival_yaws.has(foot):
+		walker.yaw = _arrival_yaws[foot]
+		walker.pitch = 0.0
+	view.cam.position = walker.position
+	view.cam.rotation = Vector3(walker.pitch, walker.yaw, 0.0)
+
+func _walking_floor(eye: Vector3) -> float:
+	var floor_y := _platforms.deck_height(eye - Vector3.UP * PassengerController.EYE, PassengerController.MAX_STEP_M)
+	return view.ground_at(eye) if is_nan(floor_y) else floor_y
+
+func _eye_at(foot: Vector3) -> Vector3:
+	var eye := foot + Vector3.UP * PassengerController.EYE
+	eye.y = _walking_floor(eye) + PassengerController.EYE
+	return eye
 
 func _build_ui() -> void:
 	name = "passenger"
@@ -110,7 +161,7 @@ func _release_controls() -> void:
 
 func go_to(target: Vector3) -> void:
 	if walker.train_id!="":return
-	walker.position=target+Vector3(3,0,0);walker.position.y=view.ground_at(walker.position)+PassengerController.EYE
+	_land_on_foot(target)
 	if view.city:
 		view.city.cancel_streaming()
 		view.city.update(walker.position, 0)
@@ -183,7 +234,7 @@ func interact() -> void:
 	else:
 		_candidate=_near_door()
 		if _candidate.is_empty() or _candidate.train.train_id!=walker.train_id:return
-		walker.position=_candidate.outside;walker.position.y=view.ground_at(walker.position)+PassengerController.EYE
+		walker.position=_candidate.outside;walker.position.y=_walking_floor(walker.position)+PassengerController.EYE
 		var look := view.cam.global_basis.get_euler();walker.yaw=look.y;walker.pitch=clampf(look.x,-1.2,1.2)
 		TramInterior.show(_candidate.rig,false)
 		if is_instance_valid(onboard_audio):onboard_audio.queue_free()
@@ -221,7 +272,7 @@ func _process(dt: float) -> void:
 		if Input.is_physical_key_pressed(KEY_D):movement.x+=1
 	var t := _train()
 	if walker.train_id!="" and t==null:
-		walker.train_id="";walker.seated=false;walker.position.y=view.ground_at(walker.position)+PassengerController.EYE
+		walker.train_id="";walker.seated=false;walker.position.y=_walking_floor(walker.position)+PassengerController.EYE
 		if is_instance_valid(onboard_audio):onboard_audio.queue_free()
 		onboard_audio=null
 	if ai!=null:
@@ -232,7 +283,7 @@ func _process(dt: float) -> void:
 		view.ai_view.sync(view,ai,walker.position,dt)
 	t=_train()
 	if t!=null and is_instance_valid(onboard_audio):onboard_audio.update(t,t.driver.cran*.25,false,false,false,dt)
-	if t==null:walker.walk(movement,dt,view.ground_at,_walking_clear)
+	if t==null:walker.walk(movement,dt,_walking_floor,_walking_clear)
 	elif view.ai_view.rigs.has(t.train_id):
 		var rig: TramModel.Rig=view.ai_view.rigs[t.train_id]
 		if not walker.seated:

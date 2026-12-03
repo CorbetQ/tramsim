@@ -87,6 +87,30 @@ scènes, terrain, mobilier, caches spatiaux et ancres de sauvegarde. Ce lot
 | Références de rue | 133 entrées, dont une référence Commons à licence non explicitée |
 | Objets ferrés IGN archivés | 42, tous avec attributs de précision 2,5 m XY et 1,5 m Z |
 
+### Où le voyageur arrive sur le quai
+
+Dans le réseau physique angevin, le mode passager triangule les emprises des
+quais et interpole l’altitude de leurs sommets. La maquette spécifique du
+Ralliement ajuste aussi ses bordures au gabarit ferroviaire. Le choix de station et l’arrivée à pied
+utilisent en priorité le quai directionnel associé à `stop_area.osm_way`. Pour
+St-Gilles, Hauts de St-Aubin et St-Serge Université, les profils de station
+rattachent explicitement les noms GTFS aux quais OSM. Le jeu y choisit la
+plateforme dont le point d’arrivée est le plus proche du repère d’arrêt.
+La caméra regarde vers la voie desservie au moment de l’arrivée. Le voyageur
+reprend ensuite librement son orientation.
+
+Avec l’ancien placement à trois mètres vers l’est, 22 des 42 destinations
+tombaient hors du quai associé, dont Allonneau-Dunant à 5,82 m de son bord.
+Le test Godot `tests/test_passenger_mode.gd` vérifie maintenant les 42 points
+dans leur propre emprise et à l’altitude du quai. Les deux quais **Les Gares**
+portent les tags OSM `bridge=yes` et `layer=1` (ways 197501765 et 835015304).
+Une personne située plusieurs mètres sous le quai conserve son niveau de marche.
+
+Les 79 plateformes du relevé embarqué proviennent de chemins OSM ouverts sans
+largeur renseignée. Les 3 m de largeur et les 30 cm de hauteur restent des
+hypothèses de modélisation. Source ODbL et date du relevé dans le
+[manifeste géographique](../../data/geography/angers_twin.json).
+
 Le déplacement par rapport aux nœuds OSM mesure principalement le traitement du
 tracé livré ; il ne valide pas la position absolue sur le terrain. Les attributs
 IGN sont conservés sans les remplacer par une précision supposée meilleure.

@@ -28,6 +28,13 @@ var _priority_track := ""
 var _track_builds := 0
 var _track_evictions := 0
 var _track_max_build_usec := 0
+var _track_requests: Array[Dictionary] = []
+var _classified_center := Vector3.ZERO
+var _classified_distance := -1.0
+var _classified_priority := ""
+var _classified_margin := 0.0
+var _visible_sector_count := 0
+var _sector_scans := 0
 var view_distance := 400.0
 var car_nodes: Array[MeshInstance3D] = []
 var light_nodes: Array[MeshInstance3D] = []
@@ -174,27 +181,62 @@ func warm_track_sectors(center: Vector3) -> void:
 	if not stream_tracks: return
 	for id in sectors:
 		if _sector_distance(id, center) <= view_distance + 150.0: _ensure_track_sector(id)
+	# This diagnostic can admit meshes outside the gameplay residency window.
+	_track_requests.clear()
+	_classified_distance = -1.0
 
 func track_stream_metrics() -> Dictionary:
 	return {"enabled": stream_tracks, "active": _track_nodes.size(), "logical_sectors": sectors.size(),
-		"builds": _track_builds, "evictions": _track_evictions, "max_build_usec": _track_max_build_usec}
+		"builds": _track_builds, "evictions": _track_evictions, "max_build_usec": _track_max_build_usec,
+		"sector_scans": _sector_scans, "pending": _track_requests.size()}
 
-func _update_track_stream(center: Vector3) -> void:
-	var wanted: Array = []
+func _classify_track_sectors(center: Vector3) -> void:
+	var prefetch := view_distance + 150.0
+	var retire := view_distance * 1.6 + 250.0
+	_classified_center = center
+	_classified_distance = view_distance
+	_classified_priority = _priority_track
+	_classified_margin = INF
+	_visible_sector_count = 0
+	_track_requests.clear()
+	_sector_scans += 1
 	for id in sectors:
 		var distance := _sector_distance(id, center)
-		if distance <= view_distance + 150.0 and not _track_nodes.has(id):
-			wanted.append({"id": str(id), "distance": -1.0 if str(id) == _priority_track else distance})
-		elif distance > view_distance * 1.6 + 250.0 and _track_nodes.has(id) and str(id) != _priority_track:
-			var retired: Node3D = _track_nodes[id]
-			retired.get_parent().remove_child(retired); retired.queue_free()
-			_track_nodes.erase(id); _track_evictions += 1
-	wanted.sort_custom(func(a, b): return float(a.distance) < float(b.distance))
+		var visible_here := distance <= view_distance
+		var sector: Node3D = sectors[id]
+		if sector.visible != visible_here: sector.visible = visible_here
+		if visible_here: _visible_sector_count += 1
+		# Distance to an AABB changes by at most the observer's displacement.
+		# Inside this margin no sector can cross a visibility or residency boundary.
+		_classified_margin = minf(_classified_margin, absf(distance - view_distance))
+		if _track_nodes.has(id):
+			if id == _priority_track: continue
+			_classified_margin = minf(_classified_margin, absf(distance - retire))
+			if distance > retire:
+				var retired: Node3D = _track_nodes[id]
+				sector.remove_child(retired)
+				retired.queue_free()
+				_track_nodes.erase(id)
+				_track_evictions += 1
+		else:
+			_classified_margin = minf(_classified_margin, absf(distance - prefetch))
+			if distance <= prefetch:
+				_track_requests.append({"id": id, "distance": -1.0 if id == _priority_track else distance})
+	# Nearest (or current track) is at the back, so consuming work does not shift the queue.
+	_track_requests.sort_custom(func(a, b): return float(a.distance) > float(b.distance))
+	_classified_margin = maxf(0.0, _classified_margin - 0.01)
+
+func _update_track_stream(center: Vector3) -> int:
+	if _classified_distance != view_distance or _classified_priority != _priority_track or (
+			center != _classified_center and center.distance_to(_classified_center) >= _classified_margin):
+		_classify_track_sectors(center)
 	var began := Time.get_ticks_usec()
 	# A budget is soft for one unsplittable legacy edge; report its measured cost.
-	for request in wanted:
-		_ensure_track_sector(str(request.id))
+	while not _track_requests.is_empty():
+		var request: Dictionary = _track_requests.pop_back()
+		_ensure_track_sector(request.id)
 		if Time.get_ticks_usec() - began >= track_activation_budget_usec: break
+	return _visible_sector_count
 
 func set_hour(h: float) -> void:
 	day_night.set_hour(h)
@@ -778,7 +820,7 @@ func _ensure_modules(length_m: float) -> void:
 	_rig_fresh = true
 
 func update_sectors(center: Vector3) -> int:
-	if stream_tracks: _update_track_stream(center)
+	if stream_tracks: return _update_track_stream(center)
 	var shown := 0
 	for id in sectors:
 		var bounds: AABB = sector_bounds[id]

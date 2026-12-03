@@ -52,6 +52,23 @@ jetables au voisinage du joueur. Les quais, signaux, états des aiguilles,
 alimentation et graphes conservent leur identité. Les maillages éloignés sont
 libérés puis reconstruits au retour, au lieu d'être simplement masqués.
 
+Une seule passe classe les emprises des voies par distance. Le jeu conserve la
+file de construction entre les images. Il recalcule ce classement dès que le
+déplacement peut faire franchir un seuil de visibilité, de préchargement ou
+d’éviction, ainsi qu’au changement d’arête prioritaire ou de distance de vue.
+
+Le microbenchmark suivant isole ce calcul CPU sur les 326 emprises angevines.
+Les conteneurs vides excluent le temps de construction des maillages. Sur Linux
+headless avec Godot 4.6.3, 1 800 appels immobiles au Ralliement ont demandé un
+seul classement et 1 800 déplacements successifs de 22 cm en ont demandé 212.
+Le temps par appel au 95e percentile est passé de 507 à 1 µs à l’arrêt et de
+505 à 224 µs en mouvement lors de la comparaison locale. Le cumul des secteurs
+visibles est resté identique dans les deux parcours (63 000 et 45 327).
+
+```sh
+godot --headless --path . -s tests/audit/angers_sector_probe.gd
+```
+
 Les budgets d'activation sont **souples** : une ancienne arête ou tuile
 indivisible peut les dépasser. Les coûts sont enregistrés, pas masqués. La
 subdivision intégrale des longues arêtes à 100–200 m et le passage de toute

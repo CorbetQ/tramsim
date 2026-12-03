@@ -2,6 +2,7 @@ class_name PassengerController
 extends RefCounted
 const EYE := 1.65
 const WALK_SPEED := 1.4
+const MAX_STEP_M := 0.45
 var position := Vector3.ZERO
 var yaw := 0.0
 var pitch := 0.0
@@ -23,7 +24,7 @@ func walk(input: Vector2, dt: float, ground: Callable, clear: Callable) -> void:
 	for i in count:
 		var candidate := position+direction/count
 		var y: float = ground.call(candidate)+EYE
-		if absf(y-position.y)>.45:continue
+		if absf(y-position.y)>MAX_STEP_M:continue
 		candidate.y=y
 		if clear.is_valid() and not clear.call(position,candidate):continue
 		position=candidate
