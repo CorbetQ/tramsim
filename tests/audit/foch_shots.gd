@@ -74,6 +74,8 @@ func _run() -> void:
 	root.size = DisplayServer.window_get_size()
 	var mobile := "mobile" in args.slice(1)
 	DayNight.low_quality = mobile
+	Engine.set_meta("tramsim_benchmark", true)
+	Engine.set_meta("tramsim_benchmark_city", "Angers")
 	game = load("res://src/ui/main.tscn").instantiate()
 	root.add_child(game)
 	await process_frame
@@ -81,8 +83,14 @@ func _run() -> void:
 	game.save.settings.traffic = false
 	game.net_path = "res://data/networks/angers_c.json"
 	game.free_mode = false
-	var network := NetworkLoader.new()
-	network.load_file(game.net_path)
+	var deadline := Time.get_ticks_msec() + 120000
+	while not game.city_preload.is_ready("Angers"):
+		if not game.city_preload.error.is_empty() or Time.get_ticks_msec() >= deadline:
+			printerr("City preparation failed: ", game.city_preload.error); quit(1); return
+		await process_frame
+	var network: NetworkLoader = game.city_preload.network(game.net_path)
+	if network == null:
+		printerr("Prepared line C unavailable"); quit(1); return
 	game.vehicle = VehicleLibrary.for_fleet(StockCatalog.find("angers__citadis_x05"), network.meta)
 	game.mission = network.missions()[0]
 	game._start()

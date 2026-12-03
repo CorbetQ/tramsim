@@ -2,7 +2,9 @@
 
 Depuis le carrefour de la rue d’Alsace, on reconnaît le pan coupé de la Maison Bleue et ses balcons dorés. En suivant la ligne C vers Foch–Haras, on longe la galerie commerçante face au quai puis la petite maison aux trois lucarnes. Les neuf vues ci-dessous proviennent de la mission jouable avec le Citadis 305 Irigo dans Godot 4.6.3.
 
-[![La Maison Bleue depuis le boulevard](rendus/maison-bleue.jpg)](rendus/maison-bleue.jpg)
+[![La Maison Bleue depuis le boulevard, rendu Vulkan](profils/vulkan/maison-bleue.jpg)](profils/vulkan/maison-bleue.jpg)
+
+La préversion publiée contient ces aménagements sur Android et Windows. Son audit a produit deux prises supplémentaires en 1280 × 720 avec le moteur Forward+ et Vulkan. [Maison Bleue](profils/vulkan/maison-bleue.jpg) · [Perspective du boulevard](profils/vulkan/boulevard.jpg) · [Téléchargements et originaux Vulkan](https://github.com/CorbetQ/tramsim/releases/tag/angers-v0.13.2-build.47105716151) · [Exécution de la CI](https://github.com/CorbetQ/tramsim/actions/runs/47105716151)
 
 ## Dans le jeu et dans la rue
 
@@ -37,3 +39,9 @@ TRAMSIM_EDITION=angers godot --path . --rendering-method gl_compatibility \
 ```
 
 Utiliser `FOCH_POSES=maison-bleue,boulevard` pour limiter les prises. L’argument supplémentaire `mobile` sélectionne le contenu et le profil visuel mobile. Les images du tableau ont été capturées en 1600 × 900 avec le pilote logiciel Mesa llvmpipe, le moteur Compatibility et les textures PC. Chaque paire conserve la même caméra, la même heure et la même résolution. Les compteurs du moteur figurent dans le relevé pour chaque prise. Ils décrivent le travail de rendu de la scène, sans mesurer les FPS d’un téléphone ou d’un PC équipé d’une carte graphique. [Caméras de capture](../../../tests/audit/foch_shots.gd) · [Mesures et SHA-256 des images](mesures.json)
+
+## Regarder la façade depuis le même trottoir
+
+La photo de mw014 et la capture montrent les trois lucarnes depuis la même position. On peut comparer l’alignement des baies, la hauteur du bâtiment mitoyen et les détails que le simulateur simplifie au rez-de-chaussée. [Photo et jeu côte à côte](haras-photo-jeu.jpg) · [Panorama, attribution et projection](haras-frontage.md)
+
+Sur le profil de contenu mobile, la Maison Bleue emploie le niveau de détail intermédiaire dès le premier plan. La vue du carrefour représente 174 appels de dessin. Dans l’axe des voies à Foch–Haras, la scène en compte 246. Les deux captures sont rendues en 1280 × 720 sur Mesa logiciel. [Carrefour en profil mobile](profils/mobile/maison-bleue.jpg) · [Quai de Haras](profils/mobile/haras-quai.jpg) · [Relevé Godot](profils/mobile/measurements.json)
