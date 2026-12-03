@@ -2,6 +2,10 @@ class_name StationIdentityView
 extends Node3D
 ## Authored station scenes: each site has surveyed footprints, architecture and references.
 ## The platform/track graph is preserved. Model details are culled independently on mobile.
+const HarasFrontage := preload("res://src/rendering/haras_frontage.gd")
+
+const FochQuays := preload("res://src/rendering/foch_quays.gd")
+var _foch_tactile: ShaderMaterial
 var view: LineView
 var data: Dictionary = {}
 var by_name: Dictionary = {}
@@ -123,11 +127,20 @@ func build_platform(pf: Dictionary) -> bool:
 	var g := LineView._Geo.new(); var details := LineView._Geo.new()
 	for i in range(0, tris.size(), 3): g.tri(top[tris[i]], top[tris[i + 1]], top[tris[i + 2]], Color("#b7b5ab"))
 	var c: Vector2 = _frame(poly).c
+	var facing := FochQuays.boarding_direction(_platforms.get(profile.id, []), int(pf.osm_way))
+	if facing != Vector2.ZERO:
+		if _foch_tactile == null:
+			_foch_tactile = ShaderMaterial.new()
+			_foch_tactile.shader = preload("res://src/rendering/shaders/foch_tactile.gdshader")
+		FochQuays.edges(self, owner, top, poly, facing, details)
 	var edge_points: PackedVector2Array = view.net.edge_info.get(str(pf.edge), {}).get("pts", PackedVector2Array())
 	for i in poly.size():
 		var j := (i + 1) % poly.size()
 		var a := top[i]; var b := top[j]; var mid := (a + b) * .5
 		details.quad(a - Vector3(0, h, 0), b - Vector3(0, h, 0), b, a, Color("#b1b0a7"))
+		if facing != Vector2.ZERO:
+			if view.city: view.city.add_keepout(poly[i], poly[j], .6)
+			continue
 		var inset := (c - poly[i]).normalized() * .12; var inset_b := (c - poly[j]).normalized() * .12
 		details.quad(a + Vector3(0, .007, 0), b + Vector3(0, .007, 0), b + _v(inset_b, .007), a + _v(inset, .007), Color("#dbd9cb"))
 		var closest := INF
@@ -157,7 +170,10 @@ func build_sites() -> void:
 		var owner := _owner(profile)
 		for canopy in profile.canopies: _canopy(owner, profile, canopy)
 		for surface in profile.get("surfaces", []): _surface(owner, surface)
-		for item in profile.get("furniture", []): _item(owner, item)
+		for item in profile.get("furniture", []):
+			if item.type == "rail_fence" and not profile.platform_ways.is_empty() and FochQuays.boarding_direction(_platforms.get(profile.id, []), int(profile.platform_ways[0])) != Vector2.ZERO:
+				continue # The two surveyed platform back edges now own this guardrail.
+			_item(owner, item)
 		for landmark in profile.get("landmarks", []): _landmark(owner, landmark)
 		stats.stations += 1
 	if not data.is_empty() and not view.net.meta.get("depots", []).is_empty(): _depot_context()
@@ -179,6 +195,11 @@ func _canopy(owner: Node3D, profile: Dictionary, model: Dictionary) -> void:
 	var poly := PackedVector2Array()
 	for p in model.footprint: poly.append(_point(p))
 	if poly.size() < 3: return
+	var facing := FochQuays.boarding_direction(_platforms.get(profile.id, []), int(model.get("platform_way", 0)))
+	if facing != Vector2.ZERO:
+		FochQuays.shelter(self, owner, profile, model, poly, facing)
+		stats.canopies += 1
+		return
 	var f := _frame(poly); var c: Vector2 = f.c; var t: Vector2 = f.t; var n: Vector2 = f.n
 	var L: float = f.length; var W: float = f.width
 	var glass_roof: bool = profile.roof_family == "glass"
@@ -342,15 +363,50 @@ func _solid(_parent: Node3D, poly: PackedVector2Array, base: float, height_: flo
 		g.quad(_v(a, base), _v(b, base), _v(b, base + height_), _v(a, base + height_), wall)
 	return g
 
+## Each GLB is an offline batch of the same georeferenced envelope. Mobile starts
+## with the middle mesh. Imported mipmaps carry the tesserae between LODs.
+func _maison_bleue(owner: Node3D, anchor: Vector3) -> bool:
+	var start := 1 if LandmarkModels.mobile_content() else 0
+	var building := Node3D.new()
+	building.name = "MaisonBleue"
+	building.position = anchor
+	if view.city: building.scale.x = view.city._x_scale
+	for lod in range(start, 3):
+		var path := "res://data/station_models/angers_foch/angers_maison_bleue_lod%d.glb" % lod
+		var scene := load(path) as PackedScene if ResourceLoader.exists(path) else null
+		if scene == null:
+			building.free()
+			return false
+		var instance := scene.instantiate() as Node3D
+		instance.name = "LOD%d" % lod
+		building.add_child(instance)
+		var thresholds := [0.0, 68.0, 185.0, 520.0]
+		for child: MeshInstance3D in instance.find_children("*", "MeshInstance3D", true, false):
+			child.visibility_range_begin = 0.0 if lod == start else thresholds[lod]
+			child.visibility_range_end = thresholds[lod + 1]
+			child.visibility_range_begin_margin = 3.0
+			child.visibility_range_end_margin = 3.0
+	owner.add_child(building)
+	return true
+
 func _landmark(owner: Node3D, model: Dictionary) -> void:
 	var poly := PackedVector2Array()
 	for ll in model.footprint: poly.append(_point(ll))
 	if poly.size() < 3: return
-	if view.city: view.city.replace_hangar(poly, str(model.kind) == "church")
+	var is_haras_front: bool = GameEdition.id() == "angers" and model.get("source_building_key", "") == HarasFrontage.SOURCE_KEY and poly.size() == 4
+	var is_maison_bleue: bool = GameEdition.id() == "angers" and model.get("source_building_key", "") == "0,-8:467"
+	if view.city: view.city.replace_hangar(poly, str(model.kind) == "church" or is_haras_front or is_maison_bleue)
 	var f := _frame(poly); var c: Vector2 = f.c
 	var base := view.ground_at(_v(c, 0)); var h := float(model.height_m)
 	var roof_rise := float({"church": 10.5, "townhouse": 2.6, "theatre": 3.2, "iceparc": 2.4, "congress": 2.4}.get(str(model.kind), .4))
 	if view.city: view.city.add_building_obstacle(poly, base, h + roof_rise)
+	if is_haras_front:
+		HarasFrontage.new().build(owner, poly, base, h)
+		stats.landmarks += 1
+		return
+	if is_maison_bleue and _maison_bleue(owner, _v(c, base)):
+		stats.landmarks += 1
+		return
 	var kind := str(model.kind); var wall := Color(model.wall); var roof := Color(model.roof)
 	var g := _solid(owner, poly, base, h, wall, roof)
 	var detail := LineView._Geo.new(); var glass_color := Color("#344b52")

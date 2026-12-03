@@ -1,0 +1,102 @@
+{
+  "verification_date": "2026-12-03",
+  "use": "Photographies documentaires. Les exports du jeu excluent ces images.",
+  "images": [
+    {
+      "filename": "maison-bleue-sebastien-chopin.jpg",
+      "provider": "Panoramax",
+      "id": "1986b4a5-d2ba-4874-bf1e-2e9fb5ba5e44",
+      "author": "Sébastien Chopin",
+      "taken": "2025-04-06T11:14:43.701005+00:00",
+      "license": "CC-BY-SA-4.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "viewer": "https://panoramax.xyz/#pic=1986b4a5-d2ba-4874-bf1e-2e9fb5ba5e44",
+      "api_metadata": "https://api.panoramax.xyz/api/collections/108e338f-5d34-4ef4-a048-138a4b337c40/items/1986b4a5-d2ba-4874-bf1e-2e9fb5ba5e44",
+      "source_url": "https://panoramax.openstreetmap.fr/derivates/19/86/b4/a5/d2ba-4874-bf1e-2e9fb5ba5e44/thumb.jpg",
+      "source_sha256": "47348393619a0dd76aafa006f1a7487adda6666768aa369dbd4ab811cac5726b",
+      "captured_lon_lat": [
+        -0.54913252,
+        47.46929049
+      ],
+      "horizontal_accuracy_m_as_reported": 5.0,
+      "derivation": "official thumbnail; original bytes unchanged",
+      "size_px": [
+        500,
+        281
+      ],
+      "sha256": "47348393619a0dd76aafa006f1a7487adda6666768aa369dbd4ab811cac5726b"
+    },
+    {
+      "filename": "haras-mw014.jpg",
+      "provider": "Panoramax",
+      "id": "4c3c6546-9710-4f6b-95b2-29f8c4d1b5d7",
+      "author": "mw014",
+      "taken": "2026-04-19T12:53:25+00:00",
+      "license": "etalab-2.0",
+      "license_url": "https://alliance.numerique.gouv.fr/licence-ouverte-open-licence/",
+      "viewer": "https://panoramax.xyz/#pic=4c3c6546-9710-4f6b-95b2-29f8c4d1b5d7",
+      "api_metadata": "https://api.panoramax.xyz/api/collections/6cfaf0cd-0b68-45e1-a4b1-3b7904106c90/items/4c3c6546-9710-4f6b-95b2-29f8c4d1b5d7",
+      "source_url": "https://panoramax-storage-public-fast.s3.gra.perf.cloud.ovh.net/main-pictures/4c/3c/65/46/9710-4f6b-95b2-29f8c4d1b5d7.jpg",
+      "source_sha256": "0dbe854cc104368ad6cf16359d3ca9a4fdcd8380d146daaa8c7dfb5958467e8f",
+      "captured_lon_lat": [
+        -0.552751,
+        47.4667973
+      ],
+      "horizontal_accuracy_m_as_reported": 4.0,
+      "derivation": "ffmpeg -i <source.jpg> -vf v360=input=equirect:output=flat:yaw=88:pitch=0:h_fov=100:v_fov=62:w=960:h=540:interp=lanczos -frames:v 1 -q:v 3 <output.jpg>",
+      "size_px": [
+        960,
+        540
+      ],
+      "sha256": "8b620ffed292450905d19407910b980c363a3ffa90ae7845ef4711f646f8f140"
+    },
+    {
+      "filename": "quai-maison-bleue-mw014.jpg",
+      "provider": "Panoramax",
+      "id": "93a8eec0-747d-4ca2-aaf1-022ee13ecd60",
+      "author": "mw014",
+      "taken": "2026-04-19T12:52:23+00:00",
+      "license": "etalab-2.0",
+      "license_url": "https://alliance.numerique.gouv.fr/licence-ouverte-open-licence/",
+      "viewer": "https://panoramax.xyz/#pic=93a8eec0-747d-4ca2-aaf1-022ee13ecd60",
+      "api_metadata": "https://api.panoramax.xyz/api/collections/6cfaf0cd-0b68-45e1-a4b1-3b7904106c90/items/93a8eec0-747d-4ca2-aaf1-022ee13ecd60",
+      "source_url": "https://panoramax-storage-public-fast.s3.gra.perf.cloud.ovh.net/main-pictures/93/a8/ee/c0/747d-4ca2-aaf1-022ee13ecd60.jpg",
+      "source_sha256": "ba3d10acaa00e5d4740b988f2b5dd64289f5360a8faccc73f40f39f949229c8e",
+      "captured_lon_lat": [
+        -0.5497641,
+        47.4690214
+      ],
+      "horizontal_accuracy_m_as_reported": 4.0,
+      "derivation": "ffmpeg -i <source.jpg> -vf v360=input=equirect:output=flat:yaw=-88:pitch=0:h_fov=100:v_fov=62:w=960:h=540:interp=lanczos -frames:v 1 -q:v 3 <output.jpg>",
+      "size_px": [
+        960,
+        540
+      ],
+      "sha256": "727bf6415dc9163528c11895fb2e0193b050febbbbe69cfff0bb3848cc4aacf0"
+    },
+    {
+      "filename": "haras-trois-travees-mw014.jpg",
+      "provider": "Panoramax",
+      "id": "86cc7aa5-b198-4e5e-8dd6-abe4c9f4a54c",
+      "author": "mw014",
+      "taken": "2026-04-19T12:53:09+00:00",
+      "license": "etalab-2.0",
+      "license_url": "https://alliance.numerique.gouv.fr/licence-ouverte-open-licence/",
+      "viewer": "https://panoramax.xyz/#pic=86cc7aa5-b198-4e5e-8dd6-abe4c9f4a54c",
+      "api_metadata": "https://api.panoramax.xyz/api/collections/6cfaf0cd-0b68-45e1-a4b1-3b7904106c90/items/86cc7aa5-b198-4e5e-8dd6-abe4c9f4a54c",
+      "source_url": "https://panoramax-storage-public-fast.s3.gra.perf.cloud.ovh.net/main-pictures/86/cc/7a/a5/b198-4e5e-8dd6-abe4c9f4a54c.jpg",
+      "source_sha256": "58c231130b7ca9572e8c3fc6710828926d35a0fe648cb9b13e3981ec4cdecc44",
+      "captured_lon_lat": [
+        -0.5524129,
+        47.4670478
+      ],
+      "horizontal_accuracy_m_as_reported": 4.0,
+      "derivation": "ffmpeg -i <source.jpg> -vf v360=input=equirect:output=flat:h_fov=65:v_fov=45:yaw=171.6012288722286:pitch=7:w=800:h=500 -frames:v 1 <output.jpg>",
+      "size_px": [
+        800,
+        500
+      ],
+      "sha256": "1cbbfd133f6c473be20282022d83ac9e61cd795723061c0f86eee6f8a0484d6c"
+    }
+  ]
+}

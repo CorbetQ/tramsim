@@ -238,3 +238,7 @@ automatique du terrain distribué. Voir `docs/angers-twin/LIDAR-PILOT.md`.
 Les photographies documentaires du secteur et des rames conservent leurs
 attributions et licences par fichier dans `docs/angers-twin/visual/` et
 `docs/angers-twin/stock-references/` ; leurs pixels ne sont pas des textures du jeu.
+
+## Angers · mosaïques de la Maison Bleue
+
+Six détails du revêtement, des frises et du portail proviennent de deux photographies de Fab5669 prises le 10 juillet 2024. TramSim les a recadrés et redressés pour l’atlas de la façade. Les vitrages, la géométrie et les éléments de modénature ont été reconstruits pour le jeu. [Photo 03](https://commons.wikimedia.org/wiki/File:Angers_-_maison_bleue_03.jpg) · [Photo 04](https://commons.wikimedia.org/wiki/File:Angers_-_maison_bleue_04.jpg) · [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) · [Détail des prélèvements](tools/models/references/maison_bleue/crops.json).

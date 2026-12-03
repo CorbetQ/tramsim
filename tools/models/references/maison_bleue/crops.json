@@ -1,0 +1,170 @@
+[
+  {
+    "file": "buff.jpg",
+    "commons": "File:Angers - maison bleue 04.jpg",
+    "original_sha256": "c2370f47e8dac36a321b770a51fdbddb8c924df9524f3b9d00bcd87327fbf9fa",
+    "quad_tl_bl_br_tr_at_width_1040": [
+      [
+        484,
+        32
+      ],
+      [
+        483,
+        197
+      ],
+      [
+        633,
+        198
+      ],
+      [
+        634,
+        31
+      ]
+    ],
+    "size": [
+      256,
+      256
+    ],
+    "sha256": "1012ce4279e3c66d7301bd524ab5f41ca2616affbbec42e01cdecc724a9f4481"
+  },
+  {
+    "file": "blue.jpg",
+    "commons": "File:Angers - maison bleue 03.jpg",
+    "original_sha256": "4ac548ac7f7ba0bf756bd11b212b21e5dfaa01e6d1b61fad891ba4c402478413",
+    "quad_tl_bl_br_tr_at_width_1040": [
+      [
+        755,
+        403
+      ],
+      [
+        755,
+        458
+      ],
+      [
+        878,
+        460
+      ],
+      [
+        871,
+        405
+      ]
+    ],
+    "size": [
+      288,
+      128
+    ],
+    "sha256": "7bea88541e46a5ff9aa97fe28bf54b256259c4ad1811cec79abb5416b87b0d59"
+  },
+  {
+    "file": "spiral.jpg",
+    "commons": "File:Angers - maison bleue 03.jpg",
+    "original_sha256": "4ac548ac7f7ba0bf756bd11b212b21e5dfaa01e6d1b61fad891ba4c402478413",
+    "quad_tl_bl_br_tr_at_width_1040": [
+      [
+        788,
+        323
+      ],
+      [
+        801,
+        406
+      ],
+      [
+        859,
+        401
+      ],
+      [
+        846,
+        322
+      ]
+    ],
+    "size": [
+      128,
+      160
+    ],
+    "sha256": "d54895601d2ab007c1598494a0f1ad9e420fdd600112fa3026df2cd0113a4e67"
+  },
+  {
+    "file": "frieze.jpg",
+    "commons": "File:Angers - maison bleue 04.jpg",
+    "original_sha256": "c2370f47e8dac36a321b770a51fdbddb8c924df9524f3b9d00bcd87327fbf9fa",
+    "quad_tl_bl_br_tr_at_width_1040": [
+      [
+        57,
+        237
+      ],
+      [
+        57,
+        302
+      ],
+      [
+        269,
+        296
+      ],
+      [
+        269,
+        232
+      ]
+    ],
+    "size": [
+      384,
+      112
+    ],
+    "sha256": "6d2c5a2291a601a4dc181555626c42bdfa871c80e6f55a54aeb63f0f5afab781"
+  },
+  {
+    "file": "entry.jpg",
+    "commons": "File:Angers - maison bleue 04.jpg",
+    "original_sha256": "c2370f47e8dac36a321b770a51fdbddb8c924df9524f3b9d00bcd87327fbf9fa",
+    "quad_tl_bl_br_tr_at_width_1040": [
+      [
+        280,
+        295
+      ],
+      [
+        286,
+        691
+      ],
+      [
+        745,
+        692
+      ],
+      [
+        741,
+        286
+      ]
+    ],
+    "size": [
+      384,
+      352
+    ],
+    "sha256": "dfe3d7c9b3c896670a6cf0e4a28f9e6920bc69c342323842cc771e4b4bb75642"
+  },
+  {
+    "file": "cobalt.jpg",
+    "commons": "File:Angers - maison bleue 04.jpg",
+    "original_sha256": "c2370f47e8dac36a321b770a51fdbddb8c924df9524f3b9d00bcd87327fbf9fa",
+    "quad_tl_bl_br_tr_at_width_1040": [
+      [
+        355,
+        300
+      ],
+      [
+        355,
+        325
+      ],
+      [
+        615,
+        316
+      ],
+      [
+        615,
+        294
+      ]
+    ],
+    "size": [
+      256,
+      32
+    ],
+    "sha256": "f8875d274e8becc92eed50c6df3e82cbc1624f10f058b4f56428ca976a7b7dbf"
+  }
+]

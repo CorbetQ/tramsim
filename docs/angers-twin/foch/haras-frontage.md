@@ -1,0 +1,11 @@
+# Les trois travées de Foch–Haras
+
+![Façade à trois travées, vue depuis le côté opposé du boulevard](references/haras-trois-travees-mw014.jpg)
+
+Photo de mw014, 19 avril 2026 à 12 h 53 UTC, Licence Ouverte 2.0. Projection en perspective du panorama depuis 47,4670478° N, 0,5524129° O, en direction de la façade. Les métadonnées indiquent une précision horizontale de 4 m. [Panorama original](https://panoramax.xyz/#pic=86cc7aa5-b198-4e5e-8dd6-abe4c9f4a54c) · [Licence](https://alliance.numerique.gouv.fr/licence-ouverte-open-licence/) · [Provenance et paramètres de projection](references/origine.json).
+
+Dans cette vue, le bâtiment se trouve entre les deux immeubles plus hauts, de l’autre côté du tramway. La façade se reconnaît à ses trois lucarnes à couverture plate, à ses deux étages de volets clairs et aux trois ouvertures différentes du commerce. Deux vues successives prises sur le même trajet permettent de suivre le raccord aux mitoyens et de distinguer les appuis de fenêtre, les garde-corps et la souche de cheminée. [Vue oblique depuis le sud-ouest](https://panoramax.xyz/#pic=263952de-8a0d-448d-95b0-12ab72022152) · [Vue intermédiaire](https://panoramax.xyz/#pic=5931b290-b65a-4c4f-b734-fb8316a6c89e).
+
+Le modèle s’appuie sur les quatre sommets de l’emprise BD TOPO et une hauteur de façade de 9,8 m issue de la fiche du jeu. La clé locale de la parcelle est `0,-7:237`. L’arête reliant les sommets 1 et 0 porte les travées côté boulevard, orientées nord-ouest. L’épaisseur des moulures, le recul des vitrages, la pente du toit et la profondeur des lucarnes sont des estimations photographiques. Les pans arrière restent simplifiés. Le modèle présente l’état observé en avril 2026. [Fiche de station et emprise](../../../data/station_models/angers.json) · [Orthophotographie IGN](../../angers-stations/ign/19-foch-haras.webp).
+
+Au plus près, le gros œuvre, la couverture et les menuiseries se répartissent sur quatre maillages groupés. Les stores, les persiennes et les fers fins perdent leur niveau de détail à 65 m sur le profil mobile et à 105 m sur le profil élevé. Le test Godot vérifie l’orientation, l’appui sur les deux angles géographiques, les vitrages en retrait des trois baies et le budget de 3 522 triangles au premier plan. [Modèle](../../../src/rendering/haras_frontage.gd) · [Test Godot](../../../tests/test_angers_haras_frontage.gd).
