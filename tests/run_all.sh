@@ -27,8 +27,8 @@ for t in test_pbr_materials test_ambiance_p4 test_p3_props test_facades test_cit
   else
     out=$(timeout -k 10 2400 "$G" --headless --path . -s "tests/$t.gd" 2>&1); c=$?
   fi
-  if [ "$c" -ne 0 ] || printf '%s\n' "$out" | grep -Eq '^ECHEC|SCRIPT ERROR|TOTAL_ECHECS\|[1-9]'; then
-    echo "FAIL $t ($c)"; printf '%s\n' "$out" | tail -50; rc=1
+  if [ "$c" -ne 0 ] || grep -Eq '^ECHEC|SCRIPT ERROR|TOTAL_ECHECS\|[1-9]' <<< "$out"; then
+    echo "FAIL $t ($c)"; printf '%s\n' "$out"; rc=1
   else echo "PASS $t ($(printf '%s\n' "$out" | grep -c '^ok' || true))"; fi
 done
 GODOT="$G" PYTHON="$P" bash tests/run_clearance.sh || rc=1

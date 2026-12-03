@@ -224,10 +224,10 @@ def windows_support(root: Path, output: Path) -> dict:
         raise ValueError("Windows support output already exists; choose a fresh directory")
     output.mkdir(parents=True)
     stage_windows_tools(root, output)
-    for relative in ("README.md", "CREDITS.md", "docs/windows/LISEZMOI.md"):
-        path = output / relative
-        path.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(root / relative, path)
+    shutil.copyfile(root / "CREDITS.md", output / "CREDITS.md")
+    guide = output / "docs/windows/LISEZMOI.md"
+    guide.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(root / "docs/angers-twin/WINDOWS.md", guide)
     atomic_text(output / "README.md", EDITION_README)
     return {"ok": True, "output": str(output), "edition": "angers"}
 

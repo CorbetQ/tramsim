@@ -84,7 +84,9 @@ jobs:
       - name: Parse all Godot scripts
         run: |
           ./godot --headless --editor --path . --import > build/angers-reports/import.log 2>&1
-          ! grep -Eq 'SCRIPT ERROR|Parse Error' build/angers-reports/import.log
+          if grep -En 'SCRIPT ERROR|Parse Error' build/angers-reports/import.log; then
+            exit 1
+          fi
       - name: Angers regressions and retained systems
         env:
           TRAMSIM_EDITION: france
@@ -92,11 +94,15 @@ jobs:
           set -euo pipefail
           for t in test_game_edition test_city_chunk_source test_city_streaming test_line_streaming test_night_light_streaming test_audio_listener test_passenger_touch test_passenger_mode test_angers_home_ui test_performance_telemetry test_save_migrations test_world_geometry test_city_preload test_angers test_angers_real; do
             timeout -k 10 600 ./godot --headless --path . -s tests/$t.gd > build/angers-reports/$t.log 2>&1
-            ! grep -Eq 'SCRIPT ERROR|Parse Error|^ECHEC|TOTAL_ECHECS\|[1-9]' build/angers-reports/$t.log
+            if grep -En 'SCRIPT ERROR|Parse Error|^ECHEC|TOTAL_ECHECS\|[1-9]' build/angers-reports/$t.log; then
+              exit 1
+            fi
           done
           for t in test_surface_readability test_angers_visual_materials test_quality_profiles test_city_async_preparation; do
             timeout -k 10 600 xvfb-run -a ./godot --path . --rendering-method gl_compatibility --audio-driver Dummy --resolution 1280x720 -s tests/$t.gd > build/angers-reports/$t.log 2>&1
-            ! grep -Eq 'SCRIPT ERROR|Parse Error|^ECHEC|TOTAL_ECHECS\|[1-9]' build/angers-reports/$t.log
+            if grep -En 'SCRIPT ERROR|Parse Error|^ECHEC|TOTAL_ECHECS\|[1-9]' build/angers-reports/$t.log; then
+              exit 1
+            fi
           done
       - name: Full historical regression suite
         if: (github.event_name == 'workflow_dispatch' || github.event_name == 'workflow_call') && inputs.full_legacy_tests
@@ -141,7 +147,9 @@ jobs:
           mv Godot_v${GODOT_VERSION}-stable_linux.x86_64 godot
           chmod +x godot
           curl --fail --location --retry 3 -o tpl.tpz "https://github.com/godotengine/godot-builds/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_export_templates.tpz"
-          unzip -q tpl.tpz
+          unzip -q tpl.tpz 'templates/android_debug.apk' 'templates/android_release.apk' \
+            'templates/windows_*_x86_64.exe' 'templates/windows_*_arm64.exe'
+          rm tpl.tpz
           mkdir -p ~/.local/share/godot/export_templates/${GODOT_VERSION}.stable
           mv templates/* ~/.local/share/godot/export_templates/${GODOT_VERSION}.stable/
       - name: Android SDK and development signing
@@ -152,7 +160,7 @@ jobs:
         run: |
           echo "ANDROID_HOME=${ANDROID_HOME:-/usr/local/lib/android/sdk}" >> "$GITHUB_ENV"
           SDKM=$(ls -d "${ANDROID_HOME:-/usr/local/lib/android/sdk}"/cmdline-tools/*/bin/sdkmanager | sort -V | tail -1)
-          yes | "$SDKM" 'platform-tools' 'build-tools;36.0.0' 'platforms;android-36' >/dev/null
+          "$SDKM" 'platform-tools' 'build-tools;36.0.0' 'platforms;android-36' < <(yes) >/dev/null
           mkdir -p ~/.config/godot
           python - <<'PY'
           import base64, json, os, subprocess
@@ -188,9 +196,13 @@ jobs:
         run: |
           set -euo pipefail
           ./godot --headless --editor --path build/angers/pc --import > build/angers-reports/pc-import.log 2>&1
-          ! grep -Eq 'SCRIPT ERROR|Parse Error' build/angers-reports/pc-import.log
+          if grep -En 'SCRIPT ERROR|Parse Error' build/angers-reports/pc-import.log; then
+            exit 1
+          fi
           ./godot --headless --editor --path build/angers/mobile --import > build/angers-reports/mobile-import.log 2>&1
-          ! grep -Eq 'SCRIPT ERROR|Parse Error' build/angers-reports/mobile-import.log
+          if grep -En 'SCRIPT ERROR|Parse Error' build/angers-reports/mobile-import.log; then
+            exit 1
+          fi
           export_all() {
             ./godot --headless --path build/angers/pc --export-pack Windows "$PWD/build/win-x64/TramSimAngers.pck" &&
             ./godot --headless --path build/angers/pc --export-pack 'Windows ARM64' "$PWD/build/win-arm64/TramSimAngers.pck" &&
@@ -246,7 +258,9 @@ jobs:
             pack="$PWD/build/win-$arch/TramSimAngers.pck"
             (cd "$RUNNER_TEMP/angers-empty" && "$engine" --headless --path . --main-pack "$pack" -s "$verify") > "build/angers-reports/pack-$arch.log" 2>&1
             grep 'ANGERS_EXPORT|passed' "build/angers-reports/pack-$arch.log"
-            ! grep -Eq 'SCRIPT ERROR|Parse Error|^ECHEC' "build/angers-reports/pack-$arch.log"
+            if grep -En 'SCRIPT ERROR|Parse Error|^ECHEC' "build/angers-reports/pack-$arch.log"; then
+              exit 1
+            fi
           done
           python - <<'PY'
           import json, pathlib, zipfile
