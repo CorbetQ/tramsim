@@ -67,7 +67,8 @@ jobs:
           python -m pip install -r tools/import/requirements.txt
           sudo apt-get update -qq
           sudo apt-get install -y xvfb mesa-utils ffmpeg
-      - name: Pinned Godot exporter
+      - &pinned_godot
+        name: Pinned Godot exporter
         run: |
           curl --fail --location --retry 3 -o godot.zip "https://github.com/godotengine/godot-builds/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
           unzip -q godot.zip
@@ -104,11 +105,11 @@ jobs:
               exit 1
             fi
           done
-      - name: Full historical regression suite
+      - name: Historical regression suite (render budgets run in parallel)
         if: (github.event_name == 'workflow_dispatch' || github.event_name == 'workflow_call') && inputs.full_legacy_tests
         env:
           TRAMSIM_EDITION: france
-        run: GODOT="$PWD/godot" tests/run_all.sh 2>&1 | tee build/angers-reports/full-legacy.log
+        run: GODOT="$PWD/godot" tests/run_all.sh --except-render-budgets 2>&1 | tee build/angers-reports/full-legacy.log
       - name: Evidence
         if: always()
         uses: actions/upload-artifact@v4
@@ -117,9 +118,43 @@ jobs:
           path: build/angers-reports/
           retention-days: 14
 
+  render:
+    if: (github.event_name == 'workflow_dispatch' || github.event_name == 'workflow_call') && inputs.full_legacy_tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [even, odd]
+    steps:
+      - uses: actions/checkout@v4
+      - *pinned_godot
+      - name: Render historical audit views with a virtual display
+        env:
+          TRAMSIM_EDITION: france
+          TRAMSIM_BUDGET_SHARD: ${{ matrix.shard }}
+        run: |
+          if ! command -v xvfb-run >/dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install -y xvfb xauth
+          fi
+          mkdir -p build/angers-reports
+          ./godot --headless --path . --import > build/angers-reports/import.log 2>&1
+          if grep -En 'SCRIPT ERROR|Parse Error' build/angers-reports/import.log; then exit 1; fi
+          log=build/angers-reports/render-budgets.log
+          xvfb-run -a -s '-screen 0 1280x720x24' ./godot --path . --audio-driver Dummy --rendering-method gl_compatibility --resolution 1280x720 -s tests/test_render_budgets.gd 2>&1 | tee "$log"
+          grep -q '^BUDGET|.*|draws=' "$log"
+          grep -Fxq 'TOTAL_ECHECS|0' "$log"
+          if grep -En 'SCRIPT ERROR|Parse Error|^ECHEC' "$log"; then exit 1; fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Angers-render-${{ matrix.shard }}
+          path: build/angers-reports/
+          retention-days: 14
+
   build:
     if: github.event_name == 'workflow_dispatch' || github.event_name == 'workflow_call'
-    needs: audit
     runs-on: ubuntu-latest
     timeout-minutes: 60
     outputs:
@@ -243,7 +278,7 @@ jobs:
           signed.replace(final)
           PY
           fi
-          python tools/edition/apk_storage.py --input build/TramSimAngers.apk --check --report build/angers-reports/apk-storage-final.json
+          python tools/edition/apk_storage.py --input build/TramSimAngers.apk --check --staged-manifest build/angers/mobile/data/editions/embedded.json --report build/angers-reports/apk-storage-final.json
           "$ANDROID_HOME/build-tools/36.0.0/zipalign" -c -P 16 4 build/TramSimAngers.apk
           "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose build/TramSimAngers.apk > build/angers-reports/apk-signature.txt
       - name: Reopen actual packs from an empty directory
@@ -378,8 +413,8 @@ jobs:
           retention-days: 14
 
   publish:
-    if: (github.event_name == 'workflow_dispatch' || github.event_name == 'workflow_call') && inputs.publish
-    needs: [build, windows]
+    if: inputs.publish && !cancelled() && needs.audit.result == 'success' && needs.build.result == 'success' && needs.windows.result == 'success' && (needs.render.result == 'success' || (!inputs.full_legacy_tests && needs.render.result == 'skipped'))
+    needs: [audit, render, build, windows]
     runs-on: ubuntu-latest
     permissions:
       contents: write

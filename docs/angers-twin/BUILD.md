@@ -128,7 +128,11 @@ python -m unittest discover -s tests -p test_windows_packaging.py -v
 Le workflow **TramSim Angers** (`angers.yml`) exécute l'audit à chaque push de la
 branche dédiée. Le lancement manuel construit les APK/PCK et installe/teste les
 MSI sur Windows x64 et ARM64. L'option `full_legacy_tests` active aussi la suite
-historique multi-villes avec `TRAMSIM_EDITION=france`.
+historique multi-villes avec `TRAMSIM_EDITION=france`. Deux jobs de rendu se
+partagent les sites par indice pair ou impair. Angers conserve ses deux passes PC
+et Mobile. Les exports et les essais Windows peuvent commencer pendant les tests.
+La publication attend le succès des exports, des essais natifs et de tous les
+contrôles demandés. Chaque job de rendu conserve son journal complet.
 
 Une route est aussi prévue dans le workflow historique `release.yml`, déjà connu
 de GitHub même lorsque `angers.yml` n'existe pas encore sur la branche par défaut :

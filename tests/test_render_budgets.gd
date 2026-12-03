@@ -42,6 +42,18 @@ static func histogram(img: Image) -> Dictionary:
 			luma += 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b
 	return {"black": float(black) / n, "saturated": float(sat) / n, "luma": luma / n}
 
+## This probe measures fully loaded views. During tile uploads, keep the GUI
+## and rendering server ticking but avoid shading the incomplete world on every
+## frame. _shot subsequently draws eight warm-up frames at the original settings.
+func _prepare_scenery(city: CityScene, center: Vector3, pose: String) -> void:
+	var started := Time.get_ticks_msec()
+	var was_disabled := root.disable_3d
+	root.disable_3d = true
+	var ready := await CityScene.prepare_region(city, center)
+	root.disable_3d = was_disabled
+	check(ready, "%s%s: scenery %s (%d ms)" % [
+		pass_name, pose, city.preparation_status, Time.get_ticks_msec() - started])
+
 func _shot(name: String, day: bool) -> void:
 	for i in 8: await process_frame
 	await RenderingServer.frame_post_draw
@@ -74,13 +86,23 @@ func _run() -> void:
 	budgets = JSON.parse_string(FileAccess.get_file_as_string("res://docs/refonte-visuelle/budgets.json"))
 	if DisplayServer.get_name() == "headless":
 		print("SKIP test_render_budgets : affichage requis"); print("TOTAL_ECHECS|0"); quit(0); return
-	await _pass(false)
-	await _pass(true)
-	# P4 : passe Mobile bloquante sur le point dense de chacune des grandes villes (TRAMSIM_BUDGET_CITIES pour
-	# restreindre, « none » pour sauter)
+	# CI runs alternating sites on two runners. Angers retains both profiles;
+	# each other network retains its original mobile views.
+	var sites: Array = ["angers"]
 	var env := OS.get_environment("TRAMSIM_BUDGET_CITIES")
-	var cities: Array = CITIES if env == "" else (Array(env.split(",")) if env != "none" else [])
-	for c in cities: await _pass(true, c)
+	if env == "":
+		sites.append_array(CITIES)
+	elif env != "none":
+		sites.append_array(env.split(","))
+	var shard := OS.get_environment("TRAMSIM_BUDGET_SHARD")
+	if shard not in ["", "even", "odd"]:
+		printerr("Unknown TRAMSIM_BUDGET_SHARD: ", shard); quit(2); return
+	for i in sites.size():
+		if (shard == "even" and i % 2 == 1) or (shard == "odd" and i % 2 == 0):
+			continue
+		if sites[i] == "angers":
+			await _pass(false)
+		await _pass(true, sites[i])
 	StockHD.reset_cache()
 	print("TOTAL_ECHECS|%d" % fails)
 	quit(1 if fails > 0 else 0)
@@ -133,7 +155,7 @@ func _pass(mobile: bool, city := "angers") -> void:
 	main.hour0 = 13.5 - main.session.time_s / 3600.0; main.view.set_hour(13.5)
 	main.external_cam = true; main.view.orbit = 0.6; main.view.cam_dist = 32.0
 	await process_frame
-	if cs: check(await CityScene.prepare_region(cs, main.view.cam.global_position), "dense scenery preparation completes")
+	if cs: await _prepare_scenery(cs, main.view.cam.global_position, "dense_ext")
 	await _shot("dense_ext", true)
 	if short:   # P4 : cabine et oblique 150 m (cadrage de p3f_shots) au point dense de la ville
 		main.external_cam = false
@@ -179,7 +201,7 @@ func _pass(mobile: bool, city := "angers") -> void:
 	var pos: Vector3 = main.view.pos3(main.session.edge_id, main.session.offset)
 	var aer := Camera3D.new(); aer.far = 3000.0; aer.near = 5.0; aer.fov = rad_to_deg(2.0 * atan(125.0 / 600.0))
 	main.add_child(aer); aer.global_position = pos + Vector3(0, 600, 0); aer.look_at(pos, Vector3(0, 0, -1)); aer.make_current()
-	if cs: check(await CityScene.prepare_region(cs, pos), "aerial scenery preparation completes")
+	if cs: await _prepare_scenery(cs, pos, "dense_aer")
 	await _shot("dense_aer", true)
 	main.view.cam.make_current()
 	main.hour0 = 22.5 - main.session.time_s / 3600.0; main.view.set_hour(22.5)

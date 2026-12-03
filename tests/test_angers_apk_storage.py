@@ -1,4 +1,6 @@
+import hashlib
 import importlib.util
+import json
 import tempfile
 import unittest
 import zipfile
@@ -63,6 +65,28 @@ class AngersApkStorageTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             storage.make_seekable(self.source, self.output)
         self.assertEqual(self.output.read_bytes(), b"preserved")
+
+    def test_final_apk_must_match_external_mobile_manifest(self):
+        path = "data/vehicles.json"
+        payload = b'["302","305"]'
+        expected = {"edition": "angers", "platform": "mobile", "offline": True, "files": [
+            {"path": path, "bytes": len(payload), "sha256": hashlib.sha256(payload).hexdigest()}]}
+        manifest = self.source.parent / "embedded.json"
+        manifest.write_text(json.dumps(expected))
+        for actual, embedded, error in [
+            (payload, manifest.read_bytes(), None),
+            (b'["302","405"]', manifest.read_bytes(), "APK data differ"),
+            (payload, b"{}", "offline manifest differs"),
+        ]:
+            with self.subTest(error=error):
+                with zipfile.ZipFile(self.source, "w") as archive:
+                    archive.writestr("assets/data/editions/embedded.json", embedded)
+                    archive.writestr("assets/" + path, actual)
+                if error:
+                    with self.assertRaisesRegex(ValueError, error):
+                        storage.verify_embedded(self.source, manifest)
+                else:
+                    self.assertEqual(storage.verify_embedded(self.source, manifest), 1)
 
     def test_missing_indexed_blobs_are_an_error(self):
         with zipfile.ZipFile(self.source, "w") as archive:

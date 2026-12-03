@@ -27,6 +27,7 @@ def condition(text, job):
 def evaluate(expression, context):
     # Interpret only the boolean/comparison subset used by these job predicates.
     expression = re.sub(r"\b(?:github|inputs|needs)\.[\w.]+", lambda match: repr(context[match.group()]), expression)
+    expression = expression.replace("cancelled()", repr(context.get("cancelled", False)))
     expression = expression.replace("&&", " and ").replace("||", " or ")
     expression = re.sub(r"!(?!=)", " not ", expression)
     parsed = ast.parse(expression.strip(), mode="eval")
@@ -46,7 +47,8 @@ class AngersCiRoutingTests(unittest.TestCase):
     def context(self, ref=BRANCH, preview=False, event="workflow_dispatch", build="skipped", publish=False):
         return {"github.ref": ref, "github.event_name": event, "inputs.rolling_stock_preview": preview,
                 "needs.build.result": build, "needs.windows.result": "skipped" if build == "skipped" else "success",
-                "inputs.publish": publish}
+                "inputs.publish": publish, "inputs.full_legacy_tests": True,
+                "needs.audit.result": "success", "needs.render.result": "success"}
 
     def test_angers_branch_never_builds_or_publishes_france(self):
         for preview in (False, True):
@@ -79,11 +81,26 @@ class AngersCiRoutingTests(unittest.TestCase):
         self.assertIn("inputs.angers_full_legacy_tests", block(RELEASE, "angers"))
         for event in ("workflow_dispatch", "workflow_call"):
             for publish in (False, True):
-                context = self.context(event=event, publish=publish)
+                context = self.context(event=event, publish=publish, build="success")
                 self.assertTrue(evaluate(condition(ANGERS, "build"), context))
                 self.assertEqual(evaluate(condition(ANGERS, "publish"), context), publish)
         self.assertFalse(evaluate(condition(ANGERS, "build"), self.context(event="push")))
-        self.assertRegex(block(ANGERS, "publish"), r"needs:\s*\[build, windows\]")
+        self.assertRegex(block(ANGERS, "publish"), r"needs:\s*\[audit, render, build, windows\]")
+
+    def test_build_can_overlap_audit_but_release_waits_for_each_gate(self):
+        self.assertNotRegex(block(ANGERS, "build"), r"(?m)^    needs:")
+        publish_if = condition(ANGERS, "publish")
+        context = self.context(build="success", publish=True)
+        for job in ("audit", "build", "windows", "render"):
+            for result in ("skipped", "failure", "cancelled"):
+                with self.subTest(job=job, result=result):
+                    self.assertFalse(evaluate(publish_if, {**context, f"needs.{job}.result": result}))
+        quick = {**context, "inputs.full_legacy_tests": False, "needs.render.result": "skipped"}
+        self.assertTrue(evaluate(publish_if, quick))
+        self.assertFalse(evaluate(publish_if, {**quick, "cancelled": True}))
+        self.assertFalse(evaluate(condition(ANGERS, "render"), quick))
+        self.assertTrue(evaluate(condition(ANGERS, "render"), context))
+        self.assertFalse(evaluate(condition(ANGERS, "render"), self.context(event="push")))
 
 
 if __name__ == "__main__":

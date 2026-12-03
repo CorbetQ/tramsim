@@ -46,6 +46,25 @@ def inspect(apk: Path) -> dict:
                              "stored": info.compress_type == zipfile.ZIP_STORED} for info in indexed]}
 
 
+def verify_embedded(apk: Path, staged_manifest: Path) -> int:
+    """Compare the signed mobile package with the exact staged inputs, before Godot import."""
+    expected = staged_manifest.read_bytes()
+    manifest = json.loads(expected)
+    if (manifest.get("edition"), manifest.get("platform"), manifest.get("offline")) != ("angers", "mobile", True):
+        raise ValueError("Expected the offline Angers mobile manifest")
+    rows = [row for row in manifest["files"] if row["path"].endswith((".json", ".bin"))]
+    if not rows:
+        raise ValueError("No raw data in staging manifest")
+    with zipfile.ZipFile(apk) as archive:
+        if archive.read("assets/data/editions/embedded.json") != expected:
+            raise ValueError("APK offline manifest differs from mobile staging")
+        for row in rows:
+            name = "assets/" + row["path"]
+            if archive.getinfo(name).file_size != row["bytes"] or _digest(archive, name) != row["sha256"]:
+                raise ValueError(f"APK data differ from staging: {name}")
+    return len(rows)
+
+
 def make_seekable(source: Path, destination: Path) -> dict:
     source, destination = source.resolve(), destination.resolve()
     if source == destination:
@@ -101,10 +120,15 @@ def main() -> None:
     parser.add_argument("--output", type=Path)
     parser.add_argument("--report", type=Path)
     parser.add_argument("--check", action="store_true", help="fail unless every indexed blob is ZIP_STORED")
+    parser.add_argument("--staged-manifest", type=Path, help="also check every raw JSON/BIN in the final APK against mobile staging")
     args = parser.parse_args()
+    if args.staged_manifest and not args.check:
+        parser.error("--staged-manifest applies to the final --check")
     if args.check:
         report = inspect(args.input)
         report["ok"] = all(row["stored"] for row in report["indexed"])
+        if args.staged_manifest:
+            report["verified_raw_files"] = verify_embedded(args.input, args.staged_manifest)
         if not report["ok"]:
             raise SystemExit("Indexed APK blobs must be ZIP_STORED")
     else:
