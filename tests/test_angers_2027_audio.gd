@@ -51,7 +51,7 @@ func _run() -> void:
 		service.finished = true
 		audio.update(service, 0.0, false, false, false, .1)
 		check(audio.active_voice_count() == 0, "fin du service")
-		audio.free()
+		await _release_audio(audio)
 		net.graph.release(service.edge_id, service.train_id)
 		count += 1
 	check(count == 2, "les deux sens de Farcy")
@@ -103,13 +103,27 @@ func _run() -> void:
 	other.offset += 160.0
 	audio.update(free, .2, false, false, false, .3, 0.0, traffic)
 	check(audio.state.passing == 0.0, "extinction de la source éloignée")
-	audio.free()
+	await _release_audio(audio)
 	view.free()
 	var args := OS.get_cmdline_user_args()
 	if args.size() == 2 and args[0] == "--record":
 		await _record_approach(free, args[1])
+	# Let deferred 3D players and pending mixer releases drain before shutdown.
+	await process_frame
+	await create_timer(0.15).timeout
 	print("TOTAL_ECHECS|", failures)
 	quit(1 if failures else 0)
+
+func _release_audio(audio: TramAudio) -> void:
+	# A 3D voice is submitted on the physics tick following play(). Let that
+	# tick complete, then drain the mixer's stop queue before freeing its buses.
+	await physics_frame
+	await physics_frame
+	audio.stop_all()
+	await create_timer(0.20).timeout
+	audio.queue_free()
+	await process_frame
+	await process_frame
 
 ## Optional, clocked real-mixer capture. The default functional check writes nothing.
 func _record_approach(service: MissionSession, output: String) -> void:
@@ -132,4 +146,4 @@ func _record_approach(service: MissionSession, output: String) -> void:
 	AudioServer.remove_bus_effect(0, slot)
 	check(recording != null and recording.get_length() > 4.0 and recording.save_to_wav(output) == OK,
 		"capture réelle Master " + AudioServer.get_driver_name())
-	audio.free()
+	await _release_audio(audio)

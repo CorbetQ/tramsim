@@ -3,13 +3,12 @@
 ## Édition Angers
 
 Cette branche utilise `data/editions/angers.json` et `GameEdition` comme contrat
-de catalogue. Seulement Angers A/B/C et les variantes réelles
-`angers__citadis_302` / `angers__citadis_x05` sont livrées, toutes données locales.
+de catalogue. Les services proposent les deux variantes angevines réelles, Citadis 302 et 305. Le 405 fictif est livré pour le mode libre.
 Conserver les sources France et exécuter leurs régressions avec
 `TRAMSIM_EDITION=france`. Les tests spécifiques Angers choisissent leur édition.
 
 Production : `python tools/edition/build.py stage --platform pc --output build/angers/pc`
-(ou `mobile`), puis `validate --stage …`. Lire `docs/angers-twin/BUILD.md`.
+pour Windows, puis `validate --stage …`. Lire `docs/angers-twin/BUILD-2027.md`.
 Ne jamais lancer `tools/packs/packs.py stock` sur le staging autonome : cela
 réexclurait les données embarquées. Ne pas supprimer les autres villes du dépôt
 pour gagner de la place dans le paquet ; le staging calcule les dépendances.
@@ -23,7 +22,7 @@ principal. Les préparations complètes passent par
 `await CityScene.prepare_region(city, center, cancellation, timeout_msec)` ;
 le gameplay utilise l'ordonnanceur asynchrone, avec cache et métriques bornés.
 
-Livraison : commits de sauvegarde `[skip ci]`, commit final + workflow `angers.yml`.
+Livraison : commits de sauvegarde `[skip ci]`, commit final + workflow `angers-2027.yml`.
 Aucune PR ni fusion automatique. Les captures logicielles et bancs Dummy ne
 prouvent pas des FPS Android/ARM64 ni une validation perceptive des sons.
 
