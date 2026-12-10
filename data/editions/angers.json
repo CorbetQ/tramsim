@@ -1,10 +1,10 @@
 {
   "schema": 1,
   "id": "angers",
-  "name": "TramSim Angers",
+  "name": "TramSim Angers 2027",
   "cities": ["Angers"],
   "city_ids": ["angers"],
-  "variants": ["angers__citadis_302", "angers__citadis_x05"],
+  "variants": ["angers__citadis_302", "angers__citadis_x05", "angers__concept_citadis_405"],
   "kits": ["angers_x02", "angers_x05"],
   "offline": true,
   "corridor_m": 200,

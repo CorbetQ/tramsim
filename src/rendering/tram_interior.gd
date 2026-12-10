@@ -1,5 +1,6 @@
 class_name TramInterior
 extends RefCounted
+const FarcyAssets = preload("res://src/rendering/farcy_stock.gd")
 ## Procedural, estimated fit-out from the existing family envelope and door plan.
 ## Not a manufacturer-verified interior. Only built for the boarded/nearby train.
 static var _meshes := {}
@@ -20,6 +21,9 @@ static func box(parent: Node3D, pos: Vector3, size_: Vector3, mat: Material) -> 
 	n.visibility_range_end=65;n.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF;parent.add_child(n);return n
 
 static func attach(rig: TramModel.Rig, profile: VehicleProfile) -> void:
+	if rig.hd != null and rig.hd.entry.get("farcy", false):
+		FarcyAssets.attach_seats(rig, rig.hd.entry)
+		return
 	if CitadisInterior.attach(rig,profile):return
 	var plan := TramModel.plan(rig.family)
 	var floor_y := float(plan.get("floor_m",0.32))

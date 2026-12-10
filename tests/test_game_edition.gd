@@ -14,10 +14,10 @@ func _run() -> void:
 	check(lines.size() == 3, "les trois lignes A/B/C restent disponibles")
 	for line in lines: check(GameEdition.allows_path(str(line.path)), "ligne locale valide " + str(line.id))
 	var fleet := StockCatalog.entries()
-	check(fleet.size() == 2, "deux rames réelles seulement")
-	for vehicle in fleet:
-		check(not vehicle.fictional and str(vehicle.network) == "angers", "rame réelle angevine " + str(vehicle.id))
-	check(StockCatalog.find("angers__concept_citadis_405").is_empty(), "aucune composition fictive exposée")
+	check(fleet.size() == 3, "trois variantes éditables")
+	check(fleet.filter(func(e): return not e.fictional and e.network == "angers").size() == 2, "deux rames commerciales")
+	var concept := StockCatalog.find("angers__concept_citadis_405")
+	check(concept.get("fictional",false) and concept.get("width") == 2.65 and concept.get("length") == 44.0, "405 d’étude identifiable avec son gabarit")
 	check(StockCatalog.find("nantes__citadis_x05_nantes").is_empty(), "aucune rame étrangère exposée")
 	var controller = load("res://src/ui/main.gd").new()
 	var meta := {"source_id": "angers", "id": "angers_a", "city": "Angers"}

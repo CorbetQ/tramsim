@@ -19,3 +19,12 @@ static func stops(net: NetworkLoader, line: Dictionary) -> Array:
 			if str(ref).to_lower() == str(line.line).to_lower():
 				result.append(station); break
 	return result
+
+## L’étude 405 de 44 × 2,65 m peut être essayée sur la voie de remisage mesurée.
+## Le contrôle porte sur l’enveloppe au départ dans la maquette de Raymond Perron.
+static func accommodates_angers_405(net: NetworkLoader, start: Dictionary) -> bool:
+	var edge := str(start.get("edge", ""))
+	if edge != "osm:917129931:0" or start.get("kind") != "depot" or not net.graph.edges.has(edge):
+		return false
+	var offset := float(start.get("offset", -1.0))
+	return absf(offset - 139.394) < 0.1 and float(net.graph.edges[edge].length) > offset + 22.0

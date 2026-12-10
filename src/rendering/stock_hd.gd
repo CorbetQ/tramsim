@@ -1,5 +1,6 @@
 class_name StockHD
 extends RefCounted
+const FarcyAssets = preload("res://src/rendering/farcy_stock.gd")
 ## Rames HD (P2) : modèles par variante décrits par assets/models/rolling_stock/manifest.json
 ## (schéma : docs/refonte-visuelle/stock_manifest.md). Remplace l'habillage du rig TramModel quand la
 ## variante est complète ; sinon le rig garde son modèle actuel (procédural / CitadisMeshy).
@@ -50,6 +51,8 @@ static func base_dir(entry: Dictionary) -> String:
 static func entry(variant_id: String) -> Dictionary:
 	if not enabled or OS.get_environment("TRAMSIM_STOCK_HD") == "0": return {}
 	if path()==MANIFEST:
+		var farcy := FarcyAssets.entry(variant_id)
+		if not farcy.is_empty(): return farcy
 		var composed:=TramParts.hd_entry(variant_id)
 		if not composed.is_empty():return composed
 	return manifest().get("variants", {}).get(variant_id, {})
@@ -62,7 +65,7 @@ static func mobile() -> bool:
 ## Fichier d'un LOD ("LOD0".."LOD3" ou "cab") pour le profil courant (`mobile_file` si fourni).
 static func file_for(e: Dictionary, lod: String, for_mobile: bool = mobile()) -> String:
 	if e.has("_variant"):return TramParts.lod_file(str(e._variant),lod,for_mobile)
-	if path()==MANIFEST:
+	if path()==MANIFEST and not e.get("farcy", false):
 		for vid in manifest().get("variants",{}):
 			if manifest().variants[vid]==e:
 				var composition:=TramParts.lod_file(str(vid),lod,for_mobile)
@@ -230,6 +233,10 @@ static func apply(rig, livery: Dictionary) -> HD:
 static func material_for(src: Material, livery: Dictionary, glass_alpha := -1.0) -> Material:
 	if not src is BaseMaterial3D: return src
 	var full_name:=str(src.resource_name)
+	# Materials from the Farcy masters carry their own PBR response, glass and
+	# sampler choices. Keep them shared instead of rebuilding each surface.
+	if not FarcyAssets.entry(str(livery.get("variant_id", ""))).is_empty() and not livery.has("custom_livery") and not full_name.begins_with("paint_"):
+		return src
 	var n := full_name.split("__part_")[0]
 	var body_index := int(livery.get("_part_index",int(full_name.get_slice("__part_",1)) if "__part_" in full_name else -1))
 	var custom: Dictionary = LiveryLibrary.for_part(livery.get("custom_livery", {}),livery.get("stock_entry",{}),body_index)
@@ -308,6 +315,9 @@ class HD:
 	var mirrors: Array = []        # {node, rest, sign}
 	var em: Dictionary = {}        # catégorie -> Array[StandardMaterial3D]
 	var signs: Array = []          # Label3D
+	var saloon_lights: Array = []
+	var headlamp_glints: Array = []
+	var cab_task_light: OmniLight3D
 	var cab: CabView = null
 	var cab_end := "A"
 	var wiper_phase := 0.0
@@ -352,6 +362,13 @@ class HD:
 			if li <= 1: _collect_anim(per, rig)
 			_collect_em(per)
 		rig.triangles = tris0
+		if e.get("farcy", false):
+			for levels in lods:
+				for holder in levels: FarcyAssets.mark_light_receivers(holder)
+			FarcyAssets.install_saloon_lights(rig, saloon_lights)
+			for li in 2: headlamp_glints.append_array(FarcyAssets.install_headlamp_glints(lods[li][0]))
+			var front_length := float(rig.module_lengths[0])
+			cab_task_light = FarcyAssets.lamp(rig.modules[0], Vector3(.10, 2.22, -front_length*.5 + 1.68), 2.1, .68, Color("#ffe4c5"))
 		set_lod(0)
 		animate(rig)
 
@@ -362,6 +379,7 @@ class HD:
 				for n in StockHD.doors_of(h)[key]:
 					var nm := str(n.name)
 					var dir := -1.0 if nm.ends_with("_a") else 1.0
+					if int(str(key).get_slice("|", 0)) in entry.get("single_forward", []): dir = -1.0
 					doors.append({"node": n, "rest": (n as Node3D).transform, "side": 1.0 if str(key).ends_with("R") else -1.0,
 						"dir": dir, "single": not (nm.ends_with("_a") or nm.ends_with("_b")),
 						"travel": float(cfg.get("travel_m", 0.65)), "single_travel": float(cfg.get("single_leaf_travel_m", cfg.get("travel_m", 0.8)))})
@@ -408,6 +426,14 @@ class HD:
 		lod = l
 		for li in lods.size():
 			for h in lods[li]: (h as Node3D).visible = li == l
+		_update_local_lights()
+
+	func _update_local_lights() -> void:
+		if cab_task_light == null: return
+		var interior_on := bool(state.get("interior", false))
+		for light in saloon_lights: light.visible = interior_on and lod in [0, 1]
+		cab_task_light.visible = interior_on and lod <= 1
+		for glint in headlamp_glints: glint.visible = float(state.get("headlights", .6)) >= .85
 
 	## Portes et pantographe depuis l'état du rig (appelé par Rig._apply).
 	func animate(rig) -> void:
@@ -432,8 +458,10 @@ class HD:
 	## Émissifs, essuie-glaces, rétroviseurs, girouette. `st` : {headlights (0..1), interior (bool), wiper (bool),
 	## mirrors_folded (bool), destination (String), night (0..1)} ; cabine active = A (le rig place toujours la caisse 0 en tête).
 	func update(st: Dictionary, dt: float) -> void:
+		var lighting_changed: bool = state.get("headlights") != st.get("headlights") or state.get("interior") != st.get("interior")
 		state = st
 		var head := float(st.get("headlights", 0.6))
+		if lighting_changed: _update_local_lights()
 		_energy("head_A", 3.0 * head); _energy("head_B", 0.0)
 		_energy("drl_A", 2.0 * head); _energy("drl_B", 0.0)
 		_energy("tail_A", 0.0); _energy("tail_B", 2.0)
@@ -484,6 +512,12 @@ class HD:
 		if tpl == null: return null
 		cab = CabView.new()
 		cab.setup(tpl.duplicate() as Node3D, entry, livery)
+		if entry.get("farcy", false):
+			FarcyAssets.mark_light_receivers(cab.model)
+			cab.camera_node.position.z += .20
+			cab.camera_node.rotate_x(deg_to_rad(-8.0))
+			for w in cab.model.find_children("wiper_*", "Node3D", true, false):
+				wipers.append({"node": w, "rest": (w as Node3D).transform, "end": "A"})
 		rig.modules[0].add_child(cab)
 		cab.visible = false
 		return cab

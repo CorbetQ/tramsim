@@ -4,6 +4,7 @@ extends RefCounted
 ## tools/build_missions.gd). Les missions se jouent sur le réseau complet de la ville
 ## (res://data/free/<ville>.json) ; l'itinéraire est tracé par le poste d'aiguillage.
 
+const AngersCareer := preload("res://src/modes/angers_career.gd")
 const DIR := "res://data/missions/"
 const TYPES := ["service", "night", "crowd", "depot_exit", "depot_return", "turnback", "deviation", "flood", "leaves", "pantograph_fault", "power_cut", "obstacle"]
 
@@ -23,6 +24,7 @@ static func _load(city_id: String) -> Dictionary:
 static func for_city(city_id: String) -> Array:
 	var out: Array = []
 	if not GameEdition.allows_city(city_id): return out
+	if city_id == "angers" and GameEdition.restricted(): out.append_array(AngersCareer.lessons())
 	for m in _load(city_id).get("missions", []):
 		var it: Dictionary = m.duplicate(true)
 		it["city"] = city_id

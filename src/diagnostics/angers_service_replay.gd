@@ -1,0 +1,76 @@
+extends SceneTree
+## Offline simulation comparison for the x86-64 and ARM64 packages.
+## Godot --headless --script res://src/diagnostics/angers_service_replay.gd
+## Optionally append -- --expect=<digest> from a reference run.
+## Writes only the result to stdout. Never opens a player profile.
+const DT := 1.0 / 60.0
+const SAMPLES := [0, 179, 239, 305, 599, 1079, 1440, 2339]
+const VEHICLE := "angers__citadis_x05"
+
+func _initialize() -> void:
+	run.call_deferred()
+
+func _sample(s: MissionSession, frame: int) -> Dictionary:
+	return {
+		"frame": frame, "time_ms": roundi(s.time_s * 1000), "edge": s.edge_id,
+		"offset_cm": roundi(s.offset * 100), "velocity_mm_s": roundi(s.phys.velocity * 1000),
+		"passengers": s.phys.passengers, "doors_open": s.doors_open, "locked": s.doors_locked(),
+		"door_side": s.door_side, "power_mode": s.power_mode, "powered": s.power_ok,
+		"next_stop": s.next_station,
+	}
+
+func run() -> void:
+	var failures := PackedStringArray()
+	var mission: Dictionary = {}
+	for m in MissionCatalog.for_city("angers"):
+		if m.id == "angers_2027_formation":
+			mission = m
+			break
+	var entry := StockCatalog.find(VEHICLE)
+	if mission.is_empty() or entry.is_empty():
+		printerr("ANGERS_REPLAY_ERROR|Formation ou Citadis 305 absent du paquet")
+		quit(1)
+		return
+	var s := MissionCatalog.create_session(mission, VehicleLibrary.for_fleet(entry))
+	if s == null or s.stops.size() != 3:
+		printerr("ANGERS_REPLAY_ERROR|Session de formation incorrecte")
+		quit(1)
+		return
+	var samples := []
+	var wet := WeatherState.new()
+	wet.configure("rain", 2027)
+	# Cab commands are indexed by fixed simulation tick, independent of rendering or wall clock.
+	for frame in 2340:
+		if frame == 0 and not s.set_doors(true).is_empty(): failures.append("open")
+		if frame == 180 and not s.set_doors(false).is_empty(): failures.append("close")
+		var notch := 0.5 if frame < 1080 else -0.75
+		wet.step(DT)
+		wet.apply_to(s)
+		s.tick(DT, notch)
+		if frame in SAMPLES: samples.append(_sample(s, frame))
+	if s.finished or samples[2].locked or samples[2].velocity_mm_s != 0:
+		failures.append("door_interlock")
+	if samples[5].velocity_mm_s <= 0 or samples[-1].velocity_mm_s != 0:
+		failures.append("traction_braking")
+	# Probe a real dual-supply station at standstill, in the same asset pack.
+	var power_samples := []
+	for st in s.net.stations:
+		if st.name != "Foch-Maison Bleue": continue
+		var point := FreeSession.new(s.net, s.phys.profile, st.edge, st.offset, false)
+		var other := "aps" if point.power_mode == "overhead" else "overhead"
+		if not point.set_power_mode(other).is_empty(): failures.append("switch")
+		for frame in 42:
+			point.tick(DT, -0.75)
+			if frame in [0, 41]: power_samples.append(_sample(point, frame))
+		if not point.power_ok: failures.append("contact")
+		break
+	if power_samples.size() != 2 or power_samples[0].powered: failures.append("transition")
+	var payload := {"version": 1, "time_step_hz": 60, "vehicle": VEHICLE,
+		"schedule": s.schedule, "drive": samples, "supply": power_samples}
+	var record := JSON.stringify(payload)
+	var digest := record.sha256_text()
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--expect=") and digest != arg.trim_prefix("--expect="): failures.append("digest")
+	print("ANGERS_REPLAY_V1|", digest, "|", record)
+	if not failures.is_empty(): printerr("ANGERS_REPLAY_ERROR|", ",".join(failures))
+	quit(1 if not failures.is_empty() else 0)

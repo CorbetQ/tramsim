@@ -1,5 +1,6 @@
 class_name TramModel
 extends RefCounted
+const FarcyAssets = preload("res://src/rendering/farcy_stock.gd")
 ## Rames low poly générées depuis les plans `data/rolling_stock/plans/<famille>.json` (voir docs/rolling_stock_schema.md) :
 ## modules aux longueurs réelles, caisse profilée (jupe, baies, bandeau, épaulement de toit), face avant lissée par anneaux
 ## (front.plan / front.side), pare-brise, feux, girouette, portes aux positions du plan (vantaux animés), soufflets,
@@ -171,8 +172,9 @@ static func build_rig(livery: Dictionary, length_m: float = -1.0, passenger_shel
 	var L := length_m if length_m > 0.0 else float(livery.get("length", p.get("length_m", 32.0)))
 	var bld := _Body.new(p, _variant(livery), L)
 	var rig := bld.make_rig()
-	if not livery.has("custom_livery"): CitadisMeshy.apply_exterior(rig,livery)
-	if not passenger_shell: StockHD.apply(rig, livery)   # rames HD (P2) : remplace l'habillage si la variante est complète
+	var farcy := FarcyAssets.entry(str(livery.get("variant_id", "")))
+	if farcy.is_empty() and not livery.has("custom_livery"): CitadisMeshy.apply_exterior(rig,livery)
+	if not passenger_shell or not farcy.is_empty(): StockHD.apply(rig, livery)   # rames HD (P2) : remplace l'habillage si la variante est complète
 	if not passenger_shell and rig.hd==null:TramParts.apply_native(rig,livery)
 	LiveryPainter.add_labels(rig, livery)
 	return rig

@@ -42,11 +42,12 @@ func _fail(reason: String) -> void:
 func ai_tick(dt: float) -> void:
 	if stuck: return
 	time_s += dt
+	door_lock_left = maxf(0.0, door_lock_left - dt)
 	interlocking.update(self)
 	if interlocking.error != "":
 		_fail(interlocking.error); return
 	var n := driver.control(self, dt)
-	if driver.state != "dwell" and phys.speed < 0.05:
+	if driver.state != "dwell" and doors_locked() and phys.speed < 0.05:
 		if interlocking.awaiting_reverse() and interlocking.can_reverse(self):
 			_swap_cab(); turnbacks += 1
 			if not interlocking.after_reverse(self): _fail("Aucun itinéraire après retournement"); return
@@ -54,6 +55,7 @@ func ai_tick(dt: float) -> void:
 		elif not interlocking.awaiting_reverse() and interlocking.remaining_waypoints() == 0 and interlocking.remaining_length(self) < 30.0:
 			if not next_leg(): return
 			n = -0.75
+	if not doors_locked(): n = minf(n, -0.75)
 	phys.power_available = true
 	var before := phys.position
 	phys.step(dt, n, net.grade_at(edge_id, offset) * direction, false)

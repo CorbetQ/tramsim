@@ -62,8 +62,8 @@ func update_spans() -> void:
 		if rem <= 0.0: break
 
 func _update_dwell(dt: float) -> void:
-	if doors_open:
-		super._update_dwell(dt)
+	if not doors_open or not served: return
+	_exchange_passengers(dt, {})
 
 ## Choisit la branche d'un aiguillage (nœud, côté de départ) ; refusé si occupé.
 func select_branch(node: String, branch: int, side: int = 1) -> bool:
@@ -85,6 +85,11 @@ func rerail() -> void:
 	blocked = false
 	traffic.cars.clear()
 
+func set_doors(open: bool, side: String = "") -> String:
+	var refused := super.set_doors(open, side)
+	if not open and refused.is_empty(): served = false
+	return refused
+
 func set_checkpoint() -> void:
 	if phys.speed < 0.1:
 		checkpoint_edge = edge_id
@@ -100,6 +105,7 @@ func set_traffic(on: bool) -> void:
 func reverse() -> String:
 	if phys.speed > 0.1:
 		return "Arrêtez la rame avant de changer de cabine"
+	if not doors_locked(): return "Fermez et verrouillez les portes avant de changer de cabine"
 	_swap_cab()
 	update_spans()
 	checkpoint_edge = edge_id

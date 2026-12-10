@@ -26,6 +26,8 @@ func _boot() -> void:
 	main.vehicle=VehicleLibrary.default_for(doc)
 	main.save.settings.tutorial_done=true;main.save.settings.intro=false;main.save.settings.home_bg=false
 	main.save.settings.view_distance=float(probe.config.get("view_distance",400))
+	if probe.config.has("desktop_profile"):
+		main.save.settings.visual_profile = probe.config.desktop_profile
 	main._show_bg(main.menu_city)
 	var start := Time.get_ticks_msec()
 	while not main.city_preload.is_ready(main.menu_city):
@@ -47,9 +49,10 @@ func _advance() -> void:
 	camera=null;phase_index+=1;steps=0;accumulator=0
 	if phase_index>=phases.size():probe.finish("completed_with_skips" if skipped else "completed");return
 	var name_ := str(phases[phase_index])
+	main.weather.configure("rain" if name_=="rain" else "clear", int(probe.config.get("seed",7)))
 	if name_=="rain":
-		probe.mark_phase(name_,"skipped","WeatherState absent on this revision; rain data not fabricated")
-		skipped=true;_advance();return
+		# Bring the rail to a wet state before timing this phase, using the same physical model as play.
+		for second in 180: main.weather.step(1.0)
 	if name_=="terminus":
 		var found := false
 		var free_session := main.get("free") as FreeSession
@@ -73,6 +76,10 @@ func _process(_dt: float) -> void:
 	var count := 0
 	while accumulator>=STEP and count<240:
 		if main.autopilot.enabled:main.notch=main.autopilot.control(main.session,STEP)
+		main.weather.step(STEP)
+		main.weather.apply_to(main.session)
+		if main.session.ai != null:
+			for train in main.session.ai.trams: main.weather.apply_to(train)
 		main.session.tick(STEP,main.notch,false)
 		steps+=1;count+=1;accumulator-=STEP
 		if camera!=null:
@@ -84,6 +91,7 @@ func _process(_dt: float) -> void:
 			probe.mark_phase(str(phases[phase_index]),"completed");_advance();break
 	if accumulator>STEP*240:probe.context.fixed_step_backlog_s=accumulator
 	if active:
+		probe.context.rain=main.weather.rain;probe.context.wetness=main.weather.wetness
 		probe.context.edge=main.session.edge_id;probe.context.offset_m=main.session.offset
 		probe.context.simulation_s=main.session.time_s;probe.context.speed_ms=main.session.phys.speed
 		if main.view != null:

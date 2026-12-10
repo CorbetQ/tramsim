@@ -4,6 +4,12 @@ extends Node3D
 ## Fichier : res://data/scenes/<ville>.bin (voir tools/import/ign_scene.py). Repère : celui de la ville ;
 ## le nœud est décalé pour se superposer au repère de la ligne affichée.
 
+const AngersMap := preload("res://src/rendering/angers_map_resources.gd")
+var baked_map := false
+var _horizon_cells: Image
+var _horizon_texture: ImageTexture
+var _horizon_origin := Vector2i.ZERO
+var _horizon_dirty := false
 const L_MAJOR := 0
 const L_ROAD := 1
 const L_SMALL := 2
@@ -98,6 +104,7 @@ static func available(c: String) -> bool:
 ## Ouvre la scène d'une ville et la cale sur le repère de la ligne (origine lat/lon de la ligne).
 func open(c: String, net_origin: Array) -> bool:
 	city = c
+	baked_map = AngersMap.enabled(c)
 	chunk_source = CityChunkSource.new()
 	if not chunk_source.open(path_for(c)): return false
 	var header := chunk_source.read_range(0, 8)
@@ -132,7 +139,33 @@ func open(c: String, net_origin: Array) -> bool:
 	_load_track_nature(c)
 	_load_terrain(c)
 	_load_road_levels(c)
+	if baked_map: _open_baked_horizon()
 	return true
+
+## Hide the coarse DEM exactly where detailed terrain is resident. The small
+## per-view mask keeps a single horizon mesh even when an adjacent tile unloads.
+func _open_baked_horizon() -> void:
+	var bounds := Rect2i(table.keys()[0], Vector2i.ONE)
+	for key: Vector2i in table: bounds = bounds.merge(Rect2i(key, Vector2i.ONE))
+	_horizon_origin = bounds.position
+	_horizon_cells = Image.create_empty(bounds.size.x, bounds.size.y, false, Image.FORMAT_R8)
+	_horizon_cells.fill(Color.BLACK)
+	_horizon_texture = ImageTexture.create_from_image(_horizon_cells)
+	var material := ShaderMaterial.new()
+	material.shader = preload("res://src/rendering/shaders/angers_horizon.gdshader")
+	material.set_shader_parameter("resident_tiles", _horizon_texture)
+	material.set_shader_parameter("first_tile", Vector2(_horizon_origin))
+	material.set_shader_parameter("tile_size", tile_m)
+	var horizon := AngersMap.instance(AngersMap.ROOT + "/horizon.scn") as MeshInstance3D
+	horizon.material_override = material
+	add_child(horizon)
+
+func _mark_horizon_tile(key: Vector2i, present: bool) -> void:
+	if _horizon_cells == null: return
+	var pixel := key - _horizon_origin
+	if not Rect2i(Vector2i.ZERO, _horizon_cells.get_size()).has_point(pixel): return
+	_horizon_cells.set_pixelv(pixel, Color.WHITE if present else Color.BLACK)
+	_horizon_dirty = true
 
 ## Reuse prepared city bytes/terrain metadata in a different line coordinate system.
 func align_to_origin(net_origin: Array) -> void:
@@ -453,6 +486,7 @@ func update(center_net: Vector3, budget_tiles: int = 1) -> void:
 	for k in built.keys():
 		if _tile_distance(k, ctile) > r * 1.5:
 			built[k].queue_free(); built.erase(k)
+			_mark_horizon_tile(k, false)
 	queue = queue.filter(func(k: Vector2i) -> bool: return _tile_distance(k, ctile) <= r * 1.5)
 	for i in budget_tiles:
 		if queue.is_empty(): break
@@ -467,8 +501,12 @@ func update(center_net: Vector3, budget_tiles: int = 1) -> void:
 		built[k] = _build_tile(k)
 		add_child(built[k])
 		_publish_halos(built[k])
+		_mark_horizon_tile(k, true)
 		_record_activation(Time.get_ticks_usec() - started)
-	if terrain != null and not _horizon_deferred: terrain.update_far(c, built)
+	if _horizon_dirty:
+		_horizon_texture.update(_horizon_cells)
+		_horizon_dirty = false
+	if terrain != null and not baked_map and not _horizon_deferred: terrain.update_far(c, built)
 
 ## Independent builder owns all mutable terrain/decompression caches. Scene nodes are
 ## constructed off-tree and attached only after the worker has completed.
@@ -557,8 +595,9 @@ func stream_metrics() -> Dictionary:
 		"preparation_status":preparation_status, "warm_status":warm_status}
 
 func enable_async_lod() -> void:
-	_warm_shared_prototypes()
-	async_lod = true
+	if not baked_map: _warm_shared_prototypes()
+	# The headless Dummy renderer cannot allocate mesh RIDs concurrently.
+	async_lod = not baked_map or DisplayServer.get_name() != "headless"
 
 func lod_pending() -> bool:
 	return not queue.is_empty() or _lod_task >= 0
@@ -579,6 +618,10 @@ func region_ready(center_net: Vector3) -> bool:
 	return wanted > 0
 
 func _start_lod_tile(k: Vector2i) -> void:
+	if baked_map:
+		_lod_job = {"key":k, "generation":_stream_generation}
+		_lod_task = WorkerThreadPool.add_task(_load_baked_tile.bind(_lod_job), false, "angers_map_read")
+		return
 	if _lod_builder == null:
 		_lod_builder = CityScene.new()
 		_lod_builder._worker_build = true
@@ -605,6 +648,9 @@ static func _stream_snapshot(value: Variant) -> Variant:
 		return result
 	return value
 
+static func _load_baked_tile(job: Dictionary) -> void:
+	job.packed = ResourceLoader.load(AngersMap.tile_path(job.key), "PackedScene")
+
 static func _build_lod_tile(job: Dictionary) -> void:
 	# Static callable owns the independent builder, never the disappearing scene node.
 	var builder: CityScene = job.builder
@@ -618,19 +664,30 @@ static func _build_lod_tile(job: Dictionary) -> void:
 func _poll_lod_tile() -> void:
 	if _lod_task < 0 or not WorkerThreadPool.is_task_completed(_lod_task): return
 	WorkerThreadPool.wait_for_task_completion(_lod_task); _lod_task = -1
-	var node: Node3D = _lod_job.node
 	var k: Vector2i = _lod_job.key
 	var wanted := true
 	if _last_stream_center.is_finite():
 		var c := _last_stream_center - position
 		wanted = _tile_distance(k, Vector2(c.x / _x_scale, c.z) / tile_m) <= radius * 1.5
 	if built.has(k) or int(_lod_job.generation) != _stream_generation or not wanted:
-		node.free(); _discarded_tiles += 1
+		if _lod_job.has("node"): _lod_job.node.free()
+		_discarded_tiles += 1
 	else:
 		var started := Time.get_ticks_usec()
+		var node: Node3D
+		if baked_map:
+			var packed := _lod_job.packed as PackedScene
+			if packed == null:
+				push_error("Tuile Angers absente " + AngersMap.tile_path(k))
+				_lod_job = {}
+				return
+			node = packed.instantiate()
+		else: node = _lod_job.node
 		built[k] = node; add_child(node)
+		_mark_horizon_tile(k, true)
 		_publish_halos(node)
-		if _lod_builder._water_tiles.has(k): _water_tiles[k] = _lod_builder._water_tiles[k]
+		if node.has_meta("mapped_water"): _water_tiles[k] = node.get_meta("mapped_water")
+		elif _lod_builder != null and _lod_builder._water_tiles.has(k): _water_tiles[k] = _lod_builder._water_tiles[k]
 		_record_activation(Time.get_ticks_usec() - started)
 	_lod_job = {}
 
@@ -656,7 +713,7 @@ static func _reap_lod_task(task: int, job: Dictionary) -> void:
 		return
 	WorkerThreadPool.wait_for_task_completion(task)
 	if job.has("node"): job.node.free()
-	job.builder.free()
+	if job.has("builder"): job.builder.free()
 	retired_lod_jobs -= 1
 
 ## Awaitable MAIN-THREAD preparation. This is static so scene removal cannot
@@ -728,6 +785,10 @@ func warm(center_net: Vector3, cancellation = null) -> bool:
 	return true
 
 func _build_tile(k: Vector2i) -> Node3D:
+	if baked_map:
+		var tile := AngersMap.instance(AngersMap.tile_path(k))
+		if tile.has_meta("mapped_water"): _water_tiles[k] = tile.get_meta("mapped_water")
+		return tile
 	var node := Node3D.new()
 	node.position = Vector3(k.x * tile_m, 0, k.y * tile_m)
 	var S := _Arrays.new()

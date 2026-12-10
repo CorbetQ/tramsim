@@ -1,5 +1,6 @@
 class_name StockGeometry
 extends RefCounted
+const FarcyAssets = preload("res://src/rendering/farcy_stock.gd")
 ## Surcharges ciblées des plans historiques : conserve leur coque, UV, rig et livrées.
 ## Les relevés de silhouette sont des estimations depuis les photographies du registre.
 static func apply(base:Dictionary,entry:Dictionary)->Dictionary:
@@ -130,4 +131,4 @@ static func apply(base:Dictionary,entry:Dictionary)->Dictionary:
     module.doors=[{"z_m":length*.25,"width_m":1.3,"leaves":2},{"z_m":length*.75,"width_m":1.3,"leaves":2}]
     module.windows=[{"z0_m":length*.25+.73,"z1_m":length*.75-.73}]
  if src=="saintetienne":p.unidirectional=true
- return TramParts.configure_plan(p,entry)
+ return FarcyAssets.configure(TramParts.configure_plan(p,entry), str(entry.get("id","")))

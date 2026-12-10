@@ -79,6 +79,11 @@ func _scan() -> void:
 	# bandeaux LED et mâts lumineux des abris de station (StationShelters, repère de la vue)
 	var xf: Transform3D = (view as Node3D).global_transform
 	for position_ in StationShelters.lights: sources.append(xf * position_)
+	# Streamed station scenes carry their LED positions in their own local frame.
+	if view is LineView and view.station_identity != null:
+		for station in view.station_identity.owners.values():
+			var points: PackedVector3Array = station.get_meta("quay_lights", PackedVector3Array())
+			for p in points: sources.append((station as Node3D).global_transform * p)
 	_shelter_n = StationShelters.lights.size()
 
 func _process(dt: float) -> void:

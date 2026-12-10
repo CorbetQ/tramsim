@@ -308,4 +308,7 @@ class _Joystick extends Control:
 		draw_circle(c + Vector2(value.x, -value.y) * r * 0.8, r * 0.36, Color(UiTheme.ACCENT, 0.85))
 
 func _exit_tree() -> void:
+	if _dummy != null: _dummy.close()
+	ai = null
+	_dummy = null
 	CityScene.show_labels = false

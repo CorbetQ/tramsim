@@ -98,9 +98,7 @@ func sync(view: LineView, ai: AiTrams, center: Vector3, dt: float) -> void:
 			var dir := pf - pb
 			if dir.length() < 0.01: dir = Vector3(1, 0, 0)
 			rig.modules[i].transform = Transform3D(Basis.looking_at(dir.normalized(), Vector3.UP), (pf + pb) * 0.5)
-		var side := view.layout.doors_at(view.net.stations, t.edge_id, t.offset) if view.layout != null else "right"
-		if t.direction < 0 and side != "both": side = "left" if side == "right" else "right"
-		rig.set_doors(t.doors_open, side)
+		rig.set_doors(t.doors_open, view.displayed_door_side(t))
 		rig.update(dt)
 		_hd_lod(view, t.train_id, rig, lod0_used, dt)
 	for id in roots.keys():

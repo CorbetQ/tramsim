@@ -10,6 +10,17 @@ extends Node
 ## (égaliseur anti-stridence, compresseur, limiteur) et bus « TramCabin » (passe-bas : sources extérieures entendues
 ## depuis la cabine) créés à la volée.
 
+signal announcement(text: String)
+
+var voice_enabled := true
+var subtitles_enabled := true
+var _angers_active := false
+var _environment_timer := 0.0
+var _last_announced := ""
+var _passing_level := 0.0
+var _passing_position := Vector3.ZERO
+static var _station_clips: Dictionary = {}
+
 const DIR := "res://data/audio/"
 const VoiceBudget := preload("res://src/audio/audio_voice_budget.gd")
 ## Boucles : nom -> volume de référence (dB à gain 1).
@@ -19,11 +30,11 @@ const LOOPS := {"motor": -25.0, "motor_hum": -11.0, "carrier": -32.0, "rolling":
 const SHOTS := {"joint": -13.0, "brake_mech": -14.0, "brake_release": -20.0, "emergency": -9.0,
 	"door_open": -15.0, "door_chime": -17.0, "door_close": -14.0}
 const GONG_DB := -11.0
-const TWO_D_ONLY := ["ambience", "birds", "air"]          # l'ambiance entoure l'auditeur, elle ne suit pas la rame
+const TWO_D_ONLY := ["ambience", "birds", "air", "rain"]          # l'ambiance entoure l'auditeur, elle ne suit pas la rame
 ## Cabine : correction de niveau (dB) et sources extérieures étouffées (bus TramCabin, passe-bas).
-const CAB_DB := {"motor": -4.0, "motor_hum": 1.0, "rolling": -3.0, "squeal": -6.0, "ambience": -6.0, "birds": -11.0, "air": -8.0, "hvac": 3.0,
+const CAB_DB := {"rain": -9.0, "passing": -7.0, "motor": -4.0, "motor_hum": 1.0, "rolling": -3.0, "squeal": -6.0, "ambience": -6.0, "birds": -11.0, "air": -8.0, "hvac": 3.0,
 	"real_rail": -4.0, "regen": -3.0, "carrier": -3.0, "joint": -2.0, "door_open": -3.0, "door_close": -3.0, "door_chime": 2.0}
-const CAB_MUFFLED := ["rolling", "squeal", "ambience", "birds", "air", "joint", "brake_mech", "emergency", "carrier", "motor", "real_rail", "regen"]
+const CAB_MUFFLED := ["rain", "passing", "rolling", "squeal", "ambience", "birds", "air", "joint", "brake_mech", "emergency", "carrier", "motor", "real_rail", "regen"]
 const BUS := "TramFX"
 const CAB_BUS := "TramCabin"
 const TUNNEL_BUS := "TramTunnel"
@@ -46,7 +57,7 @@ var audition_bank := ""
 var fallback_layers: Array[String] = []
 const VIEW_FADE_SECONDS := 0.15
 const MAX_SHOT_VOICES := 4
-const SHOT_PRIORITY := {"emergency": 100, "door_chime": 90, "door_close": 70, "door_open": 70, "brake_mech": 50, "brake_release": 40, "joint": 10}
+const SHOT_PRIORITY := {"pa": 75, "emergency": 100, "door_chime": 90, "door_close": 70, "door_open": 70, "brake_mech": 50, "brake_release": 40, "joint": 10}
 var _view_mix := 1.0
 var _view_dirty := false
 var _metrics_timer := 0.0
@@ -140,7 +151,7 @@ func set_listener_mode(mode: String) -> bool:
 func audio_voice_priority(reader: Node, layer: String) -> int:
 	var priority := int(SHOT_PRIORITY.get(layer, 60 if layer in ["motor", "motor_hum", "carrier", "regen"] else 30))
 	if layer == "gong": priority = 95
-	if layer in ["birds", "air", "ambience"]: priority = 5
+	if layer in ["birds", "air", "ambience", "rain"]: priority = 5
 	# A duplicate from the previous view must yield before any foreground logical layer.
 	if players.has(layer) and reader == _inactive(layer): priority -= 500
 	return voice_priority * 1000 + priority
@@ -199,6 +210,9 @@ func _route() -> void:
 
 ## Flux de data/audio/<nom>.ogg (importé, sinon lu directement).
 static func load_stream(n: String, loop: bool) -> AudioStream:
+	if n == "rain": return stream_path(DIR + "angers_2027/rain.ogg", loop)
+	if n == "passing": return stream_path(DIR + "banks/real_rail_designed.ogg", loop)
+	if n == "pa": return stream_path(DIR + "angers_2027/pa-farcy.ogg", false)
 	if n == "birds": return stream_path(DIR + "free_sfx/garden_day.ogg", loop)
 	if n == "air": return stream_path(DIR + "free_sfx/air_movement.ogg", loop)
 	return stream_path(DIR + ("banks/real_rail_designed.ogg" if n == "real_rail" else n + ".ogg"), loop)
@@ -385,15 +399,74 @@ static func hum_hz(v: float) -> float:
 	return 55.0 + 3.2 * v * 3.6
 
 ## Mise à jour depuis la session de conduite (appelée chaque image par main.gd).
-func update(s: Object, notch: float, emergency: bool, ext: bool, paused: bool, dt: float) -> void:
+func update(s: Object, notch: float, emergency: bool, ext: bool, paused: bool, dt: float, rain: float = 0.0, traffic: AiTrams = null) -> void:
 	if s == null: return
 	var st := {"speed": float(s.phys.speed), "max_speed": float(s.phys.profile.max_speed_ms), "notch": notch,
-		"doors_open": bool(s.doors_open), "emergency": emergency, "pantograph_up": bool(s.pantograph_up),
+		"doors_open": bool(s.doors_open), "traction_permitted": s.doors_locked(),
+		"electric_brake_load": s.phys.electric_brake_n / maxf(1.0, s.phys.mass() * s.phys.profile.service_brake_ms2), "emergency": emergency, "pantograph_up": bool(s.pantograph_up),
 		"wheel_slip":s.phys.slip_ratio, "power_ok": bool(s.power_ok), "supply": s.power_mode, "speed_limit": float(s.speed_limit()), "paused": paused, "finished": bool(s.finished),
 		"external": ext, "bridge": NetworkLoader.in_spans(s.net.edge_info[s.edge_id].bridge, s.offset), "underground": NetworkLoader.in_spans(s.net.edge_info[s.edge_id].tunnel, s.offset), "curvature": _curvature()}
 	st.hour = float(view.day_night.hour) if view != null and "day_night" in view and view.day_night else 12.0
 	st.traffic_enabled = s.traffic.enabled if s.get("traffic") != null else true
+	if s is MissionSession and str(s.net.meta.get("city", "")).to_lower() == "angers":
+		if not _angers_active:
+			_angers_active = true
+			_make("rain", true, -12.0)
+			_make("passing", true, -12.0)
+			_make("pa", false, -4.0)
+			_route()
+		st.rain = rain
+		if not paused and not _application_suspended and not s.finished:
+			_environment_timer -= dt
+			if _environment_timer <= 0.0:
+				_environment_timer = 0.25
+				_sample_angers(s, traffic, st)
+		st.passing = _passing_level
 	update_state(st, dt)
+	if st.has("pa_name") and not is_paused:
+		_announce_station(st.pa_name)
+
+## Sample slow environmental events at 4 Hz. Use the train positions on the physical
+## network, including other trams behind the cab and outside the camera frustum.
+func _sample_angers(s: MissionSession, traffic: AiTrams, st: Dictionary) -> void:
+	_passing_level = 0.0
+	if traffic != null and view is LineView:
+		var here: Vector3 = view.pos3(s.edge_id, s.offset)
+		for other in traffic.trams:
+			if other == s or other.phys.speed < 0.6: continue
+			var pos: Vector3 = view.pos3(other.edge_id, other.offset)
+			var strength := (1.0 - smoothstep(4.0, 40.0, pos.distance_to(here))) * smoothstep(0.6, 8.0, other.phys.speed)
+			if strength > _passing_level:
+				_passing_level = strength
+				_passing_position = view.to_global(pos + Vector3.UP * 0.5)
+	if s.doors_open or s.phys.speed < 0.75: return
+	var target: Dictionary
+	if s is FreeSession:
+		target = s.next_station_ahead()
+	elif s.next_station < s.stops.size() and not s.served:
+		target = s.stops[s.next_station]
+	if target.is_empty(): return
+	var token := "%s/%s/%s" % [s.next_station, target.edge, target.name]
+	if token == _last_announced: return
+	var distance := s.station_distance(target, 220.0)
+	if distance > 0.0 and distance <= 180.0:
+		_last_announced = token
+		st.pa_name = str(target.name)
+
+func _announce_station(station_name: String) -> void:
+	if subtitles_enabled:
+		announcement.emit("Prochain arrêt, %s." % station_name)
+	if not voice_enabled or not players.has("pa"): return
+	if _station_clips.is_empty():
+		var parsed = JSON.parse_string(FileAccess.get_file_as_string(DIR + "angers_2027/announcements.json"))
+		if parsed is Dictionary: _station_clips = parsed
+	if not _station_clips.has(station_name): return
+	var clip := stream_path(DIR + "angers_2027/" + str(_station_clips[station_name]), false)
+	if clip == null: return
+	var entry: Dictionary = players.pa
+	entry.p2.stream = clip
+	entry.p3.stream = clip
+	_shot("pa", 0.24 if resolved_listener_mode() == "exterior" else 1.0)
 
 ## Courbure apparente (degrés entre caisses voisines) lue sur la rame affichée.
 func _curvature() -> float:
@@ -429,7 +502,9 @@ func update_state(st: Dictionary, dt: float) -> void:
 	var mods: Array = source_modules if not source_modules.is_empty() else (view.modules if view != null and "modules" in view else [])
 	if not mods.is_empty() and is_instance_valid(mods[mods.size() / 2]):
 		anchor.global_transform = (mods[mods.size() / 2] as Node3D).global_transform
-	var v := maxf(float(st.get("speed", 0.0)), 0.0)
+	if _angers_active and _passing_level > 0.0 and players.has("passing"):
+		players.passing.p3.global_position = _passing_position
+	var v := absf(float(st.get("speed", 0.0)))
 	var vmax := maxf(float(st.get("max_speed", 19.4)), 1.0)
 	var notch := float(st.get("notch", 0.0))
 	var doors := bool(st.get("doors_open", false))
@@ -438,8 +513,8 @@ func update_state(st: Dictionary, dt: float) -> void:
 	var powered := contact and bool(st.get("power_ok", true))
 	var kmh := v * 3.6
 	# traction / freinage électrique : effort de l'onduleur
-	var trac := clampf(notch, 0.0, 1.0) if powered and not doors and not emerg else 0.0
-	var ebrake := clampf(-notch, 0.0, 1.0) * smoothstep(0.8, 2.5, v) if not emerg else 0.0
+	var trac := clampf(notch, 0.0, 1.0) if powered and not doors and not emerg and bool(st.get("traction_permitted", true)) else 0.0
+	var ebrake := clampf(float(st.get("electric_brake_load", clampf(-notch, 0.0, 1.0) * smoothstep(0.8, 2.5, v))), 0.0, 1.0) if not emerg and powered else 0.0
 	var load := maxf(trac, 0.65 * ebrake)
 	state.traction_load = trac
 	state.regen_load = ebrake
@@ -480,6 +555,10 @@ func update_state(st: Dictionary, dt: float) -> void:
 	var daylight := smoothstep(5.0, 7.5, hour) * (1.0 - smoothstep(19.0, 21.0, hour))
 	t.birds = daylight * (1.0 - 0.7 * smoothstep(2.0, 14.0, v)) if not in_tunnel else 0.0
 	t.air = (0.12 + 0.75 * smoothstep(3.0, 19.0, v)) * (1.2 if on_bridge else 1.0) if not in_tunnel else 0.03
+	if _angers_active:
+		t.rain = 0.0 if in_tunnel else clampf(float(st.get("rain", 0.0)), 0.0, 1.0)
+		t.birds *= 1.0 - float(t.rain) * 0.9
+		t.passing = clampf(float(st.get("passing", 0.0)), 0.0, 1.0)
 	t.ambience = 0.0 if in_tunnel else (0.45 + 0.55 * daylight) * (1.0 if bool(st.get("traffic_enabled", true)) else 0.3)
 	# Different attack/release times avoid abrupt effort and coasting transitions.
 	var elapsed := clampf(dt, 0.0, 0.25)

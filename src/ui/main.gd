@@ -10,10 +10,13 @@ const KEYS := [
 	["P", "Alimentation LAC / APS (à l’arrêt)"], ["C", "Caméra cabine / extérieure"], ["M", "Plan du réseau"],
 	["A", "Plan du réseau"], ["Tab", "Aiguillage suivant (panneau ouvert)"], ["1 – 3", "Choisir la branche"],
 	["V", "Changer de sens (mode libre)"], ["L", "Pilote automatique (mode libre)"], ["R", "Remise sur voie (mode libre)"], ["T", "Trafic automobile (mode libre)"],
-	["B", "Sablage"], ["H", "Phares (pleins feux / auto)"], ["E", "Essuie-glace (marche / auto pluie)"], ["N", "Rétroviseurs"],
+	["B", "Sablage"], ["H", "Phares (pleins feux / auto)"], ["J", "Éclairage voyageurs"], ["E", "Essuie-glace (marche / auto pluie)"], ["N", "Rétroviseurs"],
 	["I", "HUD minimal en cabine"], ["Clic / toucher", "Commandes du pupitre (cabine HD)"],
 	["Échap", "Pause / fermer"], ["F1", "Cette aide"], ["F11", "Plein écran"], ["Molette / pincer", "Zoom caméra"],
 	["Glisser", "Tourner autour de la rame"]]
+const StationCheckpoint := preload("res://src/modes/station_checkpoint.gd")
+var _last_checkpoint_stop := -1
+const AngersCareer := preload("res://src/modes/angers_career.gd")
 const KEYS_HELP := "F1 : aide clavier · Z/S traction-freinage · Espace urgence · O portes · A aiguillages · Échap pause"
 
 const TUTO := [
@@ -185,9 +188,25 @@ func _persist() -> void:
 		SaveGame.store_free(save, free, net_path, vehicle.id)
 		save.free["custom_livery"] = vehicle.custom_livery.duplicate(true)
 		save.free["weather"]=weather.snapshot()
+	elif session != null and not session.finished:
+		_store_station_checkpoint()
 	_save_profile()
 
+func _store_station_checkpoint() -> bool:
+	if not GameEdition.restricted() or not save.settings.has("last_run") or free_mode: return false
+	var point := StationCheckpoint.capture(session)
+	if point.is_empty(): return false
+	point["weather"] = weather.snapshot()
+	point["start_hour"] = hour0
+	save.settings.last_run["checkpoint"] = point
+	_last_checkpoint_stop = session.next_station
+	return true
+
+func _exit_tree() -> void:
+	if session != null: session.close()
+
 func _clear() -> void:
+	if session != null: session.close()
 	camera_gestures.reset()
 	for c in get_children():
 		if c != bell and c != ui_audio and c != home_bg and c != city_preload and c != _city_loading_layer: c.queue_free()
@@ -406,6 +425,7 @@ func _build_menu() -> void:
 	_show_bg(menu_city)
 	get_tree().quit_on_go_back = false
 	if menu_page == "setup": _build_setup()
+	elif menu_page == "career": _build_career()
 	else: _build_home()
 
 ## Dernière partie lancée (réglage last_run), si son réseau existe encore.
@@ -465,6 +485,10 @@ func _build_home() -> void:
 		var catalogue := UiTheme.button("Rames et livrées","catalogue","ghost",Vector2(0,48));catalogue.name="catalogue_secondary"
 		catalogue.accessibility_name="Catalogue des Citadis et éditeur de livrée";catalogue.tooltip_text="Catalogue des rames (C)"
 		catalogue.pressed.connect(func():_open_catalogue(menu_city));tools.add_child(catalogue)
+		var career := UiTheme.button("Carrière", "mission", "normal", Vector2(0, 48))
+		career.name = "career"
+		career.pressed.connect(func(): menu_page = "career"; _build_menu())
+		tools.add_child(career)
 	var bs := UiTheme.button("Réglages", "switch", "normal", Vector2(0, 48)); bs.name = "settings"; bs.tooltip_text = "Réglages (G)"
 	bs.pressed.connect(_open_settings); tools.add_child(bs)
 	var bh := UiTheme.button("Aide", "help", "ghost", Vector2(0, 48)); bh.tooltip_text = "Aide clavier (F1)"; bh.pressed.connect(_toggle_help); tools.add_child(bh)
@@ -477,6 +501,42 @@ func _build_home() -> void:
 	right.alignment = BoxContainer.ALIGNMENT_END; row.add_child(right); right.visible = not UiLayout.compact(self)
 	right.add_child(_city_caption(menu_city))
 	UiTheme.fade_in(page, 0.3)
+
+func _build_career() -> void:
+	var page := _page()
+	var box := VBoxContainer.new()
+	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	box.add_theme_constant_override("separation", 10)
+	page.add_child(box)
+	var back := UiTheme.button("Accueil", "back", "ghost", Vector2(0, 48))
+	back.pressed.connect(func(): menu_page = "home"; _build_menu())
+	box.add_child(back)
+	box.add_child(UiTheme.label_("Carrière de conduite", UiTheme.SIZE_H1, UiTheme.TEXT, true))
+	var completed := AngersCareer.earned(save.results)
+	box.add_child(UiTheme.label_("%d / 6 qualifications obtenues" % completed.size(), UiTheme.SIZE_BODY, UiTheme.TEXT))
+	var unlocked := true
+	for lesson in AngersCareer.lessons():
+		var card := _mission_card(lesson)
+		card.disabled = not unlocked
+		card.accessibility_name = "%s · %s" % [lesson.title, lesson.qualification]
+		card.tooltip_text = str(lesson.description) if unlocked else "Terminez la qualification précédente."
+		box.add_child(card)
+		card.pressed.connect(_launch_lesson.bind(lesson))
+		var state := "Acquise" if completed.has(lesson.id) else ("Disponible" if unlocked else "À débloquer")
+		box.add_child(UiTheme.label_("%s · %s" % [lesson.qualification, state], UiTheme.SIZE_SMALL, UiTheme.MUTED))
+		unlocked = unlocked and completed.has(lesson.id)
+
+func _launch_lesson(lesson: Dictionary) -> void:
+	if _launching: return
+	menu_city = "Angers"
+	free_mode = false
+	mission = {}
+	start_station = {}
+	scenario = lesson
+	net_path = str(lesson.network)
+	vehicle = VehicleLibrary.for_fleet(StockCatalog.find(str(lesson.recommended_variant)), {"source_id":"angers"})
+	_remember_run(menu_city)
+	_start(true)
 
 ## Légende du fond : nom de la ville et pastilles des lignes.
 func _city_caption(city: String) -> Control:
@@ -513,6 +573,8 @@ func _start_explore(passenger: bool = false) -> void:
 		explore.queue_free(); explore = null; _build_menu()
 	else:explore.weather.configure(str(save.settings.get("weather","clear")))
 	if explore is PassengerMode:
+		(explore as PassengerMode).voice_enabled = bool(save.settings.get("station_voice", true))
+		(explore as PassengerMode).subtitles_enabled = bool(save.settings.get("station_subtitles", true))
 		var time_mode := int(save.settings.get("time_mode",0))
 		(explore as PassengerMode).time_rate_hours_per_second=1.0/60.0 if time_mode==4 else (1.0/3600.0 if time_mode==0 else 0.0)
 	var effects := VisualEffects.new()
@@ -582,7 +644,7 @@ func _mission_card(m: Dictionary) -> Button:
 	var v := VBoxContainer.new(); v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); v.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	v.offset_left = 12; v.offset_right = -12; v.offset_top = 8; v.offset_bottom = -8; v.add_theme_constant_override("separation", 4); b.add_child(v)
 	var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 8); h.mouse_filter = Control.MOUSE_FILTER_IGNORE; v.add_child(h)
-	var ty: Array = MISSION_TYPES.get(str(m.get("type", "service")), [str(m.get("type", "Mission")).capitalize(), "mission"])
+	var ty: Array = MISSION_TYPES.get(str(m.get("card_type", m.get("type", "service"))), [str(m.get("type", "Mission")).capitalize(), "mission"])
 	h.add_child(UiTheme.icon_rect(ty[1], 20, UiTheme.ACCENT))
 	var t := UiTheme.label_(str(m.get("title", "Mission")), UiTheme.SIZE_SMALL, UiTheme.TEXT, true); t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	t.clip_text = true; t.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS; h.add_child(t)
@@ -652,6 +714,7 @@ func _build_setup() -> void:
 	var st_row := _row(s2, "Départ"); var st_opt: TouchChoice = st_row.get_child(1); st_opt.name = "stop_choice"
 	var s3 := _step(box, first_step+1, "Rame")
 	var veh_opt := _opt(s3, "Matériel")
+	veh_opt.name = "vehicle_choice"
 	var specs := HFlowContainer.new(); specs.add_theme_constant_override("h_separation", 8); specs.add_theme_constant_override("v_separation", 8)
 	s3.add_child(specs)
 	var est := UiTheme.label_("", UiTheme.SIZE_CAPTION, UiTheme.MUTED); est.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; s3.add_child(est)
@@ -710,7 +773,14 @@ func _build_setup() -> void:
 		gtfs.pressed.connect(func(): scen_ref[0] = {}; mis_row.visible = true; refresh_ref[0].call())
 		for m in scen_list:
 			var card := _mission_card(m); card.button_group = sg; scen_box.add_child(card)
-			card.pressed.connect(func(): scen_ref[0] = m; mis_row.visible = false; refresh_ref[0].call())
+			card.pressed.connect(func():
+				scen_ref[0] = m
+				mis_row.visible = false
+				for i in vehicles.size():
+					if vehicles[i].variant_id == m.get("recommended_variant", ""):
+						veh_opt.select(i)
+						break
+				refresh_ref[0].call())
 	var fill := func():
 		var is_free := b_free.button_pressed
 		line_row.visible = true; mis_row.visible = not is_free and scen_ref[0].is_empty(); st_row.visible = is_free
@@ -757,6 +827,7 @@ func _build_setup() -> void:
 			var fleet := StockCatalog.for_network(cur_meta, n.supplies)
 			if cur_meta.get("kind") == "tram-train": fleet.sort_custom(func(a, b): return a.family == "citadis_dualis" and b.family != "citadis_dualis")
 			for entry in fleet:
+				if GameEdition.restricted() and str(entry.id) == AngersCareer.CONCEPT and not st_list.any(func(st): return FreeStartCatalog.accommodates_angers_405(n, st)): continue
 				vehicles.append(_selected_paint(VehicleLibrary.for_fleet(entry,cur_meta)))
 				var paint:Dictionary=(vehicles[-1] as VehicleProfile).custom_livery
 				veh_opt.add_item(str(entry.name)+" · "+str(entry.city)+(" · FICTIF" if entry.fictional else "")+(" · "+str(paint.name) if not paint.is_empty() else ""))
@@ -771,6 +842,10 @@ func _build_setup() -> void:
 		var supply:Array=cur_meta.get("required_supplies",[str(cur_meta.get("supply","overhead"))])
 		var guid := str(cur_meta.get("guidance", "steel"))
 		var ok := Compatibility.mission_allowed(v, supply, guid)
+		if GameEdition.restricted() and v.variant_id == AngersCareer.CONCEPT:
+			ok = is_free and st_opt.selected >= 0 and st_opt.selected < st_list.size() and FreeStartCatalog.accommodates_angers_405(city_preload.network(free_path.call()), st_list[st_opt.selected])
+		if not is_free and scen_ref[0].get("guided", false):
+			ok = ok and v.variant_id == str(scen_ref[0].recommended_variant)
 		preview.show_tram(cur_meta, v)
 		for c in specs.get_children(): c.queue_free()
 		for s in ["%.1f m" % v.length_m, "%.0f t" % (v.empty_mass_kg / 1000.0), "%.0f kW" % v.power_kw, "%d places" % v.capacity,
@@ -830,12 +905,16 @@ func _build_setup() -> void:
 			if picker is CityPicker: picker.pick(str(pick.city))
 			elif picker is TouchChoice: picker.select(cities.find(str(pick.city))); city_changed.call(str(pick.city))
 			else: city_changed.call(str(pick.city))
-			for i in city_nets.size():
-				if city_nets[i].path != pick.path or city_nets[i].get("free_only", false): continue
-				if b_free.button_pressed:
-					for j in free_lines.size():
-						if free_lines[j].line == str(city_nets[i].line): line_opt.select(j)
-				else: line_opt.select(i)
+			if b_free.button_pressed and GameEdition.restricted() and str(pick.get("variant_id", "")) == AngersCareer.CONCEPT:
+				for j in free_lines.size():
+					if free_lines[j].depot: line_opt.select(j); break
+			else:
+				for i in city_nets.size():
+					if city_nets[i].path != pick.path or city_nets[i].get("free_only", false): continue
+					if b_free.button_pressed:
+						for j in free_lines.size():
+							if free_lines[j].line == str(city_nets[i].line): line_opt.select(j)
+					else: line_opt.select(i)
 			fill.call()
 			for i in vehicles.size():
 				if (str(pick.get("variant_id",""))!="" and (vehicles[i] as VehicleProfile).variant_id==str(pick.variant_id)) or (str(pick.get("variant_id",""))=="" and (vehicles[i] as VehicleProfile).model_family==pick.family): veh_opt.select(i);break
@@ -871,6 +950,7 @@ func _build_setup() -> void:
 
 ## Mémorise la partie lancée (bouton « Reprendre la dernière partie »).
 func _remember_run(city: String) -> void:
+	if free_mode: save.free = {} # A new departure supersedes the previous free-driving checkpoint.
 	var label := "%s · %s · %s" % [city, "mode libre" if free_mode else ("mission « %s »" % scenario.get("title", "") if not scenario.is_empty()
 		else "ligne %s %s" % [CityDataStore.document(net_path).get("line", ""), str(mission.get("start_time", "")).substr(0, 5)]), vehicle.family]
 	save.settings.last_run = {"label": label, "city": city, "free": free_mode, "net_path": net_path, "network_id": CityDataStore.document(net_path).get("id", ""), "vehicle": vehicle.id,
@@ -911,6 +991,7 @@ func _resume() -> void:
 	if n == null: return
 	net_path = str(r.net_path); free_mode = bool(r.free); mission = {}; scenario = {}; start_station = {}
 	vehicle = _vehicle_by_id(str(r.vehicle), n.meta)
+	if vehicle.fictional and not free_mode: vehicle = VehicleLibrary.default_for(n.meta)
 	var design := LiveryLibrary.clean(save.get("free",{}).get("custom_livery",r.get("custom_livery",{})) if free_mode else r.get("custom_livery",{}))
 	if not design.is_empty() and LiveryLibrary.compatible(design,vehicle.variant_id): vehicle.custom_livery=design
 	menu_city = str(r.get("city", menu_city))
@@ -930,6 +1011,8 @@ func _resume() -> void:
 	if not free_mode and scenario.is_empty():
 		for m in n.missions():
 			if "%s|%s" % [m.get("start_time", ""), m.get("headsign", "")] == str(r.get("mission_key", "")): mission = m
+	if not free_mode and r.get("checkpoint") is Dictionary:
+		set_meta("resume_station", r.checkpoint)
 	if free_mode and save.get("free",{}).has("weather"):set_meta("resume_weather",save.free.weather)
 	_start(true)
 	if GameEdition.restricted() and str(r.vehicle) != vehicle.id:
@@ -958,7 +1041,7 @@ func _open_settings() -> void:
 	var hour := _opt(v, "Heure")
 	for t in ["Heure réelle du service", "Jour (12 h)", "Coucher de soleil (20 h)", "Nuit (23 h)", "Cycle accéléré (1 h = 1 min)"]: hour.add_item(t)
 	hour.selected = int(save.settings.get("time_mode", 0)); hour.item_selected.connect(func(i): save.settings.time_mode = i)
-	var checks := [["Sons d’interface", "ui_sounds", true], ["Trafic automobile", "traffic", true], ["Vue aérienne en fond d'accueil", "home_bg", true], ["Intro de lancement (zoom)", "intro", true]]
+	var checks := [["Sons d’interface", "ui_sounds", true], ["Annonces vocales à bord", "station_voice", true], ["Sous-titres des annonces", "station_subtitles", true], ["Trafic automobile", "traffic", true], ["Vue aérienne en fond d'accueil", "home_bg", true], ["Intro de lancement (zoom)", "intro", true]]
 	for c in checks:
 		var cb := CheckButton.new(); cb.text = c[0]; cb.custom_minimum_size = Vector2(0, 48)
 		cb.button_pressed = bool(save.settings.get(c[1], c[2])); v.add_child(cb)
@@ -968,6 +1051,9 @@ func _open_settings() -> void:
 	var tut := CheckButton.new(); tut.text = "Revoir les astuces de conduite"; tut.custom_minimum_size = Vector2(0, 48)
 	tut.button_pressed = not save.settings.tutorial_done; v.add_child(tut)
 	tut.toggled.connect(func(on): save.settings.tutorial_done = not on)
+	var bindings := UiTheme.button("Commandes clavier, manette et manipulateur", "switch", "normal", Vector2(0, 44))
+	bindings.pressed.connect(_open_desktop_controls)
+	v.add_child(bindings)
 	_data_settings(v)
 	settings_layer = _overlay("Réglages", "switch", UiTheme.ACCENT, [["Fermer  (Échap)", "close", "primary", _close_settings]], "", [], v, 600.0)
 	settings_layer.name = "settings_layer"
@@ -1053,9 +1139,10 @@ func _menu_key(k: int, ev: InputEventKey) -> bool:
 	# Let the focused button consume Enter instead of launching another mode behind it.
 	if focus is BaseButton and k in [KEY_ENTER,KEY_KP_ENTER]:return false
 	var setup := menu_page == "setup"
+	if menu_page == "career" and k not in [KEY_ESCAPE,KEY_BACKSPACE]: return false
 	match k:
 		KEY_ESCAPE, KEY_BACKSPACE:
-			if setup: menu_page = "home"; _build_menu(); return true
+			if setup or menu_page == "career": menu_page = "home"; _build_menu(); return true
 		KEY_ENTER, KEY_KP_ENTER:
 			if setup:
 				var go: Button = _menu.get("go")
@@ -1168,6 +1255,7 @@ func _start_prepared(with_intro: bool = false) -> void:
 	get_tree().quit_on_go_back = false
 	_clear()
 	_result_saved = false
+	_last_checkpoint_stop = -1
 	_speed_advice = {}
 	paused = false
 	emergency = false
@@ -1202,6 +1290,16 @@ func _start_prepared(with_intro: bool = false) -> void:
 		session = MissionSession.new(net, vehicle, first, start_off, sched, 40)
 		if not mission.is_empty(): session.set_mission_stops(mission.stops)
 		session.traffic.set_enabled(save.settings.traffic)
+	var restored_point: Dictionary = {}
+	if has_meta("resume_station"):
+		var point: Dictionary = get_meta("resume_station")
+		remove_meta("resume_station")
+		if StationCheckpoint.restore(session, point):
+			restored_point = point
+			_last_checkpoint_stop = session.next_station
+		else:
+			set_meta("station_resume_notice", "Le service a changé. Reprise à son origine.")
+	first = session.edge_id
 	session.event.connect(func(_k, text): _log(text))
 	# 3D directement dans la fenêtre principale : pleine résolution sur grand écran
 	# StockHD chooses its mesh/texture files while building the rig, before the
@@ -1211,12 +1309,13 @@ func _start_prepared(with_intro: bool = false) -> void:
 	add_child(view)
 	var prepared_scene: CityScene = city_preload.take_scene(net.meta.get("origin", [])) if is_instance_valid(city_preload) else null
 	view.build(net, first, vehicle, prepared_scene)
-	weather=WeatherState.new();weather.configure(str(save.settings.get("weather","clear")))
+	weather=WeatherState.new();weather.configure(str(scenario.get("weather", save.settings.get("weather","clear"))))
 	if has_meta("resume_weather"):
 		weather.restore(get_meta("resume_weather"));remove_meta("resume_weather")
 	weather_view=WeatherView.new();view.add_child(weather_view)
 	var effects := VisualEffects.new();view.add_child(effects);effects.setup(view,str(save.settings.get("visual_profile","auto")))
-	hour0 = _start_hour()
+	if restored_point.get("weather") is Dictionary: weather.restore(restored_point.weather)
+	hour0 = float(restored_point.get("start_hour", _start_hour()))
 	view.set_hour(hour0)
 	# Rames en circulation (missions sur réseau complet, poste d'aiguillage) : fréquences approchées.
 	if session.interlocking != null and bool(save.settings.get("ai_trams", true)):
@@ -1234,9 +1333,16 @@ func _start_prepared(with_intro: bool = false) -> void:
 	if view.city:
 		view.city.update(view.cam.global_position, 0)
 	view.cam.current = true
-	tram_audio = TramAudio.new(view, bell); add_child(tram_audio)   # moteur sonore de la rame
+	tram_audio = TramAudio.new(view, bell)
+	tram_audio.voice_enabled = bool(save.settings.get("station_voice", true))
+	tram_audio.subtitles_enabled = bool(save.settings.get("station_subtitles", true))
+	tram_audio.announcement.connect(func(text: String): _log(text, "info", "tram"))
+	add_child(tram_audio)
 	_build_hud()
 	_set_notch(notch)
+	if has_meta("station_resume_notice"):
+		_log(str(get_meta("station_resume_notice")))
+		remove_meta("station_resume_notice")
 	if free and free.adaptation_notice != "": _log(free.adaptation_notice)
 	if with_intro: _begin_intro()
 	elif not save.settings.tutorial_done: _show_tuto()
@@ -1524,10 +1630,11 @@ func _set_autopilot(on: bool, why: String = "") -> void:
 func _doors() -> void:
 	view.cab_pulse("doors")
 	if autopilot.enabled and autopilot.state != "dwell": _manual()
-	var was := session.doors_open
-	session.set_doors(not session.doors_open)
-	if session.doors_open == was and not was:
-		_log("Ouverture refusée : rame en mouvement", "warn")
+	_request_doors(not session.doors_open)
+
+func _request_doors(open: bool, side: String = "") -> void:
+	var reason := session.set_doors(open, side)
+	if not reason.is_empty(): _log(reason, "warn", "doors")
 
 func _horn() -> void:
 	view.cab_pulse("horn"); bell.play(); _log("Ding ding !", "info", "bell")
@@ -1540,6 +1647,12 @@ func cab_action(action: String, dir: int = 1) -> void:
 		"notch": _manual(); _set_notch(notch + 0.25 * dir)
 		"emergency": _manual(); _emergency()
 		"doors": _doors()
+		"doors_left", "doors_right":
+			view.cab_pulse(action)
+			_request_doors(true, "left" if action == "doors_left" else "right")
+		"doors_close":
+			view.cab_pulse(action)
+			_request_doors(false)
 		"horn": _horn()
 		"pantograph": _power_picker()
 		"reverser": _reverse()
@@ -1552,6 +1665,9 @@ func cab_action(action: String, dir: int = 1) -> void:
 		"headlights":
 			view.headlights_full = not view.headlights_full; view.cab_pulse("headlights")
 			_log("Phares : " + ("pleins feux" if view.headlights_full else "automatiques"), "info", "headlights")
+		"saloon_lights":
+			var lit := view.toggle_saloon_lights()
+			_log("Éclairage voyageurs " + ("allumé" if lit else "éteint"), "info", "saloon_lights")
 		"wiper":
 			view.wiper_forced = not view.wiper_forced; view.cab_pulse("wiper")
 			_log("Essuie-glace : " + ("marche" if view.wiper_forced else "automatique (pluie)"), "info", "wiper")
@@ -1593,10 +1709,12 @@ func _emergency() -> void:
 
 func _reverse() -> void:  # changement de cabine : même voie, sens de marche inversé
 	view.cab_pulse("reverser")
-	if free:
-		var err := free.reverse()
-		_log(err if err != "" else ("Changement de cabine : " + ("cabine avant" if free.direction > 0 else "cabine arrière")), "warn" if err != "" else "info", "reverse")
-		if plan_panel: plan_panel.refresh()
+	var err := session.reverse()
+	if err.is_empty():
+		_manual()
+		_set_notch(-0.75)
+	_log(err if err != "" else "Changement de cabine effectué", "warn" if err != "" else "info", "reverse")
+	if plan_panel: plan_panel.refresh()
 
 func _rerail() -> void:
 	if free: free.rerail(); _log("Remise sur voie", "info", "rerail")
@@ -1735,6 +1853,7 @@ func _tuto_input(ev: InputEvent) -> void:
 
 ## Heure de départ : horaire GTFS du service (mission), sinon selon le réglage.
 func _start_hour() -> float:
+	if not scenario.is_empty() and scenario.has("start_hour"): return float(scenario.start_hour)
 	match int(save.settings.get("time_mode", 0)):
 		1: return 12.0
 		2: return 20.0
@@ -1745,6 +1864,7 @@ func _start_hour() -> float:
 	return 9.0
 
 func _time_speed() -> float:
+	if scenario.has("qualification"): return 1.0
 	return 60.0 if int(save.settings.get("time_mode", 0)) == 4 else 1.0
 
 func current_hour() -> float:
@@ -1778,6 +1898,29 @@ func _unhandled_input(ev: InputEvent) -> void:
 	elif ev is InputEventMagnifyGesture:
 		_zoom(ev.factor)
 
+const DesktopControls := preload("res://src/input/desktop_controls.gd")
+const ControlsDialog := preload("res://src/input/desktop_controls_dialog.gd")
+
+func _open_desktop_controls() -> void:
+	var dialog := ControlsDialog.new()
+	dialog.settings = save.settings
+	add_child(dialog)
+	dialog.popup_centered_clamped(Vector2i(530,330))
+
+func _drive_command(action: String) -> bool:
+	match action:
+		"traction": cab_action("notch", 1)
+		"brake": cab_action("notch", -1)
+		"neutral": _manual(); _set_notch(0.0)
+		"camera": _camera()
+		"map": _toggle_plan()
+		"hud": _toggle_cab_hud()
+		"rerail": _rerail()
+		"traffic": _traffic()
+		"" : return false
+		_: cab_action(action)
+	return true
+
 func _input(ev: InputEvent) -> void:
 	if Engine.has_meta("tramsim_benchmark"):
 		get_viewport().set_input_as_handled();return
@@ -1787,6 +1930,16 @@ func _input(ev: InputEvent) -> void:
 		return
 	if is_instance_valid(explore): return   # le mode Explorer gère ses propres entrées
 	if ev is InputEventScreenTouch and not ev.pressed: camera_gestures.feed(ev)
+	if session != null and not paused and not is_instance_valid(help_layer) and not plan_panel:
+		if ev is InputEventJoypadMotion:
+			var lever: Variant = DesktopControls.lever(save.settings, ev)
+			if lever != null and absf(float(lever) - notch) > 0.008:
+				_manual(); _set_notch(float(lever)); get_viewport().set_input_as_handled()
+			return
+		if ev is InputEventJoypadButton and ev.pressed:
+			if _drive_command(DesktopControls.action_for(save.settings, "buttons", ev.button_index)):
+				get_viewport().set_input_as_handled()
+			return
 	if not (ev is InputEventKey) or not ev.pressed or ev.echo:
 		return
 	var k: int = ev.physical_keycode if ev.physical_keycode != 0 else ev.keycode
@@ -1803,30 +1956,11 @@ func _input(ev: InputEvent) -> void:
 	if session == null:
 		if _menu_key(k, ev): get_viewport().set_input_as_handled()
 		return
-	match k:
-		KEY_ESCAPE:
-			if plan_panel: _toggle_plan()
-			else: _set_paused(not paused)
-		KEY_SPACE: _manual(); _emergency()
-		KEY_X: _manual(); _set_notch(0.0)
-		KEY_L: _toggle_autopilot()
-		KEY_O: _doors()
-		KEY_K: _horn()
-		KEY_C: _camera()
-		KEY_M: _toggle_plan()
-		KEY_P: _power_picker()
-		KEY_A: _toggle_plan()
-		KEY_R: _rerail()
-		KEY_V: _reverse()
-		KEY_T: _traffic()
-		KEY_W, KEY_Z, KEY_UP: _manual(); _set_notch(notch + 0.25)
-		KEY_S, KEY_DOWN: _manual(); _set_notch(notch - 0.25)
-		KEY_B: cab_action("sand")
-		KEY_H: cab_action("headlights")
-		KEY_E: cab_action("wiper")
-		KEY_N: cab_action("mirrors")
-		KEY_I: _toggle_cab_hud()
-		_: return
+	if k == KEY_ESCAPE:
+		if plan_panel: _toggle_plan()
+		else: _set_paused(not paused)
+	elif not _drive_command(DesktopControls.action_for(save.settings, "keys", k)):
+		return
 	get_viewport().set_input_as_handled()
 
 # ----------------------------------------------------------------------------------------------- boucle
@@ -1836,25 +1970,29 @@ func _fmt_clock(h: float) -> String:
 	var s := int(round(h * 3600.0))
 	return "%02d:%02d:%02d" % [s / 3600 % 24, s / 60 % 60, s % 60]
 
+## Conducting, adhesion, route authority and station dwell all use the 60 Hz
+## physics clock. A slow or very fast render frame must not change the service.
+func _physics_process(dt: float) -> void:
+	if not is_processing() or session == null or intro != null or paused or session.finished or benchmark_simulation: return
+	weather.step(dt);weather.apply_to(session)
+	if session.ai!=null:
+		for train in session.ai.trams:weather.apply_to(train)
+	if autopilot.enabled:
+		if free == null or free.incident != "": _set_autopilot(false, "Pilote automatique coupé : incident")
+		else: notch = autopilot.control(session, dt)
+	session.tick(dt, notch, emergency)
+	if emergency and session.phys.speed < 0.05: emergency = false
+
 func _process(dt: float) -> void:
 	if session == null: return
 	if intro != null:   # Camera owns the frozen world; no duplicate detailed tile builds.
 		return
-	if not paused and not session.finished and not benchmark_simulation:
-		weather.step(minf(dt,.1));weather.apply_to(session)
-		if session.ai!=null:
-			for train in session.ai.trams:weather.apply_to(train)
-		if autopilot.enabled:
-			if free == null or free.incident != "": _set_autopilot(false, "Pilote automatique coupé : incident")
-			else: notch = autopilot.control(session, minf(dt, 0.1))
-		session.tick(minf(dt, 0.1), notch, emergency)
-		if emergency and session.phys.speed < 0.05: emergency = false
 	view.set_hour(current_hour())
 	if not external_cam: _feed_cab()
 	view.rain = weather.rain
 	view.update_from(session, external_cam)
 	if is_instance_valid(weather_view):weather_view.apply(weather,view,NetworkLoader.in_spans(net.edge_info[session.edge_id].tunnel,session.offset))
-	if is_instance_valid(tram_audio): tram_audio.update(session, notch, emergency, external_cam, paused, dt)
+	if is_instance_valid(tram_audio): tram_audio.update(session, notch, emergency, external_cam, paused, dt, 0.0 if weather.preset == "snow" else weather.rain, session.ai)
 	if plan_panel and Engine.get_process_frames() % 15 == 0: plan_panel.canvas.queue_redraw()
 	_tick_toasts(dt)
 	if is_instance_valid(power_button):
@@ -1864,11 +2002,12 @@ func _process(dt: float) -> void:
 	var lim := session.speed_limit() * 3.6
 	hud_speed.set_values(session.phys.speed * 3.6, lim, session.phys.profile.max_speed_ms * 3.6, session.overspeed)
 	if lever and lever.value != notch: lever.set_value(notch)
-	notch_label.text = ("Auto · " + autopilot.status) if autopilot.enabled else ("Traction %d %%" % roundi(notch * 100)) if notch > 0.01 else (("URGENCE" if notch <= -0.99 else "Freinage %d %%" % roundi(-notch * 100)) if notch < -0.01 else "Neutre")
+	notch_label.text = ("Auto · " + autopilot.status) if autopilot.enabled else ("Traction %d %%" % roundi(notch * 100)) if notch > 0.01 else (("URGENCE" if emergency else "Freinage %d %%" % roundi(-notch * 100)) if notch < -0.01 else "Neutre")
 	notch_label.add_theme_color_override("font_color", UiTheme.TRACTION if notch > 0.01 else (UiTheme.BRAKE if notch < -0.01 else UiTheme.TEXT))
 	var alerts: Array = []
 	if session.phys.wheel_slip: alerts.append("PATINAGE — RÉDUIRE LA TRACTION")
 	if session.phys.rollback: alerts.append("RECUL — APPLIQUER LE FREIN")
+	if session.door_lock_left > 0.0: alerts.append("VERROUILLAGE DES PORTES")
 	if not _speed_advice.is_empty() and session.phys.speed > float(_speed_advice.limit) + 0.5:
 		alerts.append("RALENTIR : %d km/h dans %d m" % [roundi(float(_speed_advice.limit) * 3.6), roundi(_speed_advice.distance)])
 	if session.overspeed: alerts.append("SURVITESSE")
@@ -1879,7 +2018,7 @@ func _process(dt: float) -> void:
 	_alert_box.visible = not alerts.is_empty()
 	if _alert_box.visible: _alert_box.modulate.a = 0.75 + 0.25 * sin(Time.get_ticks_msec() * 0.008)
 	# voyants
-	_set_lamp("doors", 2 if session.doors_open else 1, "Portes ouvertes" if session.doors_open else "Portes")
+	_set_lamp("doors", 1 if session.doors_locked() else 2, "Portes ouvertes" if session.doors_open else ("Verrouillage" if session.door_lock_left > 0.0 else "Portes"))
 	_set_lamp("panto", 1 if session.pantograph_up else 0, "Panto")
 	_set_lamp("power", 1 if session.power_ok else 3, MissionSession.power_label(session.power_mode) if session.power_ok else ("Commutation" if session.power_transition_left > 0.0 else "Coupure"))
 	_set_lamp("emerg", 3 if emergency else 0, "Urgence")
@@ -1900,10 +2039,10 @@ func _process(dt: float) -> void:
 	var gradient := net.grade_at(session.edge_id, session.offset) * session.direction * 1000.0
 	hud_grade.text = "%s %+.1f ‰" % ["Montée" if gradient > 0.5 else ("Descente" if gradient < -0.5 else "Palier"), gradient]
 	var modes := PackedStringArray()
-	for mode in net.supplies_at(session.edge_id, session.offset): modes.append(MissionSession.power_label(mode))
+	for mode in session.supplies_under_collector(): modes.append(MissionSession.power_label(mode))
 	sub.append(" + ".join(modes))
 	sub.append("%d voyageurs" % session.phys.passengers)
-	hud_sub.text = "  ·  ".join(sub)
+	hud_sub.text = AngersCareer.guided_hint(session) if scenario.get("guided", false) else "  ·  ".join(sub)
 	hud_sched.text = ""
 	if not free_mode and not session.finished and session.next_station < session.schedule.size():
 		var due: float = session.schedule[session.next_station]
@@ -1926,10 +2065,14 @@ func _process(dt: float) -> void:
 			var u: Array = up[0]
 			hud_switch.text = "Aiguillage à %d m  →  %s" % [roundi(u[2]), NetworkPlan.branch_text(free, u[0], u[1])]
 			hud_switch.modulate = Color.WHITE
+	if not free_mode and not session.finished and session.served and _last_checkpoint_stop != session.next_station:
+		if _store_station_checkpoint(): _save_profile()
 	if session.finished and not _result_saved:
 		_result_saved = true
 		var d := session.debrief()
 		SaveGame.add_result(save, net_path, vehicle.id, d)
+		if save.settings.has("last_run"): save.settings.last_run.erase("checkpoint")
+		if scenario.has("qualification"): AngersCareer.record(save.results, str(scenario.id))
 		_save_profile()
 		_show_debrief(d)
 
@@ -1959,6 +2102,8 @@ func _show_debrief(d: Dictionary) -> void:
 	var counts := [0, 0, 0, 0]
 	for s in d.stops: counts[clampi(int(s.result), 0, 3)] += 1
 	var stats := [["Durée", "%d min %02d s" % [int(d.time_s) / 60, int(d.time_s) % 60]]]
+	if d.has("harsh_braking_s"):
+		stats.append(["Freinage appuyé", "%.1f s" % float(d.harsh_braking_s)])
 	for i in 4: stats.append([names[i], str(counts[i]), cols[i] if counts[i] > 0 else UiTheme.TEXT])
 	var sc := TouchScroll.new(); sc.custom_minimum_size = Vector2(0, 220); sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	var lst := VBoxContainer.new(); lst.size_flags_horizontal = Control.SIZE_EXPAND_FILL; sc.add_child(lst)
@@ -1967,7 +2112,9 @@ func _show_debrief(d: Dictionary) -> void:
 		var dot := ColorRect.new(); dot.color = cols[clampi(int(s.result), 0, 3)]; dot.custom_minimum_size = Vector2(10, 10)
 		dot.size_flags_vertical = Control.SIZE_SHRINK_CENTER; h.add_child(dot)
 		var n := UiTheme.label_(str(s.name), UiTheme.SIZE_SMALL); n.size_flags_horizontal = Control.SIZE_EXPAND_FILL; h.add_child(n)
-		h.add_child(UiTheme.label_(names[clampi(int(s.result), 0, 3)], UiTheme.SIZE_SMALL, UiTheme.MUTED))
+		var result_text := str(names[clampi(int(s.result), 0, 3)])
+		if s.has("stop_error_m"): result_text += " · écart au repère %.1f m" % float(s.stop_error_m)
+		h.add_child(UiTheme.label_(result_text, UiTheme.SIZE_SMALL, UiTheme.MUTED))
 	debrief_layer = _overlay("Mission réussie" if d.success else "Échec — " + str(d.reason), "check" if d.success else "flag",
 		UiTheme.SUCCESS if d.success else UiTheme.DANGER,
 		[["Rejouer", "play", "primary", func(): _start()], ["Menu principal", "home", "normal", func(): _build_menu()]], "", stats, sc)

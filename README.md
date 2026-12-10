@@ -1,67 +1,27 @@
-> **Branche TramSim Angers** — Angers A/B/C, dépôt, Citadis 302 et 305, données embarquées.
-> Voir [le guide de cette édition](docs/angers-twin/README.md), les captures et les limites vérifiées.
-> La documentation générale ci-dessous concerne aussi les sources multi-villes conservées.
+# TramSim Angers 2027
 
-# Tram Sim France
+Simulateur de conduite du réseau Irigo pour PC Windows 11, en x86-64 et ARM64. Les lignes A, B et C, les stations, les rames et les annonces sont embarquées dans le jeu.
 
-Simulateur de tramway 3D (Godot 4.6.3, GDScript, Android 10+, paysage, hors ligne).
+![Citadis 305 en station à Farcy dans le moteur Godot](docs/angers-twin/visual/2027/305_jour.webp)
 
-## Version 0.10.0
+## Prendre les commandes
 
-Nouvelle génération visuelle commune aux **28 villes** : matériaux métriques filtrés (pierre, brique, enduit, enrobé, dallage et toitures), vitrines, stores et balcons, végétation à plusieurs strates et profils régionaux. Les routes utilisent des raccords continus, des trottoirs surélevés interrompus aux croisements et une meilleure association aux tabliers. Les caténaires évitent les gabarits des voies voisines et séparent les niveaux aux intersections.
+Dans **Carrière**, la formation commence à Élysée en Citadis 305. Elle mène à Farcy puis au Quai. Six scénarios couvrent la prise de service, la pointe, la pluie, une dernière desserte, une porte retenue et un service partiel. Les services commerciaux desservent les lignes A, B et C dans les deux sens. Le mode libre donne accès au réseau physique et au dépôt Raymond-Perron.
 
-La physique ajoute l’adhérence des essieux moteurs, le patinage en traction forte et le recul réel au neutre en rampe. Le HUD signale **PATINAGE** et **RECUL** ; les portes ouvertes enclenchent le frein de maintien. Voir [les changements et leurs limites](docs/CHANGEMENTS_0_10.md).
+Les flèches haut et bas commandent le manipulateur, **X** sélectionne le neutre, **Espace** le freinage d’urgence et **O** les portes. **P** commande l’alimentation, **H** les phares, **J** l’éclairage voyageurs, **E** l’essuie-glace, **C** la caméra et **M** le plan. Le menu permet de réaffecter le clavier, les boutons d’une manette et un axe de manipulateur USB.
 
-Les zones d’arrêt couvrent les quais OSM et les stations de transition disposent de **LAC + APS**, notamment dans les deux sens à Foch–Maison Bleue. Voir [0.9.3](docs/CHANGEMENTS_0_9_3.md).
+Les Citadis 302 et 305 reprennent les modèles de Farcy, avec caisses articulées, intérieurs, ouvrants et quatre niveaux de détail. Le Citadis 405 est une étude fictive à sept caisses accessible en exploration sur les départs compatibles.
 
-Les 28 réseaux libres utilisent les voies physiques OpenStreetMap, leurs nœuds de connexion, les voies de service et les emprises de quais disponibles. Le décor IGN est étendu autour des nouveaux tracés ; les bâtiments de maintenance suivent les emprises BD TOPO. Les missions conservent leur graphe et leurs horaires GTFS, avec une altimétrie raccordée aux ouvrages cartographiés.
+[Salon du 305](docs/angers-twin/visual/2027/305_salon.webp) · [Pupitre](docs/angers-twin/visual/2027/305_cab.webp) · [Station Élysée](docs/angers-twin/visual/2027/quai_elysee.webp) · [Modèles et conversion](tools/models/farcy_2027/README.md)
 
-Le rendu corrige les stries d'ombre des rames, les raccords de terrain et les collisions de caméra. Les tunnels disposent de tubes, portails, éclairage proche et réverbération. Le HUD, les fenêtres et le catalogue s'adaptent aux petites fenêtres ; le plan accepte le pincement Android natif.
+## Carte embarquée
 
-Voir [l'audit et ses limites](docs/AUDIT_0_8.md), [la couverture calculée](docs/world-quality.json) et [les sources](CREDITS.md). Sept familles disposent de captations libres, cinq utilisent une captation apparentée et huit une synthèse de remplacement explicitement indiquée. L'APK de développement utilise une clé de test ; une ancienne APK signée avec une autre clé doit être désinstallée avant installation.
+Le terrain, les bâtiments et les voies sont livrés sous forme de scènes 3D préparées avant l’export. Le moteur charge les secteurs autour du joueur. Les 535 tuiles urbaines de 400 m couvrent une emprise cumulée de 85,6 km² le long du réseau, avec une densité moindre en périphérie. Un relief à pas de 100 m prolonge l’horizon. Les stations et le dépôt disposent de leurs propres scènes. Les sources comprennent la BD TOPO, les hauteurs dérivées du LiDAR, le RGE ALTI, les voies OpenStreetMap et les services GTFS Irigo. Les façades ordinaires sont reconstituées à partir de volumes et de matériaux types.
 
-La version 0.9 recale les arrêts sur les nœuds OSM, importe aussi les quais ouverts, rétablit les sections APS et ajoute LAC / rails APS visibles, départ en F3, pente au HUD, freinage sur coupure, limites locales en courbe et capture du défilement tactile. Voir [les changements et leurs limites](docs/CHANGEMENTS_0_9.md).
+[Fabrication de la carte](docs/angers-twin/CARTE-2027.md) · [Inventaire des ressources](data/angers_map_3d/index.json) · [Géodésie et précisions des sources](docs/angers-twin/GEODATA.md)
 
-## Structure
-- `src/catalogue` ressources versionnées (matériels, réseaux, lignes, stations)
-- `src/simulation` physique, graphe de voies, aiguillages
-- `src/modes` missions, mode libre
-- `src/rendering`, `src/ui` rendu Compatibility et interface tactile
-- `data/` données importées ; `tools/import` outils d'import et sources versionnées
-- `tests/` : `godot --headless --path . -s tests/run_tests.gd`
+## Lancer et construire
 
-## Compilation APK (vérifiée)
-Godot 4.6.3 + modèles d'export, JDK 21, Android SDK (platform 36, build-tools 36.0.0, platform-tools). Réglages éditeur :
-`export/android/android_sdk_path`, `java_sdk_path`, `debug_keystore(_user/_pass)`. Le projet doit avoir
-`rendering/textures/vram_compression/import_etc2_astc=true` (sinon l'export échoue avec une erreur vide). Si `sdkmanager`/`java` affichent
-« Picked up JAVA_TOOL_OPTIONS », faire `unset JAVA_TOOL_OPTIONS`. Commandes : `godot --headless --export-debug Android build/tramsim.apk` et `godot --headless --export-pack Windows build/win-x64/TramSimFrance.pck` (puis ajout du moteur signé via `tools/windows/prepare_runtime.py`, voir `docs/windows/LISEZMOI.md`).
-Le workflow `.github/workflows/release.yml` exporte l’APK et les PCK Windows, ajoute le moteur officiel signé, construit les MSI natifs avec WiX 5, puis teste les paquets sur Windows x64 et ARM64 avant publication. Voir [l’installation Windows](docs/windows/LISEZMOI.md) et [la fabrication des MSI](installer/README.md).
+Ouvrir le projet avec **Godot 4.6.3**, importer les ressources puis utiliser **F6** sur la scène principale ou **F5** à partir de l’éditeur. Pour un PC Windows, extraire le ZIP de son architecture dans un dossier et lancer le jeu, ou utiliser le MSI correspondant. Le profil de sauvegarde 2027 est distinct de celui des précédentes éditions.
 
-## Ancienne note de compilation
-Prérequis : Godot 4.6.3 + modèles d'export, JDK 17, Android SDK (platform 34, build-tools 34, NDK r28),
-keystore de développement (`keytool -genkey -v -keystore dev.keystore -alias dev -keyalg RSA -keysize 2048 -validity 10000`).
-Puis `godot --headless --export-debug Android build/tramsim.apk`. Voir `docs/ROADMAP.md`.
-
-## Jouer
-- **Mission horaire** : ville → ligne → service réel (GTFS) → matériel ; ponctualité évaluée à chaque arrêt.
-- **Mode libre** : ville → station de départ → matériel. Toutes les lignes de la ville sont fusionnées (`data/free/`) ;
-  le panneau **Plan** (touches M ou A) affiche le plan du réseau, l'itinéraire prévu et permet de choisir chaque branche.
-- **Commandes** : manipulateur à gauche (ou Z/↑ et S/↓), X neutre, Espace urgence, O portes, K cloche, C caméra
-  (glisser pour tourner, molette pour zoomer), M ou A plan, P alimentation, V changer de sens (aux terminus et terminus partiels, communication de voies en ciseaux), R remise sur voie, T trafic, Échap pause, F11 plein écran.
-- **Matériels** : chaque réseau propose sa flotte (`data/rolling_stock/liveries.json`, rames générées depuis `data/rolling_stock/plans/`, ex. Citadis « arc-en-ciel » d'Irigo, TFS et Incentro à Nantes,
-  TFS à Grenoble, Eurotram à Strasbourg) ; les autres matériels restent jouables (mode d'adaptation en mode libre).
-- **Installation Windows** : `TramSimFrance-arm64.msi` sur Snapdragon/ARM64 ou `TramSimFrance-x64.msi` sur Intel/AMD ; ZIP portable disponible pour chaque architecture. Raccourci dans le menu Démarrer, installation pour le compte courant.
-
-## Direction artistique
-Low poly et cel shading (shaders `src/rendering/shaders/`) : facettes plates, éclairage en paliers, contours encrés des rames,
-eau animée, fenêtres éclairées la nuit, lampadaires, phares. Cycle jour/nuit (`DayNight`) calé sur l'heure GTFS du service.
-Rames générées par famille (Citadis, X05, Eurotram, Flexity, Translohr, Urbos, Avanto, Dualis, Incentro, Tango, Breda…)
-avec livrées par réseau et par ligne. Décor réel BD TOPO IGN chargé par tuiles (`CityScene`).
-
-## État actuel
-- Réseaux livrés : **120 lignes et variantes de 29 réseaux français** importées des GTFS officiels — voir `docs/COUVERTURE.md`, `CREDITS.md`, `docs/SOURCES.md`.
-- Import complet : `tools/import/fetch_gtfs.py`, `import_catalogue.py`, `build_index.py`, `merge_city.py` (réseaux libres), `turnbacks.py` (arrêts de retournement GTFS), `ign_scene.py` (décor BD TOPO v2 : bâtiments typés, monuments nommés, clochers), `stations.py` (types de stations et quais centrés, data/stations), `terrain.py` (relief RGE ALTI, profil en long des voies, ponts, plans d'eau ; ordre : stations.py, terrain.py, merge_city.py, turnbacks.py, terrain.py --free), `coverage_report.py`.
-- Rames : `data/rolling_stock/` (recherche sourcée, plans, livrées) → `src/rendering/tram_model.gd` ; schéma `docs/rolling_stock_schema.md`.
-- `tests/fixtures/schema_test.json` : petit réseau inventé servant uniquement aux tests.
-- Tests : `GODOT=/chemin/godot tests/run_all.sh`. Captures : `xvfb-run godot --path . --rendering-driver opengl3 -s tests/screenshot.gd -- <dossier>`.
-- Inventaire national : `docs/INVENTAIRE.md` (brouillon à vérifier).
+[Compilation, installateurs et mesures de performances](docs/angers-twin/BUILD-2027.md) · [Historique du projet France](https://github.com/CorbetQ/tramsim/blob/cfefebc786/README.md) · [Crédits des données](CREDITS.md)

@@ -13,6 +13,8 @@ var rig: TramModel.Rig                 # rame animée (portes, pantographe)
 var cam: Camera3D
 var signal_nodes: Array[MeshInstance3D] = []
 var signal_view: SignalView          # signalisation tramway (SignalModel) au bord de la voie
+const AngersMap := preload("res://src/rendering/angers_map_resources.gd")
+var baked_infrastructure := false
 var ai_view := AiTramView.new()      # rames IA du mode mission
 var _cab_fwd := Vector3.ZERO         # cap lissé de la caméra cabine
 var sectors: Dictionary = {}       # edge id -> Node3D (affiché/masqué selon la distance)
@@ -61,6 +63,8 @@ var cab_data: Dictionary = {}       # écrans et voyants de la cabine (vitesse, 
 var rain := 0.0                     # pluie (WeatherState) : essuie-glace automatique
 var wiper_forced := false
 var headlights_full := false
+var saloon_lights_override := -1   # -1 automatic, 0 off, 1 on
+var saloon_lights_on := false
 var mirrors_folded := false
 var hd_lod := -1                    # LOD HD de la rame du joueur (-1 : vue cabine / pas de HD)
 var external_view := true            # dernière vue demandée (WeatherView : pare-brise en cabine)
@@ -82,6 +86,8 @@ func build(network: NetworkLoader, start_edge: String, vehicle: VehicleProfile =
 		_unfold(start_edge)
 	day_night = DayNight.new(); add_child(day_night); day_night.setup(self)
 	var src := str(net.meta.get("source_id", ""))
+	baked_infrastructure = AngersMap.enabled(src) and str(net.meta.get("id","")) in AngersMap.NETWORKS
+	if baked_infrastructure: stream_tracks = true
 	if prepared_city != null and (not geometric or prepared_city.city != src):
 		prepared_city.free(); prepared_city = null
 	if geometric and net.meta.has("origin") and CityScene.available(src):
@@ -93,7 +99,7 @@ func build(network: NetworkLoader, start_edge: String, vehicle: VehicleProfile =
 		else:
 			city.free(); city = null
 	if geometric and authored_stations:
-		station_identity = StationIdentityView.new(); add_child(station_identity); station_identity.setup(self, src)
+		station_identity = StationIdentityView.new(); add_child(station_identity); station_identity.setup(self, src, GameEdition.id() == "angers" and not Engine.has_meta("angers_map_authoring"))
 	if geometric:   # types de stations, entraxe élargi au droit des quais centraux, quais
 		layout = StationLayout.new(self)
 		layout.load_city(src, net.meta.get("origin", [0, 0]))
@@ -115,16 +121,24 @@ func build(network: NetworkLoader, start_edge: String, vehicle: VehicleProfile =
 			_track(sec, id)
 			if geometric: ElectrificationView.build(self, id)
 			if geometric and city == null: _generic_buildings(sec, id)
-	if layout != null:
-		for pf in layout.platforms: _platform(sectors[net.stations[pf.station].edge], pf)
-	else:
-		for s in net.stations: _station(sectors[s.edge], s)
-	if geometric: ElectrificationView.junctions(self)
-	_depot_buildings()
-	_real_platforms()
+	if not baked_infrastructure:
+		if layout != null:
+			for pf in layout.platforms: _platform(sectors[net.stations[pf.station].edge], pf)
+		else:
+			for s in net.stations: _station(sectors[s.edge], s)
+		if geometric: ElectrificationView.junctions(self)
+		_depot_buildings()
+		_real_platforms()
+		_crossovers()
+		for lane in net.meta.get("roads", []):
+			var road := _Geo.new()
+			road.box(Vector3(0, -0.04, 0), Vector3(float(lane.length), 0.06, 7.0), Color("#5b5f66"))
+			_add_geo(sectors[lane.edge], road, Materials.building(), _frame(lane.edge, float(lane.edge_offset)))
+		if Engine.has_meta("angers_map_authoring"):
+			for sector in sectors.values():
+				for child in sector.get_children(): child.set_meta("bake_with_track",true)
 	if station_identity: station_identity.build_sites()
-	if geometric: LandmarkModels.attach(self)   # modèles dédiés (P1) : Ralliement, cathédrale, trémie
-	_crossovers()
+	if geometric: LandmarkModels.attach(self)
 	for s in net.signals:
 		var t2 := _frame(s.edge, float(s.offset))
 		_post(sectors[s.edge], t2.origin - t2.basis.x * 2.2, 3.2)
@@ -132,19 +146,17 @@ func build(network: NetworkLoader, start_edge: String, vehicle: VehicleProfile =
 	signal_view = SignalView.new(); signal_view.build(self, SignalModel.of(net))
 	for lane in net.meta.get("roads", []):
 		var t3 := _frame(lane.edge, float(lane.edge_offset))
-		var road := _Geo.new()
-		road.box(Vector3(0, -0.04, 0), Vector3(float(lane.length), 0.06, 7.0), Color("#5b5f66"))
-		_add_geo(self, road, Materials.building(), t3)
 		# feu tricolore R11v (P4 : SignalView.road_light) face à la voie routière, au bord de la chaussée
 		var lp := t3.origin + t3.basis.x * 4.0 + t3.basis.z * 5.0
 		road_lights.append(SignalView.road_light(self, Transform3D(Basis.looking_at(-t3.basis.x, Vector3.UP), lp)))
 	tram = Node3D.new(); add_child(tram)
 	# sol au-delà du corridor
-	var c := (lo + hi) * 0.5; var ext := (hi - lo) + Vector3(3000, 0, 3000)
-	var ground := _Geo.new()
-	var gy := (city.min_height - 2.0) if city != null and city.has_terrain else -0.3
-	ground.box(Vector3(0, gy, 0), Vector3(ext.x, 0.2, ext.z), Color("#97b46f"))
-	_add_geo(self, ground, Materials.building(), Transform3D(Basis.IDENTITY, c))
+	if not baked_infrastructure:
+		var c := (lo + hi) * 0.5; var ext := (hi - lo) + Vector3(3000, 0, 3000)
+		var ground := _Geo.new()
+		var gy := (city.min_height - 2.0) if city != null and city.has_terrain else -0.3
+		ground.box(Vector3(0, gy, 0), Vector3(ext.x, 0.2, ext.z), Color("#97b46f"))
+		_add_geo(self, ground, Materials.building(), Transform3D(Basis.IDENTITY, c))
 	# near 0,2 m (et non 0,05) : précision de profondeur ×4 sur les couches de sol lointaines
 	cam = Camera3D.new(); cam.far = 1600.0; cam.near = 0.2; cam.fov = 62.0; add_child(cam)
 	headlight = SpotLight3D.new()
@@ -162,11 +174,17 @@ func build(network: NetworkLoader, start_edge: String, vehicle: VehicleProfile =
 func _ensure_track_sector(id: String) -> void:
 	if _track_nodes.has(id) or not sectors.has(id): return
 	var began := Time.get_ticks_usec()
-	var holder := Node3D.new(); holder.name = "streamed_track"
-	sectors[id].add_child(holder)
-	_track(holder, id)
-	if geometric: ElectrificationView.build(self, id, holder)
-	if geometric and city == null: _generic_buildings(holder, id)
+	var holder: Node3D
+	if baked_infrastructure:
+		holder = AngersMap.instance(AngersMap.track_path(str(net.meta.id),id))
+		sectors[id].add_child(holder)
+	else:
+		holder = Node3D.new()
+		sectors[id].add_child(holder)
+		_track(holder, id)
+		if geometric: ElectrificationView.build(self, id, holder)
+		if geometric and city == null: _generic_buildings(holder, id)
+	holder.name = "streamed_track"
 	_track_nodes[id] = holder
 	_track_builds += 1
 	_track_max_build_usec = maxi(_track_max_build_usec, Time.get_ticks_usec() - began)
@@ -178,6 +196,7 @@ func _sector_distance(id: String, center: Vector3) -> float:
 
 ## Explicit diagnostic/preparation path. Gameplay uses the budgeted update below.
 func warm_track_sectors(center: Vector3) -> void:
+	if station_identity: station_identity.update_baked(center, true)
 	if not stream_tracks: return
 	for id in sectors:
 		if _sector_distance(id, center) <= view_distance + 150.0: _ensure_track_sector(id)
@@ -294,6 +313,12 @@ func lateral(edge_id: String, offset: float) -> float:
 ## Altitude du sol sous un point (relief IGN si disponible).
 func ground_at(p: Vector3) -> float:
 	return city.height_at(p) if city != null and city.has_terrain else 0.0
+
+func displayed_door_side(s: MissionSession) -> String:
+	if s.mapped_dispatch() or layout == null: return s.door_side
+	var side := layout.doors_at(net.stations, s.edge_id, s.offset)
+	if s.direction < 0 and side != "both": return "left" if side == "right" else "right"
+	return side
 
 ## Repère local : origine sur la voie, -Z = sens de marche, X = droite.
 func _frame(edge_id: String, offset: float) -> Transform3D:
@@ -820,6 +845,7 @@ func _ensure_modules(length_m: float) -> void:
 	_rig_fresh = true
 
 func update_sectors(center: Vector3) -> int:
+	if station_identity: station_identity.update_baked(center)
 	if stream_tracks: return _update_track_stream(center)
 	var shown := 0
 	for id in sectors:
@@ -843,10 +869,7 @@ func update_from(s: MissionSession, external: bool) -> void:
 		var dir := pf - pb
 		if dir.length() < 0.01: dir = Vector3(1, 0, 0)
 		modules[i].transform = Transform3D(Basis.looking_at(dir.normalized(), Vector3.UP), (pf + pb) * 0.5)
-	# côté du quai réel (StationLayout : latéral à droite, central à gauche, multi-quais des deux côtés), selon le sens de marche
-	var side := layout.doors_at(net.stations, s.edge_id, s.offset) if layout != null else "right"
-	if s.direction < 0 and side != "both": side = "left" if side == "right" else "right"
-	rig.set_doors(s.doors_open, side)
+	rig.set_doors(s.doors_open, displayed_door_side(s))
 	rig.panto_transition_s = MissionSession.POWER_SWITCH_SECONDS
 	rig.set_pantograph(s.pantograph_up)
 	if _rig_fresh: rig.snap()
@@ -920,7 +943,8 @@ func _update_hd(s: MissionSession, external: bool, underground: bool) -> bool:
 	var night: float = day_night.night
 	var dest := str(livery.get("destination", ""))
 	if not s.stops.is_empty(): dest = str(s.stops[s.stops.size() - 1].get("name", dest))
-	hd.update({"headlights": 1.0 if (headlights_full or underground or night > 0.35) else 0.45, "interior": underground or night > 0.3,
+	saloon_lights_on = (underground or night > 0.3) if saloon_lights_override < 0 else saloon_lights_override == 1
+	hd.update({"headlights": 1.0 if (headlights_full or underground or night > 0.35) else 0.45, "interior": saloon_lights_on,
 		"wiper": wiper_forced or rain > 0.15, "mirrors_folded": mirrors_folded, "destination": dest}, dt)
 	if hd.cab != null and cab_on:
 		var d := cab_data.duplicate()
@@ -928,6 +952,11 @@ func _update_hd(s: MissionSession, external: bool, underground: bool) -> bool:
 			"mirrors": mirrors_folded, "reverser": s.direction < 0}
 		hd.cab.update(d, dt)
 	return cab_on
+
+func toggle_saloon_lights() -> bool:
+	saloon_lights_on = not saloon_lights_on
+	saloon_lights_override = 1 if saloon_lights_on else 0
+	return saloon_lights_on
 
 ## Commande de cabine HD sous un point d'écran ({} : aucune).
 func cab_pick(screen_pos: Vector2) -> Dictionary:

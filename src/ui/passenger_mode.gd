@@ -19,6 +19,10 @@ var _look_finger := -1
 var _mouse_look := false
 var _candidate: Dictionary = {}
 var onboard_audio: TramAudio
+var voice_enabled := true
+var subtitles_enabled := true
+var _announcement_text := ""
+var _caption_time := 0.0
 var time_rate_hours_per_second := 0.0
 
 func start(city_name: String, path: String, hour_: float, distance: float = 400.0, with_trams: bool = true) -> bool:
@@ -142,6 +146,7 @@ func _refresh_actions(train: AiTram) -> void:
 	seat_button.tooltip_text="S’asseoir près d’un siège ou se lever (F)" if train!=null else "Montez dans une rame pour vous asseoir"
 	info.text=("À bord · ligne "+train.line+" · "+("assis" if walker.seated else "debout")) if train!=null else "À pied · approchez une porte ouverte à l’arrêt"
 	if train!=null and not train.driver.station.is_empty():info.text+=" · "+str(train.driver.station.get("name",""))
+	if train != null and _caption_time > 0.0: info.text = _announcement_text
 
 func _btn(text_: String, icon_name: String, callback: Callable, kind: String = "normal") -> Button:
 	var button := super._btn(text_,icon_name,callback,kind)
@@ -226,6 +231,13 @@ func interact() -> void:
 		onboard_audio=TramAudio.new(view,null,rig.family,t.phys.profile.variant_id)
 		onboard_audio.source_modules.assign(rig.modules)
 		onboard_audio.set_listener_mode("passenger")
+		onboard_audio.voice_enabled = voice_enabled
+		onboard_audio.subtitles_enabled = subtitles_enabled
+		_caption_time = 0.0
+		onboard_audio.announcement.connect(func(text: String):
+			_announcement_text = text
+			_caption_time = 4.0
+		)
 		add_child(onboard_audio)
 		walker.train_id=t.train_id;walker.ride_distance=rig.module_starts[int(_candidate.module)]+float(_candidate.local.z)+rig.module_lengths[int(_candidate.module)]*.5
 		walker.lateral=0;walker.seated=false
@@ -282,7 +294,9 @@ func _process(dt: float) -> void:
 		view.ai_view.forced_detail=walker.train_id
 		view.ai_view.sync(view,ai,walker.position,dt)
 	t=_train()
-	if t!=null and is_instance_valid(onboard_audio):onboard_audio.update(t,t.driver.cran*.25,false,false,false,dt)
+	_caption_time = maxf(0.0, _caption_time - dt)
+	if t != null and is_instance_valid(onboard_audio):
+		onboard_audio.update(t, t.driver.cran*.25, false, false, false, dt, 0.0 if weather.preset == "snow" else weather.rain, ai)
 	if t==null:walker.walk(movement,dt,_walking_floor,_walking_clear)
 	elif view.ai_view.rigs.has(t.train_id):
 		var rig: TramModel.Rig=view.ai_view.rigs[t.train_id]
@@ -327,11 +341,3 @@ func _input(ev: InputEvent) -> void:
 
 func _notification(what: int) -> void:
 	if what==NOTIFICATION_APPLICATION_FOCUS_OUT:_release_controls()
-
-func _exit_tree() -> void:
-	if ai!=null:
-		for train in ai.trams.duplicate():train.remove()
-		ai.trams.clear();ai.player=null
-	if _dummy!=null:_dummy.ai=null
-	ai=null;_dummy=null
-	super._exit_tree()

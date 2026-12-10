@@ -29,7 +29,7 @@ class AngersEditionBuildTests(unittest.TestCase):
     def tearDownClass(cls):
         cls.temp.cleanup()
 
-    def test_only_angers_and_real_rolling_stock_are_shipped(self):
+    def test_only_angers_with_identified_concept_is_shipped(self):
         report = edition.validate(self.pc)
         self.assertTrue(report["ok"])
         self.assertGreater(report["files"], 100)
@@ -41,7 +41,7 @@ class AngersEditionBuildTests(unittest.TestCase):
         self.assertFalse((self.pc / "data/rolling_stock/thumbs/variants/nantes__citadis_dualis.png").exists())
         entries = json.loads((self.pc / "data/rolling_stock/variants/index.json").read_text())["entries"]
         self.assertEqual({row["id"] for row in entries}, edition.VARIANTS)
-        self.assertTrue(all(not row["fictional"] for row in entries))
+        self.assertEqual({row["id"] for row in entries if row["fictional"]}, {"angers__concept_citadis_405"})
 
     def test_closure_contains_parts_equipment_liveries_and_external_glb_textures(self):
         pm = json.loads((self.pc / "data/rolling_stock/parts_manifest.json").read_text())
@@ -74,24 +74,24 @@ class AngersEditionBuildTests(unittest.TestCase):
         self.assertFalse((self.mobile / "assets/textures/pbr/albedo_2k.jpg").exists())
         self.assertTrue((self.mobile / "assets/textures/pbr/albedo_1k.jpg").is_file())
         project = (self.mobile / "project.godot").read_text()
-        self.assertIn('config/custom_user_dir_name="TramSimAngers"', project)
+        self.assertIn('config/custom_user_dir_name="TramSimAngers2027"', project)
         self.assertIn('edition="angers"', project)
         self.assertIn('textures/vram_compression/import_s3tc_bptc=false', project)
         self.assertIn('textures/vram_compression/import_etc2_astc=true', project)
         presets = (self.mobile / "export_presets.cfg").read_text()
-        self.assertIn('package/unique_name="fr.tramsim.game.angers"', presets)
+        self.assertNotIn('platform="Android"', presets)
         self.assertNotIn("assets/models/*", presets)
         self.assertNotIn("data/scenes/*", presets)
         self.assertNotIn("data/free/*", presets)
 
     def test_windows_tools_keep_signature_validation_and_separate_upgrade_identity(self):
         script = (self.pc / "tools/windows/build_installer.py").read_text()
-        namespace = str(uuid.uuid5(uuid.UUID(edition.MSI_NAMESPACE), "edition/angers"))
+        namespace = str(uuid.uuid5(uuid.UUID(edition.MSI_NAMESPACE), "edition/angers-2027"))
         self.assertIn(namespace, script)
         self.assertNotIn(edition.MSI_NAMESPACE, script)
-        self.assertIn("TramSimAngers.exe", script)
+        self.assertIn("TramSimAngers2027.exe", script)
         verification = (self.pc / "tools/windows/verify_runtime.ps1").read_text()
-        self.assertIn("TramSimAngers.exe", verification)
+        self.assertIn("TramSimAngers2027.exe", verification)
         self.assertIn("Get-AuthenticodeSignature", verification)
         self.assertIn("signature.Status -ne 'Valid'", verification)
         package = (self.pc / "tools/windows/test_package.ps1").read_text()
@@ -105,8 +105,8 @@ class AngersEditionBuildTests(unittest.TestCase):
         spec.loader.exec_module(installer)
         payload = Path(self.temp.name) / "windows-payload"
         payload.mkdir(exist_ok=True)
-        (payload / "TramSimAngers.exe").write_bytes(b"not-executed-test-fixture")
-        (payload / "TramSimAngers.pck").write_bytes(b"test-fixture-pack")
+        (payload / "TramSimAngers2027.exe").write_bytes(b"not-executed-test-fixture")
+        (payload / "TramSimAngers2027.pck").write_bytes(b"test-fixture-pack")
         ns = {"w": installer.NS}
         for arch in ("x64", "arm64"):
             tree = installer.generate(payload, arch, "0.13.2")
@@ -115,10 +115,10 @@ class AngersEditionBuildTests(unittest.TestCase):
             original_upgrade = str(uuid.uuid5(uuid.UUID(edition.MSI_NAMESPACE), "upgrade/" + arch)).upper()
             self.assertNotEqual(package.get("UpgradeCode"), original_upgrade)
             registry = tree.findall(".//w:RegistryValue", ns)
-            self.assertTrue(all("TramSimAngers" in row.get("Key") for row in registry))
+            self.assertTrue(all("TramSimAngers2027" in row.get("Key") for row in registry))
             self.assertTrue(all(row.get("Root") == "HKCU" for row in registry))
             files = tree.findall(".//w:File", ns)
-            self.assertEqual({row.get("Name") for row in files}, {"TramSimAngers.exe", "TramSimAngers.pck"})
+            self.assertEqual({row.get("Name") for row in files}, {"TramSimAngers2027.exe", "TramSimAngers2027.pck"})
             self.assertTrue(all(row.get("Bitness") == "always64" for row in tree.findall(".//w:Component", ns)))
 
     def test_source_files_and_import_sidecars_are_preserved(self):

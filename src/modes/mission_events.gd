@@ -29,17 +29,25 @@ func _init(list: Array = [], adhesion: float = DRY_ADHESION) -> void:
 func of_kind(kind: String) -> Array:
 	return items.filter(func(it): return str(it.kind) == kind)
 
-static func _in_segments(segments: Array, edge: String, offset: float) -> bool:
-	for sg in segments:
-		if str(sg[0]) == edge and offset >= minf(float(sg[1]), float(sg[2])) - 0.01 and offset <= maxf(float(sg[1]), float(sg[2])) + 0.01:
-			return true
-	return false
-
-## Vrai si le nez ou la queue de la rame est dans la zone.
+## Intersection of the entire occupied span with a zone, including short zones
+## or intermediate edges entirely between the front and rear cabs.
 static func train_in(s: MissionSession, segments: Array) -> bool:
-	if _in_segments(segments, s.edge_id, s.offset): return true
-	var tail := s.locate_behind(s.phys.profile.length_m)
-	return _in_segments(segments, str(tail[0]), float(tail[1]))
+	s._sync_dirs()
+	var left := s.phys.profile.length_m
+	for i in range(s.route.size() - 1, -1, -1):
+		var id := s.route[i]
+		var direction := s.route_dir[i]
+		var length_: float = s.net.graph.edges[id].length
+		var nose := s.offset if i == s.route.size() - 1 else (length_ if direction > 0 else 0.0)
+		var taken := minf(left, nose if direction > 0 else length_ - nose)
+		var tail := nose - taken * direction
+		for seg in segments:
+			if str(seg[0]) != id: continue
+			if minf(nose, tail) <= maxf(seg[1], seg[2]) + 0.01 and maxf(nose, tail) >= minf(seg[1], seg[2]) - 0.01:
+				return true
+		left -= taken
+		if left <= 0.0: break
+	return false
 
 func zone_active(it: Dictionary) -> bool:
 	match str(it.kind):
@@ -91,6 +99,21 @@ func crowd_at(station_name: String) -> Dictionary:
 		if str(it.kind) == "crowd" and str(it.get("station", "")) == station_name: return it
 	return {}
 
+## First closure at the affected stop reopens the doors. A fresh close command
+## is required once the doorway is clear; the door lock is then proved normally.
+func obstruction_on_close(station: String) -> String:
+	for item in items:
+		if item.kind != "door_obstruction" or str(item.get("station", "")) != station: continue
+		if item.state == "pending":
+			item.state = "held"
+			item.t = 0.0
+		if item.state == "held":
+			return "Porte retenue à %s : attendre le dégagement" % station
+		if item.state == "clear":
+			item.state = "done"
+			flags["door_obstruction_cleared"] = true
+	return ""
+
 ## Arrêts non desservis (déviation, fermeture) : noms.
 func skipped_stops() -> Array:
 	var out: Array = []
@@ -131,6 +154,12 @@ func tick(s: MissionSession, dt: float) -> String:
 				elif str(it.state) == "inside":
 					it.state = "done"; flags["flood_crossed"] = true
 					s.event.emit("flood", "Zone inondée franchie")
+			"door_obstruction":
+				if it.state == "held":
+					it.t = float(it.t) + dt
+					if float(it.t) >= maxf(0.0, float(it.get("clear_after_s", 8.0))):
+						it.state = "clear"
+						s.event.emit("doors", "Porte dégagée : contrôler le quai et redemander la fermeture")
 			"obstacle":
 				if str(it.state) == "cleared": continue
 				var d := s.dist_to_point(str(it.edge), float(it.offset), OBSTACLE_SIGHT_M + 50.0)

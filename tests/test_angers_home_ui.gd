@@ -72,6 +72,45 @@ func run() -> void:
 	check(main.menu_page=="setup" and not main.free_mode and main._menu.picker!=null,"France key 1 opens mission setup with a city picker")
 	main._menu_key(KEY_2,event(KEY_2));await settle()
 	check(main.free_mode,"France key 2 still selects free driving")
+	OS.set_environment("TRAMSIM_EDITION","angers")
+	main.menu_city="Angers";main.menu_page="home";main._build_menu();await settle()
+	# Go through the public catalogue hand-off for the 44 m design study.
+	main.set_meta("catalogue_pick", {"family":"citadis_x05","variant_id":"angers__concept_citadis_405","city":"Angers",
+		"path":"res://data/free/angers.json","free":true,"start":false})
+	main._build_menu();await settle()
+	var stock := main.find_child("vehicle_choice",true,false) as TouchChoice
+	var stop := main.find_child("stop_choice",true,false) as TouchChoice
+	check(stock != null and "405" in stock.get_item_text(stock.selected), "405 selected from its catalogue sheet")
+	check(stop != null and "Raymond Perron" in stop.get_item_text(stop.selected), "405 starts on measured depot track")
+	var depart := main._menu.go as Button
+	check(not depart.disabled,"depot departure enabled")
+	if not depart.disabled:
+		depart.pressed.emit()
+		var launch_timeout := Time.get_ticks_msec()+60000
+		while main.free == null and Time.get_ticks_msec()<launch_timeout: await process_frame
+		check(main.free != null and main.vehicle.variant_id == "angers__concept_citadis_405" and main.vehicle.length_m == 44.0 and main.free.edge_id == "osm:917129931:0" and not main.free.blocked, "44 m concept launches in the playable depot")
+	main.menu_page="home";main._build_menu();await settle()
+	var career := main.find_child("career",true,false) as Button
+	check(career != null, "career reachable from home")
+	if career:
+		career.pressed.emit();await settle()
+		var tutorial := main.find_child("mission_angers_2027_formation",true,false) as Button
+		var rush := main.find_child("mission_angers_2027_pointe",true,false) as Button
+		check(tutorial != null and not tutorial.disabled and rush != null and rush.disabled, "career unlock gates")
+		if tutorial:
+			tutorial.pressed.emit()
+			var until := Time.get_ticks_msec()+60000
+			while main.session == null and Time.get_ticks_msec()<until: await process_frame
+			check(main.session != null and main.vehicle.variant_id == "angers__citadis_x05" and main.session.stops[0].name == "Élysée", "tutorial launches the actual 305 at Élysée")
+			if main.session != null:
+				main.session.set_doors(true)
+				main.session.tick(0.1,-0.75)
+				check(main._store_station_checkpoint(), "tutorial records a station checkpoint")
+				main.menu_page = "home"; main._build_menu(); await settle()
+				main._resume()
+				until = Time.get_ticks_msec()+60000
+				while main.session == null and Time.get_ticks_msec()<until: await process_frame
+				check(main.session != null and main.session.doors_open and main.session.stops[main.session.next_station].name == "Élysée", "resume restores the driving session at the open platform doors")
 	main.queue_free();await settle();await CityScene.drain_background_jobs(self)
 	StockHD.reset_cache()
 	Engine.remove_meta("tramsim_benchmark");Engine.remove_meta("tramsim_benchmark_city")

@@ -1,16 +1,20 @@
 config_version=5
 
 [application]
-config/name="TramSim Angers"
+config/name="TramSim Angers 2027"
 config/use_custom_user_dir=true
-config/custom_user_dir_name="TramSimAngers"
-config/version="0.13.2"
+config/custom_user_dir_name="TramSimAngers2027"
+config/version="0.1.0"
 run/main_scene="res://src/ui/main.tscn"
 config/features=PackedStringArray("4.6", "Forward Plus")
 config/icon="res://icon.svg"
 
 [autoload]
 PerformanceProbe="*res://src/diagnostics/performance_telemetry.gd"
+
+[editor]
+; Godot 4.6.3 can reload the same shared glTF texture on concurrent importer threads.
+import/use_multiple_threads=false
 
 [display]
 window/size/viewport_width=1280
@@ -22,7 +26,7 @@ window/stretch/aspect="expand"
 [rendering]
 shading/overrides/force_vertex_shading=false
 shading/overrides/force_vertex_shading.mobile=false
-textures/vram_compression/import_etc2_astc=true
+textures/vram_compression/import_etc2_astc=false
 textures/vram_compression/import_s3tc_bptc=true
 renderer/rendering_method="forward_plus"
 renderer/rendering_method.mobile="mobile"

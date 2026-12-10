@@ -23,22 +23,16 @@ KITS = frozenset(EDITION["kits"])
 HEAVY = ("tram_parts/", "tram_livery/", "assets/models/", "assets/lightmaps/")
 RX = re.compile(rb"res://([^\"'\s\x00:]+)")
 CITY_DIRS = {"free", "scenes", "networks", "missions", "stations", "station_models"}
-BINARY = {".bin", ".glb", ".jpg", ".png", ".ogg", ".wav", ".webp", ".ttf", ".otf"}
 MSI_NAMESPACE = "2cc426f3-d3b3-4c29-8752-78dc5ba5a00a"
-EDITION_README = """# TramSim Angers
+EDITION_README = """# TramSim Angers 2027
 
-Édition autonome : réseau A/B/C et dépôt d'Angers, Citadis 302 et 305 Irigo.
-Toutes les cartes, textures, modèles et banques sonores sont inclus dans cette
-installation. Aucune connexion ni téléchargement de packs n'est nécessaire.
+Simulateur PC hors ligne du réseau angevin. Les trains de service sont les Citadis
+302 et 305 Irigo. Le 405 est une étude accessible en conduite libre.
 
-Windows Snapdragon : choisir ARM64. Intel/AMD : choisir x64.
-Extraire tout le ZIP et lancer TramSimAngers.exe en conservant le PCK à côté.
-Le moteur Godot officiel conserve sa signature ; le MSI et ses tests natifs sont
-décrits dans les rapports joints à la release.
-
-Cette édition utilise un dossier utilisateur TramSimAngers distinct de TramSim
-France. Les sources et licences figurent dans CREDITS.md et RUNTIME-PROVENANCE.json.
-Les mesures réelles de GPU et de thermique sont distinctes des tests headless.
+Windows 11 Intel/AMD : choisir x64. Windows 11 Snapdragon : choisir ARM64.
+Extraire tout le ZIP et lancer TramSimAngers2027.exe. Conserver le PCK à côté.
+Les sauvegardes se trouvent dans %APPDATA%\\TramSimAngers2027.
+Les crédits et la provenance du moteur sont dans CREDITS.md et RUNTIME-PROVENANCE.json.
 """
 
 
@@ -68,7 +62,7 @@ def source_file(root: Path, relative: str) -> Path:
 
 
 def atomic_text(path: Path, text: str) -> None:
-    """Replace the directory entry, including when its old inode is hard-linked."""
+    """Replace the directory entry only after the new contents have been written."""
     path.parent.mkdir(parents=True, exist_ok=True)
     temporary = path.with_name(path.name + ".edition-tmp")
     temporary.write_text(text, encoding="utf-8")
@@ -83,14 +77,9 @@ def copy_source(root: Path, output: Path, relative: str) -> None:
     source = source_file(root, relative)
     target = output / relative
     target.parent.mkdir(parents=True, exist_ok=True)
-    # Godot rewrites .import files. Only immutable source binaries can share inodes.
-    if source.suffix in BINARY:
-        try:
-            os.link(source, target)
-        except OSError:
-            shutil.copyfile(source, target)
-    else:
-        shutil.copyfile(source, target)
+    # Keep a snapshot even when Blender or Godot rewrites a mesh in place during
+    # another editor session. A staged hard link would change behind the manifest.
+    shutil.copyfile(source, target)
     sidecar = source.with_name(source.name + ".import")
     if sidecar.is_file():
         shutil.copyfile(sidecar, target.with_name(target.name + ".import"))
@@ -155,8 +144,26 @@ def filtered_metadata(root: Path) -> dict[str, object]:
     data = read(relative)
     data["entries"] = [entry for entry in data["entries"] if entry["id"] in VARIANTS]
     if {entry["id"] for entry in data["entries"]} != VARIANTS:
-        raise ValueError("The two authentic Angers variants are required")
+        raise ValueError("The Angers catalogue is missing a declared vehicle")
     result[relative] = data
+    families = {entry["family"] for entry in data["entries"]}
+    relative = "data/rolling_stock/research.json"
+    research = read(relative)
+    research["families"] = {key: value for key, value in research["families"].items() if key in families}
+    research["liveries"] = {key: value for key, value in research["liveries"].items() if key == "angers"}
+    result[relative] = research
+    relative = "data/audio/families.json"
+    audio = read(relative)
+    audio["profiles"] = {key: value for key, value in audio["profiles"].items() if key in families}
+    audio["variant_profiles"] = {key: value for key, value in audio["variant_profiles"].items() if key in VARIANTS}
+    banks = {profile.get("bank") for profile in (*audio["profiles"].values(), *audio["variant_profiles"].values())}
+    audio["banks"] = {key: value for key, value in audio["banks"].items()
+                      if key in banks or families.intersection(value.get("compatible_families", []))}
+    result[relative] = audio
+    relative = "data/sources/gtfs_catalogue.json"
+    feeds = read(relative)
+    feeds["networks"] = [entry for entry in feeds["networks"] if entry["id"] == "angers"]
+    result[relative] = feeds
     relative = "data/rolling_stock/variants/technical_overrides.json"
     result[relative] = {key: value for key, value in read(relative).items() if key in VARIANTS}
     relative = "data/rolling_stock/parts_manifest.json"
@@ -179,7 +186,7 @@ def filtered_metadata(root: Path) -> dict[str, object]:
         data = read(relative)
         data[field] = {key: value for key, value in data[field].items() if angers_key(key)}
         result[relative] = data
-    for relative in ("data/city_identity.json", "data/city_styles.json"):
+    for relative in ("data/city_identity.json", "data/city_styles.json", "data/facade_styles.json"):
         data = read(relative)
         # Styles contain schema/defaults as well as a per-city section on some versions.
         if "angers" in data:
@@ -202,12 +209,12 @@ def stage_windows_tools(root: Path, output: Path) -> None:
     This does not edit the executable or sign it. Windows still verifies the
     unmodified official runtime, native MSI installation, repair and uninstall.
     """
-    namespace = str(uuid.uuid5(uuid.UUID(MSI_NAMESPACE), "edition/angers"))
+    namespace = str(uuid.uuid5(uuid.UUID(MSI_NAMESPACE), "edition/angers-2027"))
     for path in (root / "tools/windows").iterdir():
         if path.suffix not in (".py", ".ps1", ".json"):
             continue
         text = path.read_text(encoding="utf-8")
-        text = text.replace("TramSimFrance", "TramSimAngers").replace("tramsimfrance", "tramsimangers").replace("Tram Sim France", "TramSim Angers")
+        text = text.replace("TramSimFrance", "TramSimAngers2027").replace("tramsimfrance", "tramsimangers2027").replace("Tram Sim France", "TramSim Angers 2027")
         if path.name == "build_installer.py":
             if MSI_NAMESPACE not in text:
                 raise ValueError("Windows MSI namespace changed; review edition adapter")
@@ -235,9 +242,9 @@ def windows_support(root: Path, output: Path) -> dict:
 def configure_project(output: Path, platform: str) -> None:
     path = output / "project.godot"
     text = path.read_text(encoding="utf-8")
-    text = re.sub(r'^config/name=".*"$', 'config/name="TramSim Angers"', text, flags=re.M)
+    text = re.sub(r'^config/name=".*"$', 'config/name="TramSim Angers 2027"', text, flags=re.M)
     text = re.sub(r'^config/use_custom_user_dir=.*\n|^config/custom_user_dir_name=.*\n', "", text, flags=re.M)
-    text = text.replace('[application]\n', '[application]\nconfig/use_custom_user_dir=true\nconfig/custom_user_dir_name="TramSimAngers"\n', 1)
+    text = text.replace('[application]\n', '[application]\nconfig/use_custom_user_dir=true\nconfig/custom_user_dir_name="TramSimAngers2027"\n', 1)
     if '[tramsim]' not in text:
         text += '\n[tramsim]\nedition="angers"\n'
     elif re.search(r'^edition=', text, re.M):
@@ -265,10 +272,10 @@ def configure_imports(output: Path, platform: str) -> None:
             atomic_text(path, updated)
     path = output / "export_presets.cfg"
     text = path.read_text(encoding="utf-8")
-    excludes = "override.cfg, tests/*, tools/*, docs/*, data/geography/*, build/*, .github/*, data/audio/reference/*, server/*"
+    excludes = "override.cfg, tests/*, tools/*, docs/windows/*, data/geography/*, build/*, .github/*, data/audio/reference/*, server/*"
     text = re.sub(r'^exclude_filter=".*"$', f'exclude_filter="{excludes}"', text, flags=re.M)
     text = text.replace('package/unique_name="fr.tramsim.game"', 'package/unique_name="fr.tramsim.game.angers"')
-    text = text.replace("TramSimFrance", "TramSimAngers").replace("Tram Sim France", "TramSim Angers")
+    text = text.replace("TramSimFrance", "TramSimAngers2027").replace("Tram Sim France", "TramSim Angers 2027")
     text = text.replace('custom_features=""', 'custom_features="angers_offline"')
     atomic_text(path, text)
 
@@ -281,6 +288,12 @@ def stage(root: Path, output: Path, platform: str) -> dict:
     if output.exists():
         raise ValueError("Staging output already exists; choose a fresh directory")
     metadata = filtered_metadata(root)
+    stock_entries = metadata["data/rolling_stock/variants/index.json"]["entries"]
+    families = {entry["family"] for entry in stock_entries}
+    audio = metadata["data/audio/families.json"]
+    streams = {"banks/real_rail_designed.ogg"}
+    for record in (*audio["banks"].values(), *audio["profiles"].values(), *audio["variant_profiles"].values()):
+        streams.update(record.get("streams", {}).values())
     seeds: set[str] = set()
     for relative in ("data/rolling_stock/parts_manifest.json", "assets/models/landmark_models.json"):
         for value in RX.findall(json.dumps(metadata[relative]).encode()):
@@ -291,6 +304,11 @@ def stage(root: Path, output: Path, platform: str) -> dict:
         for path in directory.rglob("*"):
             if path.is_file() and path.suffix not in (".import", ".md"):
                 seeds.add(path.relative_to(root).as_posix())
+    # These are the playable Farcy models, separate from the legacy fallback kits.
+    farcy_models = root / "assets/models/rolling_stock/farcy_2027"
+    for asset in farcy_models.rglob("*"):
+        if asset.is_file() and asset.suffix not in (".import", ".md"):
+            seeds.add(asset.relative_to(root).as_posix())
     heavy_files = closure(root, seeds)
     selected = set(heavy_files)
     for folder in ("src", "data", "assets/textures"):
@@ -300,6 +318,12 @@ def stage(root: Path, output: Path, platform: str) -> dict:
             relative = path.relative_to(root).as_posix()
             parts = PurePosixPath(relative).parts
             if relative.startswith(("data/geography/", "data/packs/", "data/audio/reference/")):
+                continue
+            if relative.startswith(("data/audio/banks/", "data/audio/v2/")) and relative.removeprefix("data/audio/") not in streams:
+                continue
+            if relative.startswith("data/rolling_stock/plans/") and path.stem not in families:
+                continue
+            if relative.startswith("data/sources/") and path.name != "gtfs_catalogue.json":
                 continue
             if relative.startswith("data/rolling_stock/meshy_sources/"):
                 continue
@@ -316,7 +340,8 @@ def stage(root: Path, output: Path, platform: str) -> dict:
             if platform == "mobile" and relative == "data/station_models/angers_foch/angers_maison_bleue_lod0.glb":
                 continue
             selected.add(relative)
-    selected.update(("project.godot", "export_presets.cfg", "icon.svg", "CREDITS.md", "README.md"))
+    selected.update(("project.godot", "export_presets.cfg", "icon.svg", "CREDITS.md", "README.md",
+                     "docs/refonte-visuelle/budgets.json"))
     for path in (root / "docs/windows").glob("*"):
         if path.is_file():
             selected.add(path.relative_to(root).as_posix())
@@ -330,7 +355,7 @@ def stage(root: Path, output: Path, platform: str) -> dict:
     configure_project(output, platform)
     configure_imports(output, platform)
     stage_windows_tools(root, output)
-    # Small manifest is shipped in the APK/PCK and used by exported-game verification.
+    # The embedded manifest also serves as the input inventory for post-export verification.
     files = [{"path": relative, "bytes": (output / relative).stat().st_size, "sha256": sha256(output / relative)}
              for relative in sorted(selected) if not relative.startswith(("docs/", "tools/"))]
     manifest = {"schema": 1, "edition": "angers", "platform": platform, "offline": True,
@@ -352,7 +377,8 @@ def validate(output: Path) -> dict:
         if path.stat().st_size != row["bytes"] or sha256(path) != row["sha256"]:
             raise ValueError(f"Changed staging file: {row['path']}")
     pm = json.loads((output / "data/rolling_stock/parts_manifest.json").read_text())
-    if set(pm["variants"]) != VARIANTS or set(pm["kits"]) != KITS:
+    service_variants = {"angers__citadis_302", "angers__citadis_x05"}
+    if not service_variants <= set(pm["variants"]) <= VARIANTS or set(pm["kits"]) != KITS:
         raise ValueError("Parts manifest contains foreign models")
     for folder in CITY_DIRS:
         for path in (output / "data" / folder).glob("*"):

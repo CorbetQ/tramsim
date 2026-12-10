@@ -40,10 +40,10 @@ jobs:
       full_legacy_tests: ${{ github.event_name != 'workflow_dispatch' || inputs.angers_full_legacy_tests }}
     secrets: inherit
   stock_preview:
-    if: github.ref != 'refs/heads/codex/angers-digital-twin' && github.event_name == 'workflow_dispatch' && inputs.rolling_stock_preview
+    if: github.ref != 'refs/heads/feature/tramsim-angers-2027' && github.head_ref != 'feature/tramsim-angers-2027' && github.base_ref != 'feature/tramsim-angers-2027' && github.ref != 'refs/heads/codex/angers-digital-twin' && github.event_name == 'workflow_dispatch' && inputs.rolling_stock_preview
     uses: ./.github/workflows/stock-preview.yml
   build:
-    if: github.ref != 'refs/heads/codex/angers-digital-twin' && (github.event_name != 'workflow_dispatch' || !inputs.rolling_stock_preview)
+    if: github.ref != 'refs/heads/feature/tramsim-angers-2027' && github.head_ref != 'feature/tramsim-angers-2027' && github.base_ref != 'feature/tramsim-angers-2027' && github.ref != 'refs/heads/codex/angers-digital-twin' && (github.event_name != 'workflow_dispatch' || !inputs.rolling_stock_preview)
     runs-on: ubuntu-latest
     outputs:
       app_version: ${{ steps.version.outputs.version }}

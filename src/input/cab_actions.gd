@@ -19,7 +19,7 @@ const ACTIONS := {
 	"autopilot": {"node": "ctl_autopilot", "keys": [KEY_L], "label": "Pilote automatique", "kind": "button"},
 }
 ## Nœuds supplémentaires facultatifs du modélisateur -> action.
-const EXTRA_NODES := {"ctl_bell": "horn", "ctl_doors_left": "doors", "ctl_doors_right": "doors", "ctl_doors_close": "doors",
+const EXTRA_NODES := {"ctl_bell": "horn", "ctl_doors_left": "doors_left", "ctl_doors_right": "doors_right", "ctl_doors_close": "doors_close",
 	"ctl_power_mode": "pantograph"}
 const HUD_MIN_KEY := KEY_I   # HUD minimal en vue cabine
 

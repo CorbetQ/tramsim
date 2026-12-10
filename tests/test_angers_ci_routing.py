@@ -45,7 +45,7 @@ class AngersCiRoutingTests(unittest.TestCase):
         self.assertNotIn("github.run_number", tag)
 
     def context(self, ref=BRANCH, preview=False, event="workflow_dispatch", build="skipped", publish=False):
-        return {"github.ref": ref, "github.event_name": event, "inputs.rolling_stock_preview": preview,
+        return {"github.ref": ref, "github.head_ref": "", "github.base_ref": "", "github.event_name": event, "inputs.rolling_stock_preview": preview,
                 "needs.build.result": build, "needs.windows.result": "skipped" if build == "skipped" else "success",
                 "inputs.publish": publish, "inputs.full_legacy_tests": True,
                 "needs.audit.result": "success", "needs.render.result": "success"}
@@ -61,6 +61,19 @@ class AngersCiRoutingTests(unittest.TestCase):
                     self.assertFalse(evaluate(condition(RELEASE, "publish"), context))
         self.assertRegex(block(RELEASE, "windows"), r"needs:\s*build")
         self.assertNotRegex(block(RELEASE, "windows"), r"(?m)^    if:.*always\(\)")
+
+    def test_2027_pc_branch_has_dedicated_windows_build(self):
+        for ref, head, base in (("refs/heads/feature/tramsim-angers-2027", "", ""),
+                                ("refs/pull/42/merge", "feature/tramsim-angers-2027", "main"),
+                                ("refs/pull/42/merge", "topic", "feature/tramsim-angers-2027")):
+            ctx = self.context(ref=ref, event="pull_request" if head else "workflow_dispatch")
+            ctx.update({"github.head_ref": head, "github.base_ref": base})
+            self.assertFalse(evaluate(condition(RELEASE, "build"), ctx))
+            self.assertFalse(evaluate(condition(RELEASE, "stock_preview"), ctx))
+        desktop = (ROOT / ".github/workflows/angers-2027.yml").read_text()
+        self.assertIn("windows-11-arm", desktop)
+        self.assertIn("windows-latest", desktop)
+        self.assertNotIn("setup-java", desktop)
 
     def test_other_branches_retain_normal_build_and_stock_preview(self):
         for ref in ("refs/heads/ccr-73402276-ntwr5h", "refs/heads/main", "refs/heads/codex/windows-arm64-installer-fix"):

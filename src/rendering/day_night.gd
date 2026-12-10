@@ -10,6 +10,7 @@ var sun: DirectionalLight3D
 var env: Environment
 var sky_mat: ShaderMaterial
 var night := 0.0
+var _angers_lighting := false
 ## Exposition de base (AgX) : multipliée par le profil de qualité ; la nuit est légèrement remontée (adaptation).
 const EXPOSURE_DAY := 1.0
 const EXPOSURE_NIGHT := 1.35
@@ -18,6 +19,7 @@ var exposure_scale := 1.0
 static var low_quality := OS.has_feature("mobile")
 
 func setup(parent: Node3D) -> void:
+	_angers_lighting = GameEdition.id() == "angers"
 	sun = DirectionalLight3D.new()
 	sun.shadow_enabled = true
 	# décor : normales de facette (CityScene) pour le biais normal ; rubans des voies sans normales : biais de profondeur
@@ -124,6 +126,12 @@ func set_hour(h: float) -> void:
 	# nuit : le ciel noir n'éclaire plus ; ambiance urbaine (lune + halo de la ville) en couleur, sans noir bouché
 	env.ambient_light_sky_contribution = lerpf(0.65, 0.25, night)
 	env.ambient_light_energy = lerpf(0.55, 1.3, night)
+	# Urban bounce from paving and buildings keeps white bodywork neutral across
+	# the illuminated corridor, even when a lamp lies outside the local pool.
+	if _angers_lighting and night > 0.0:
+		env.ambient_light_color = env.ambient_light_color.lerp(Color("#a69c89"), night * .88)
+		env.ambient_light_sky_contribution = lerpf(env.ambient_light_sky_contribution, .12, night)
+		if elev <= -4.0: sun.light_color = Color("#d5dbe4")
 	env.tonemap_exposure = lerpf(EXPOSURE_DAY, EXPOSURE_NIGHT, night) * exposure_scale
 	env.fog_light_color = horizon.lerp(top, 0.35)   # perspective aérienne bleutée plutôt que voile blanc
 	env.fog_light_energy = lerpf(0.9, 0.5, night)

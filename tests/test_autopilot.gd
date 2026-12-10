@@ -10,8 +10,8 @@ func check(c: bool, m: String) -> void:
 
 func _init() -> void:
 	var vehicle := VehicleLibrary.citadis_302_hybride()
-	for id in ["angers_A_service_0", "angers_B_service_1"]:
-		_line_run(id, vehicle)
+	for line in ["A", "B", "C"]:
+		for direction in 2: _line_run("angers_%s_service_%d" % [line, direction], vehicle)
 	_signals_sanity(vehicle)
 	_random_routes(vehicle)
 	print("TOTAL_ECHECS|%d" % fails)
@@ -38,8 +38,8 @@ func _line_run(id: String, vehicle: VehicleProfile) -> void:
 	var names := {}
 	for i in m.stops: names[str(net.stations[int(i.station)].name)] = true
 	var served := {}
-	var signals_passed := 0
-	s.event.connect(func(kind, _t): if kind == "signal": signals_passed += 1)
+	var signals_passed := [0]
+	s.event.connect(func(kind, _t): if kind == "signal": signals_passed[0] += 1)
 	var overspeed_max := 0.0
 	var idx := 0
 	var last: Dictionary = m.waypoints[-1]
@@ -85,7 +85,7 @@ func _line_run(id: String, vehicle: VehicleProfile) -> void:
 	print("  ligne %s : %d s, %d stations desservies, survitesse max %.1f km/h, incident '%s'" % [m.line, roundi(s.time_s), served.size(), overspeed_max, s.incident])
 	check(arrived, "ligne %s parcourue jusqu'au terminus %s" % [m.line, str(net.stations[int(m.stops[-1].station)].name)])
 	check(overspeed_max == 0.0, "ligne %s : aucun dépassement de vitesse" % m.line)
-	check(s.incident == "" and signals_passed == 0, "ligne %s : aucun signal franchi, aucun incident" % m.line)
+	check(s.incident == "" and signals_passed[0] == 0, "ligne %s : aucun signal franchi, aucun incident" % m.line)
 	var tr := 0; var br := 0
 	for k in used:
 		if int(k) > 0: tr += 1

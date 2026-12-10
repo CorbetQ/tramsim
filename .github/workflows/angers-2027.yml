@@ -1,0 +1,137 @@
+name: TramSim Angers 2027 Windows
+
+on:
+  push:
+    branches: [feature/tramsim-angers-2027]
+  pull_request:
+    branches: [feature/tramsim-angers-2027]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: angers2027-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - name: Check packaging and obtain the pinned Godot editor
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m unittest discover -s tests -p test_angers_edition_build.py -v
+          python -m unittest discover -s tests -p test_windows_packaging.py -v
+          cd "$RUNNER_TEMP"
+          curl -fLsS --retry 3 -o editor.zip https://github.com/godotengine/godot-builds/releases/download/4.6.3-stable/Godot_v4.6.3-stable_linux.x86_64.zip
+          echo 'd0bc2113065e481c9c2c2b2c37daa4e8be3fe9e27f0ab9ab0b6096e9a37907f3  editor.zip' | sha256sum --check
+          unzip -q editor.zip
+      - name: Stage, import, export, reopen and boot both packs
+        shell: bash
+        run: |
+          python tools/edition/windows_2027.py --godot "$RUNNER_TEMP/Godot_v4.6.3-stable_linux.x86_64" --output build/angers2027
+      - name: Run Angers regression tests against the isolated PC edition
+        shell: bash
+        run: |
+          set -euo pipefail
+          stage="$GITHUB_WORKSPACE/build/angers2027/pc"
+          reports="$GITHUB_WORKSPACE/build/angers2027/reports"
+          # Tests need their local piloting helper and short synthetic track; keep
+          # those outside the distributed game by installing them after export.
+          mkdir -p "$stage/tests/fixtures"
+          cp tests/mission_test_driver.gd "$stage/tests/"
+          cp tests/fixtures/schema_test.json "$stage/tests/fixtures/"
+          suites=(test_angers_dispatch_2027 test_angers_2027_services test_angers_2027_audio
+                 test_farcy_2027_stock test_desktop_controls test_desktop_qualification test_angers_baked_map)
+          for suite in "${suites[@]}"; do
+            log="$reports/$suite.log"
+            timeout 240 "$RUNNER_TEMP/Godot_v4.6.3-stable_linux.x86_64" --headless --audio-driver Dummy --path "$stage" --script "$GITHUB_WORKSPACE/tests/$suite.gd" 2>&1 | tee "$log"
+            if grep -Eq 'SCRIPT ERROR|Parse Error|^ERROR:|^ECHEC' "$log"; then exit 1; fi
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Angers2027-portables
+          path: build/angers2027/dist/
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Angers2027-installer-tools
+          path: build/angers2027/support/
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Angers2027-export-reports
+          path: build/angers2027/reports/
+
+  windows:
+    needs: export
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {arch: x64, runner: windows-latest}
+          - {arch: arm64, runner: windows-11-arm}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 35
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/download-artifact@v4
+        with: {name: Angers2027-portables, path: packages}
+      - uses: actions/download-artifact@v4
+        with: {name: Angers2027-installer-tools, path: support}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - uses: actions/setup-dotnet@v4
+        with: {dotnet-version: '8.0.x'}
+      - name: Validate the portable archive and create a native installer
+        env:
+          ARCH: ${{ matrix.arch }}
+        run: |
+          $zip = "packages/TramSimAngers2027-windows-$env:ARCH.zip"
+          $hash = ((Get-Content "$zip.sha256" -Raw) -split '\s+')[0]
+          if ((Get-FileHash $zip -Algorithm SHA256).Hash -ne $hash) { throw 'Incorrect portable ZIP digest' }
+          Expand-Archive $zip -DestinationPath game
+          New-Item -ItemType Directory -Force reports,dist | Out-Null
+          ./support/tools/windows/verify_runtime.ps1 -Directory game -Architecture $env:ARCH -Report reports/runtime-signature.json
+          $version = (Get-Content support/product-version.txt -Raw).Trim()
+          python support/tools/windows/build_installer.py --source game --arch $env:ARCH --version $version --output game.wxs
+          if ($LASTEXITCODE) { throw 'MSI authoring failed' }
+          dotnet tool install wix --version 5.0.2 --tool-path "$env:RUNNER_TEMP/wix"
+          if ($LASTEXITCODE) { throw 'WiX install failed' }
+          & "$env:RUNNER_TEMP/wix/wix.exe" build -arch $env:ARCH -o "dist/TramSimAngers2027-$env:ARCH.msi" game.wxs
+          if ($LASTEXITCODE) { throw 'MSI build failed' }
+      - name: Replay training with the native Windows engine
+        run: |
+          $expected = (Get-Content support/replay-sha256.txt -Raw).Trim()
+          $log = Join-Path (Resolve-Path reports).Path 'native-replay.log'
+          $process = Start-Process -FilePath (Resolve-Path game/TramSimAngers2027.exe).Path -WorkingDirectory (Resolve-Path game).Path -PassThru -ArgumentList @('--headless', '--audio-driver', 'Dummy', '--log-file', "`"$log`"", '--script', 'res://src/diagnostics/angers_service_replay.gd', '--', "--expect=$expected")
+          if (-not $process.WaitForExit(120000)) { $process.Kill(); throw 'Native replay timeout' }
+          $process.WaitForExit()
+          $trace = Get-Content $log -Raw
+          if ($process.ExitCode -ne 0 -or -not $trace.Contains("ANGERS_REPLAY_V1|$expected|") -or $trace -match 'ANGERS_REPLAY_ERROR|SCRIPT ERROR|^ERROR:') { throw 'Native replay diverged' }
+      - name: Test installation, startup, repair and removal on this architecture
+        env:
+          ARCH: ${{ matrix.arch }}
+        run: |
+          $msi = "dist/TramSimAngers2027-$env:ARCH.msi"
+          ./support/tools/windows/test_package.ps1 -Directory game -Msi $msi -Architecture $env:ARCH -Reports reports
+          "$((Get-FileHash $msi -Algorithm SHA256).Hash.ToLowerInvariant())  $(Split-Path $msi -Leaf)" | Set-Content "$msi.sha256" -Encoding ascii
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Angers2027-installer-${{ matrix.arch }}
+          path: dist/
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Angers2027-native-tests-${{ matrix.arch }}
+          path: reports/

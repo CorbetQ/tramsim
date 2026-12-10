@@ -1,0 +1,459 @@
+{
+  "schema": 1,
+  "missions": [
+    {
+      "id": "angers_2027_formation",
+      "type": "service",
+      "card_type": "training",
+      "title": "Prise de service du 305",
+      "description": "Ouvrez du côté du quai à Élysée. Desservez Farcy puis Le Quai en suivant les consignes de conduite.",
+      "qualification": "Prise de service",
+      "line": "B",
+      "difficulty": 1,
+      "duration_min": 6,
+      "start_station": "Élysée",
+      "conditions": [],
+      "network": "res://data/free/angers.json",
+      "start": {
+        "edge": "osm:973053799:0",
+        "offset": 505.481,
+        "dir": 1
+      },
+      "stops": [
+        {
+          "station": 70,
+          "free_time": true
+        },
+        {
+          "station": 71,
+          "free_time": true
+        },
+        {
+          "station": 72,
+          "free_time": true
+        }
+      ],
+      "waypoints": [
+        {
+          "edge": "osm:973053799:0",
+          "offset": 505.481,
+          "dir": 0
+        },
+        {
+          "edge": "osm:890151133:0",
+          "offset": 220.094,
+          "dir": 0
+        },
+        {
+          "edge": "osm:890151137:0",
+          "offset": 31.283,
+          "dir": 0
+        }
+      ],
+      "departures": [
+        55,
+        165,
+        341
+      ],
+      "start_hour": 9.0,
+      "passengers": 12,
+      "late_tolerance_s": 120,
+      "weather": "clear",
+      "recommended_variant": "angers__citadis_x05",
+      "guided": true
+    },
+    {
+      "id": "angers_2027_pointe",
+      "type": "crowd",
+      "title": "Renfort à la pointe",
+      "description": "À Farcy, l’affluence allonge les échanges. Maintenez les portes ouvertes jusqu’à la fin de la montée.",
+      "qualification": "Service voyageurs",
+      "line": "B",
+      "difficulty": 1,
+      "duration_min": 10,
+      "start_station": "Patton",
+      "conditions": [
+        "crowd"
+      ],
+      "network": "res://data/free/angers.json",
+      "start": {
+        "edge": "osm:883426178:1",
+        "offset": 359.635,
+        "dir": 1
+      },
+      "stops": [
+        {
+          "station": 69
+        },
+        {
+          "station": 70
+        },
+        {
+          "station": 71,
+          "dwell_s": 45
+        },
+        {
+          "station": 72
+        },
+        {
+          "station": 73
+        }
+      ],
+      "waypoints": [
+        {
+          "edge": "osm:883426178:1",
+          "offset": 359.635,
+          "dir": 0
+        },
+        {
+          "edge": "osm:973053799:0",
+          "offset": 505.481,
+          "dir": 0
+        },
+        {
+          "edge": "osm:890151133:0",
+          "offset": 220.094,
+          "dir": 0
+        },
+        {
+          "edge": "osm:890151137:0",
+          "offset": 31.283,
+          "dir": 0
+        },
+        {
+          "edge": "osm:1038264516:0",
+          "offset": 0.0,
+          "dir": 0
+        }
+      ],
+      "departures": [
+        55,
+        149,
+        259,
+        435,
+        585
+      ],
+      "start_hour": 17.5,
+      "passengers": 95,
+      "late_tolerance_s": 120,
+      "weather": "clear",
+      "recommended_variant": "angers__citadis_302",
+      "events": [
+        {
+          "kind": "crowd",
+          "station": "Farcy",
+          "factor": 3.5
+        }
+      ]
+    },
+    {
+      "id": "angers_2027_pluie",
+      "type": "service",
+      "title": "Pluie sur la ligne B",
+      "description": "Depuis Le Quai, desservez Farcy puis Élysée et Patton. Anticipez chaque freinage sur rail humide.",
+      "qualification": "Conduite sous la pluie",
+      "line": "B",
+      "difficulty": 2,
+      "duration_min": 7,
+      "start_station": "Le Quai",
+      "conditions": [
+        "rain"
+      ],
+      "network": "res://data/free/angers.json",
+      "start": {
+        "edge": "osm:890151138:0",
+        "offset": 612.835,
+        "dir": 1
+      },
+      "stops": [
+        {
+          "station": 59
+        },
+        {
+          "station": 60
+        },
+        {
+          "station": 61
+        },
+        {
+          "station": 62
+        }
+      ],
+      "waypoints": [
+        {
+          "edge": "osm:890151138:0",
+          "offset": 612.835,
+          "dir": 0
+        },
+        {
+          "edge": "osm:890151132:0",
+          "offset": 688.344,
+          "dir": 0
+        },
+        {
+          "edge": "osm:883426179:0",
+          "offset": 398.447,
+          "dir": 0
+        },
+        {
+          "edge": "osm:973053800:0",
+          "offset": 34.01,
+          "dir": 0
+        }
+      ],
+      "departures": [
+        55,
+        215,
+        315,
+        401
+      ],
+      "start_hour": 14,
+      "passengers": 45,
+      "late_tolerance_s": 120,
+      "weather": "rain",
+      "recommended_variant": "angers__citadis_x05"
+    },
+    {
+      "id": "angers_2027_nuit",
+      "type": "night",
+      "title": "Dernière desserte du soir",
+      "description": "Desservez Le Quai, Farcy et Élysée en conditions nocturnes. Surveillez les points d’arrêt et la signalisation.",
+      "qualification": "Service de nuit",
+      "line": "B",
+      "difficulty": 2,
+      "duration_min": 8,
+      "start_station": "Doutre-Maine",
+      "conditions": [
+        "night"
+      ],
+      "network": "res://data/free/angers.json",
+      "start": {
+        "edge": "osm:890151138:0",
+        "offset": 0.0,
+        "dir": 1
+      },
+      "stops": [
+        {
+          "station": 58
+        },
+        {
+          "station": 59
+        },
+        {
+          "station": 60
+        },
+        {
+          "station": 61
+        }
+      ],
+      "waypoints": [
+        {
+          "edge": "osm:890151138:0",
+          "offset": 0.0,
+          "dir": 0
+        },
+        {
+          "edge": "osm:890151138:0",
+          "offset": 612.835,
+          "dir": 0
+        },
+        {
+          "edge": "osm:890151132:0",
+          "offset": 688.344,
+          "dir": 0
+        },
+        {
+          "edge": "osm:883426179:0",
+          "offset": 398.447,
+          "dir": 0
+        }
+      ],
+      "departures": [
+        55,
+        225,
+        385,
+        485
+      ],
+      "start_hour": 23.25,
+      "passengers": 8,
+      "late_tolerance_s": 120,
+      "weather": "clear",
+      "recommended_variant": "angers__citadis_302"
+    },
+    {
+      "id": "angers_2027_portes",
+      "type": "service",
+      "card_type": "incident",
+      "title": "Porte retenue à Farcy",
+      "description": "À Farcy, un voyageur retient une porte. Attendez la libération, puis redemandez la fermeture avant de repartir.",
+      "qualification": "Gestion des incidents",
+      "line": "B",
+      "difficulty": 3,
+      "duration_min": 6,
+      "start_station": "Élysée",
+      "conditions": [],
+      "network": "res://data/free/angers.json",
+      "start": {
+        "edge": "osm:973053799:0",
+        "offset": 505.481,
+        "dir": 1
+      },
+      "stops": [
+        {
+          "station": 70
+        },
+        {
+          "station": 71
+        },
+        {
+          "station": 72
+        }
+      ],
+      "waypoints": [
+        {
+          "edge": "osm:973053799:0",
+          "offset": 505.481,
+          "dir": 0
+        },
+        {
+          "edge": "osm:890151133:0",
+          "offset": 220.094,
+          "dir": 0
+        },
+        {
+          "edge": "osm:890151137:0",
+          "offset": 31.283,
+          "dir": 0
+        }
+      ],
+      "departures": [
+        55,
+        165,
+        341
+      ],
+      "start_hour": 16.25,
+      "passengers": 60,
+      "late_tolerance_s": 120,
+      "weather": "clear",
+      "recommended_variant": "angers__citadis_x05",
+      "events": [
+        {
+          "kind": "door_obstruction",
+          "station": "Farcy",
+          "clear_after_s": 8.0
+        }
+      ]
+    },
+    {
+      "id": "angers_2027_partiel",
+      "type": "service",
+      "title": "Service partiel vers Molière",
+      "description": "Assurez le service depuis Belle-Beille Campus. À Molière, faites descendre tous les voyageurs pour terminer le service partiel.",
+      "qualification": "Conduite qualifiée",
+      "line": "B",
+      "difficulty": 3,
+      "duration_min": 17,
+      "start_station": "Belle-Beille Campus",
+      "conditions": [],
+      "network": "res://data/free/angers.json",
+      "start": {
+        "edge": "osm:1317450812:0",
+        "offset": 0.0,
+        "dir": -1
+      },
+      "stops": [
+        {
+          "station": 65
+        },
+        {
+          "station": 67
+        },
+        {
+          "station": 68
+        },
+        {
+          "station": 69
+        },
+        {
+          "station": 70
+        },
+        {
+          "station": 71
+        },
+        {
+          "station": 72
+        },
+        {
+          "station": 73
+        },
+        {
+          "station": 74,
+          "alight_all": true
+        }
+      ],
+      "waypoints": [
+        {
+          "edge": "osm:1317450812:0",
+          "offset": 0.0,
+          "dir": 0
+        },
+        {
+          "edge": "osm:917120757:0",
+          "offset": 44.376,
+          "dir": 0
+        },
+        {
+          "edge": "osm:998204618:0",
+          "offset": 44.108,
+          "dir": 0
+        },
+        {
+          "edge": "osm:883426178:1",
+          "offset": 359.635,
+          "dir": 0
+        },
+        {
+          "edge": "osm:973053799:0",
+          "offset": 505.481,
+          "dir": 0
+        },
+        {
+          "edge": "osm:890151133:0",
+          "offset": 220.094,
+          "dir": 0
+        },
+        {
+          "edge": "osm:890151137:0",
+          "offset": 31.283,
+          "dir": 0
+        },
+        {
+          "edge": "osm:1038264516:0",
+          "offset": 0.0,
+          "dir": 0
+        },
+        {
+          "edge": "osm:1188142643:0",
+          "offset": 32.969,
+          "dir": 0
+        }
+      ],
+      "departures": [
+        55,
+        152,
+        265,
+        345,
+        439,
+        549,
+        725,
+        875,
+        1025
+      ],
+      "start_hour": 10,
+      "passengers": 35,
+      "late_tolerance_s": 120,
+      "weather": "clear",
+      "recommended_variant": "angers__citadis_302"
+    }
+  ]
+}

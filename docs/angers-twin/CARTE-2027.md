@@ -12,6 +12,8 @@ Les tuiles urbaines, les voies, les quais et l’horizon sont compilés à la pr
 
 L’extrait urbain et le terrain portent la date du 19 novembre 2026. La métadonnée de terrain indique une couverture MNT LiDAR de 99,7 % des échantillons concernés. Les abords détaillés suivent le corridor de transport. Les textures types, les vitrines et les feuillages interprètent la géométrie disponible. Les deux extraits MNT à 50 cm contrôlés indépendamment au centre-ville sont documentés dans [le rapport LiDAR](LIDAR-PILOT.md).
 
+Le graphe physique inclut le quai d’arrivée 3BBCA de Belle-Beille Campus, issu du nœud OpenStreetMap 8635234620. Cette correction d’arrêt conserve la géométrie des 326 secteurs et actualise l’empreinte du graphe dans le registre géographique.
+
 ## Recompiler la carte avec Godot 4.6.3
 
 Depuis la racine du dépôt, après import du projet, exécuter dans un environnement graphique (OpenGL suffit). L’éditeur utilise le rendu pour relire les textures de sol assemblées.

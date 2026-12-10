@@ -1,0 +1,30 @@
+shader_type spatial;
+render_mode cull_disabled, specular_disabled;
+uniform sampler2D resident_tiles : filter_nearest, repeat_disable;
+uniform vec2 first_tile;
+uniform float tile_size = 400.0;
+uniform float near_m = 1150.0;
+uniform float span_m = 380.0;
+varying vec2 tile_position;
+
+void vertex() {
+	tile_position = VERTEX.xz / tile_size - first_tile;
+	vec3 world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	vec3 rel = world - CAMERA_POSITION_WORLD;
+	float distance_xz = length(rel.xz);
+	if (distance_xz > near_m && PROJECTION_MATRIX[3][3] < 0.5) {
+		float shortened = near_m + span_m * (1.0 - exp(-(distance_xz - near_m) / 2500.0));
+		world = CAMERA_POSITION_WORLD + rel * (shortened / distance_xz);
+		VERTEX = (inverse(MODEL_MATRIX) * vec4(world, 1.0)).xyz;
+	}
+}
+
+void fragment() {
+	ivec2 cell = ivec2(floor(tile_position));
+	ivec2 size = textureSize(resident_tiles, 0);
+	if (all(greaterThanEqual(cell, ivec2(0))) && all(lessThan(cell, size))) {
+		if (texelFetch(resident_tiles, cell, 0).r > 0.5) { discard; }
+	}
+	ALBEDO = COLOR.rgb * 0.8;
+	ROUGHNESS = 1.0;
+}

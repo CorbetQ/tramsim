@@ -143,9 +143,15 @@ static func save_data(d: Dictionary, path: String = DEFAULT_PATH) -> bool:
 
 static func add_result(d: Dictionary, network: String, vehicle: String, debrief: Dictionary) -> void:
 	var stops: Array = []
-	for s in debrief.stops: stops.append({"name": s.name, "result": int(s.result)})
-	d.results.append({"network": network, "vehicle": vehicle, "success": debrief.success,
-		"reason": debrief.reason, "time_s": debrief.time_s, "stops": stops})
+	for s in debrief.stops:
+		var stop := {"name": s.name, "result": int(s.result)}
+		if s.has("stop_error_m"): stop["stop_error_m"] = s.stop_error_m
+		stops.append(stop)
+	var record := {"network": network, "vehicle": vehicle, "success": debrief.success,
+		"reason": debrief.reason, "time_s": debrief.time_s, "stops": stops}
+	for key in ["score", "stars", "peak_service_decel", "harsh_braking_s"]:
+		if debrief.has(key): record[key] = debrief[key]
+	d.results.append(record)
 
 static func store_free(d: Dictionary, s: FreeSession, network: String, vehicle: String) -> void:
 	d.free = SaveResume.checkpoint(s, network, vehicle)

@@ -152,6 +152,38 @@ func station_contains(station: Dictionary, edge_id: String, offset: float) -> bo
 		if str(segment[0]) == edge_id and offset >= float(segment[1]) and offset <= float(segment[2]): return true
 	return false
 
+## Side of the mapped platform relative to the active driver's forward direction.
+## stop_area.osm_way disambiguates two nearby quays serving opposite directions.
+func boarding_side(station: Dictionary, travel_direction: int) -> String:
+	var reference := point_on(str(station.edge), float(station.offset))
+	var pos: Vector2 = reference.p
+	var forward: Vector2 = reference.dir * travel_direction
+	var way := int(station.get("stop_area", {}).get("osm_way", -1))
+	var best_distance := INF
+	var side := ""
+	for platform in meta.get("platforms", []):
+		if way >= 0:
+			if int(platform.get("osm_way", -2)) != way: continue
+		elif str(platform.get("name", "")) != str(station.name):
+			continue
+		var points: Array = platform.get("pts", [])
+		for i in points.size():
+			var a: Array = points[i]
+			var b: Array = points[(i + 1) % points.size()]
+			var va := Vector2(a[0], a[1])
+			var vb := Vector2(b[0], b[1])
+			if va.is_equal_approx(vb): continue
+			var foot := Geometry2D.get_closest_point_to_segment(pos, va, vb)
+			var delta := foot - pos
+			var lateral := forward.cross(delta)
+			if absf(lateral) < 0.02 or delta.length_squared() >= best_distance: continue
+			best_distance = delta.length_squared()
+			side = "right" if lateral > 0.0 else "left"
+	if not side.is_empty(): return side
+	var fallback := str(station.get("doors", "right"))
+	if fallback == "both" or travel_direction == int(station.get("direction", 1)): return fallback
+	return "left" if fallback == "right" else "right"
+
 ## Rayon circonscrit sur une fenêtre de 16 m : évite de mesurer le bruit
 ## centimétrique des points OSM comme une courbe. Les restrictions restent locales.
 func _derive_curve_limits() -> void:

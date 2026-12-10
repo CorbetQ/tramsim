@@ -4,6 +4,10 @@ extends Node3D
 ## The platform/track graph is preserved. Model details are culled independently on mobile.
 const HarasFrontage := preload("res://src/rendering/haras_frontage.gd")
 
+const AngersPlanting := preload("res://src/rendering/angers_planting.gd")
+const AngersQuays2027 := preload("res://src/rendering/angers_quays_2027.gd")
+var _atelier_paving: ShaderMaterial
+
 const FochArcades := preload("res://src/rendering/foch_arcades.gd")
 const FochQuays := preload("res://src/rendering/foch_quays.gd")
 var _foch_tactile: ShaderMaterial
@@ -18,6 +22,12 @@ var _platforms: Dictionary = {}
 var _glass: StandardMaterial3D
 var _paving: ShaderMaterial
 var _metal: Material
+const BAKED_DIR := "res://data/station_models/angers_2027/baked"
+var _baked := false
+var _baked_frame := Transform3D.IDENTITY
+var _baked_centers: Dictionary = {}
+var _pending_stations: Dictionary = {}
+var _failed_assets: Dictionary = {}
 var _depot_built := false
 var _depot_tracks: Dictionary = {}
 var _depot_boundary := PackedVector2Array()
@@ -27,7 +37,7 @@ static func key(s: String) -> String:
 	if k.begins_with("st "): k = "saint " + k.substr(3)
 	return k.replace(" st ", " saint ")
 
-func setup(v: LineView, source: String) -> void:
+func setup(v: LineView, source: String, baked: bool = false) -> void:
 	view = v; name = "authored_station_scenes"
 	var path := "res://data/station_models/%s.json" % source
 	if not FileAccess.file_exists(path): return
@@ -54,6 +64,85 @@ func setup(v: LineView, source: String) -> void:
 			var profile: Dictionary = by_way[int(platform.osm_way)]
 			if not _platforms.has(profile.id): _platforms[profile.id] = []
 			_platforms[profile.id].append(platform)
+
+	if baked:
+		_baked = true
+		var manifest: Variant = CityDataStore.document(BAKED_DIR+"/angers_stations.json")
+		if not manifest is Dictionary or manifest.is_empty():
+			push_error("Missing baked Angers station catalogue")
+			return
+		var origin: Array = manifest.origin
+		var offset := _point(origin)
+		var x_scale := cos(deg_to_rad(float(view.net.meta.origin[0]))) / cos(deg_to_rad(float(origin[0])))
+		_baked_frame = Transform3D(Basis.from_scale(Vector3(x_scale,1,1)),Vector3(offset.x,0,offset.y))
+		for profile in _profiles:
+			_baked_centers[profile.id] = _point(manifest.stations[profile.id])
+		if not view.net.meta.get("depots",[]).is_empty(): _baked_centers["depot"] = _point(manifest.stations.depot)
+
+# A session may end during IO. Balance every threaded request after it completes
+# without joining the loader or keeping the departed station renderer alive.
+func _exit_tree() -> void:
+	for id in _pending_stations:
+		_release_station_request(BAKED_DIR + "/angers_" + str(id) + ".scn")
+	_pending_stations.clear()
+
+static func _release_station_request(path: String) -> void:
+	var status := ResourceLoader.load_threaded_get_status(path)
+	if status == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+		var tree := Engine.get_main_loop() as SceneTree
+		if tree: tree.process_frame.connect(_release_station_request.bind(path), CONNECT_ONE_SHOT)
+	elif status != ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
+		ResourceLoader.load_threaded_get(path)
+
+## Only the authoring tool constructs geometry. The game loads packed Godot
+## scenes near the player. Threaded IO never blocks the driving frame.
+func update_baked(center: Vector3, warm: bool = false) -> void:
+	if not _baked: return
+	var eye := Vector2(center.x,center.z)
+	var near_range := maxf(650.0,view.view_distance+180.0)
+	var retire_range := near_range+280.0
+	for key_ in _baked_centers:
+		var id := str(key_)
+		var distance_ := eye.distance_to(_baked_centers[id])
+		var path := BAKED_DIR+"/angers_"+id+".scn"
+		if owners.has(id):
+			if distance_ > retire_range:
+				owners[id].queue_free()
+				owners.erase(id)
+			continue
+		if _failed_assets.has(id): continue
+		var scene: PackedScene
+		if _pending_stations.has(id):
+			var status := ResourceLoader.load_threaded_get_status(path)
+			if status == ResourceLoader.THREAD_LOAD_FAILED or status == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
+				_failed_assets[id] = true
+				_pending_stations.erase(id)
+				push_error("Cannot load "+path)
+				continue
+			if status == ResourceLoader.THREAD_LOAD_IN_PROGRESS and not (warm and distance_ <= near_range): continue
+			scene = ResourceLoader.load_threaded_get(path)
+			_pending_stations.erase(id)
+			if distance_ > retire_range: continue
+		elif distance_ > near_range:
+			continue
+		elif warm:
+			scene = ResourceLoader.load(path) as PackedScene
+		else:
+			if _pending_stations.size() < 2:
+				if ResourceLoader.load_threaded_request(path,"PackedScene") == OK:
+					_pending_stations[id] = true
+				else:
+					_failed_assets[id] = true
+					push_error("Cannot request "+path)
+			continue
+		if scene == null:
+			_failed_assets[id] = true
+			push_error("Invalid station scene "+path)
+			continue
+		var instance := scene.instantiate() as Node3D
+		instance.transform = _baked_frame * instance.transform
+		add_child(instance)
+		owners[id] = instance
 
 func depot_track_at(id: String, p: Vector3) -> bool:
 	return _depot_tracks.has(id) and _depot_boundary.size() > 2 and Geometry2D.is_point_in_polygon(Vector2(p.x, p.z), _depot_boundary)
@@ -112,6 +201,14 @@ func _v(p: Vector2, y: float) -> Vector3:
 func build_platform(pf: Dictionary) -> bool:
 	if not by_way.has(int(pf.osm_way)): return false
 	var profile: Dictionary = by_way[int(pf.osm_way)]
+	if _baked:
+		if view.city:
+			for i in pf.pts.size():
+				var a: Array = pf.pts[i]
+				var b: Array = pf.pts[(i+1)%pf.pts.size()]
+				view.city.add_keepout(Vector2(a[0],a[1]),Vector2(b[0],b[1]),.6)
+		stats.platforms += 1
+		return true
 	var owner := _owner(profile)
 	if LandmarkModels.replaces_platform(view, int(pf.osm_way)):   # quai modélisé (assets/models) : keepout et voyageurs seuls
 		for i in pf.pts.size():
@@ -127,19 +224,31 @@ func build_platform(pf: Dictionary) -> bool:
 	var tris := Geometry2D.triangulate_polygon(poly)
 	var g := LineView._Geo.new(); var details := LineView._Geo.new()
 	for i in range(0, tris.size(), 3): g.tri(top[tris[i]], top[tris[i + 1]], top[tris[i + 2]], Color("#b7b5ab"))
-	var c: Vector2 = _frame(poly).c
+	var footprint_frame := _frame(poly)
+	var c: Vector2 = footprint_frame.c
 	var facing := FochQuays.boarding_direction(_platforms.get(profile.id, []), int(pf.osm_way))
 	if facing != Vector2.ZERO:
 		if _foch_tactile == null:
 			_foch_tactile = ShaderMaterial.new()
 			_foch_tactile.shader = preload("res://src/rendering/shaders/foch_tactile.gdshader")
 		FochQuays.edges(self, owner, top, poly, facing, details)
+	var atelier_surface: bool = GameEdition.id() == "angers" and facing == Vector2.ZERO and profile.roof_family == "irigo_modular"
+	if atelier_surface:
+		if _atelier_paving == null: _atelier_paving = AngersQuays2027.paving()
+		var t: Vector2 = footprint_frame.t
+		var n: Vector2 = footprint_frame.n
+		for i in g.v.size():
+			var local := Vector2(g.v[i].x,g.v[i].z)-c
+			g.uv[i] = Vector2(local.dot(t),local.dot(n))/3.8
+		var direction := AngersQuays2027.toward_track(self,profile,int(pf.osm_way),c,t)
+		if direction != Vector2.ZERO: AngersQuays2027.edges(self,owner,poly,top,direction,c,details)
+		else: atelier_surface = false
 	var edge_points: PackedVector2Array = view.net.edge_info.get(str(pf.edge), {}).get("pts", PackedVector2Array())
 	for i in poly.size():
 		var j := (i + 1) % poly.size()
 		var a := top[i]; var b := top[j]; var mid := (a + b) * .5
 		details.quad(a - Vector3(0, h, 0), b - Vector3(0, h, 0), b, a, Color("#b1b0a7"))
-		if facing != Vector2.ZERO:
+		if facing != Vector2.ZERO or atelier_surface:
 			if view.city: view.city.add_keepout(poly[i], poly[j], .6)
 			continue
 		var inset := (c - poly[i]).normalized() * .12; var inset_b := (c - poly[j]).normalized() * .12
@@ -160,12 +269,28 @@ func build_platform(pf: Dictionary) -> bool:
 			# Back guardrails are interrupted at access paths / platform ends.
 			_fence(details, a + Vector3(0, .02, 0), b + Vector3(0, .02, 0), Color("#535d5b"))
 		if view.city: view.city.add_keepout(poly[i], poly[j], .6)
-	_mesh(owner, g, _paving, 340.0); _mesh(owner, details, _metal)
+	_mesh(owner, g, _atelier_paving if atelier_surface else _paving, 340.0); _mesh(owner, details, _metal)
 	view._platform_people(pf, owner, false)
 	stats.platforms += 1
 	return true
 
 func build_sites() -> void:
+	if _baked:
+		for profile in _profiles:
+			stats.stations += 1
+			stats.canopies += profile.canopies.size()
+			for landmark in profile.get("landmarks",[]):
+				if not view.city: continue
+				var polygon := PackedVector2Array()
+				for ll in landmark.footprint: polygon.append(_point(ll))
+				if polygon.size() < 3: continue
+				var remove_ornaments := str(landmark.kind) == "church" or str(landmark.get("source_building_key","")) in [HarasFrontage.SOURCE_KEY,"0,-8:467"]
+				view.city.replace_hangar(polygon,remove_ornaments)
+				var h := float(landmark.height_m)
+				var rise := float({"church":10.5,"townhouse":2.6,"theatre":3.2,"iceparc":2.4,"congress":2.4}.get(str(landmark.kind),.4))
+				var c: Vector2 = _frame(polygon).c
+				view.city.add_building_obstacle(polygon,view.ground_at(_v(c,0)),h+rise)
+		return
 	for profile in _profiles:
 		if LandmarkModels.replaces_station(view, str(profile.name)): stats.stations += 1; continue   # modèle dédié
 		var owner := _owner(profile)
@@ -204,6 +329,10 @@ func _canopy(owner: Node3D, profile: Dictionary, model: Dictionary) -> void:
 		FochQuays.shelter(self, owner, profile, model, poly, facing)
 		stats.canopies += 1
 		return
+	if GameEdition.id() == "angers" and profile.roof_family == "irigo_modular":
+		if AngersQuays2027.shelter(self, owner, profile, model, poly):
+			stats.canopies += 1
+			return
 	var f := _frame(poly); var c: Vector2 = f.c; var t: Vector2 = f.t; var n: Vector2 = f.n
 	var L: float = f.length; var W: float = f.width
 	var glass_roof: bool = profile.roof_family == "glass"
@@ -330,6 +459,9 @@ func _item(owner: Node3D, item: Dictionary) -> void:
 			for i in 4: g.box_basis(at + Vector3.UP * .46 + basis.x * (i - 1.5) * .11, Vector3(.095, .065, L), basis, Color("#927c5e"))
 			for z in [-.38, .38]: g.box_basis(at + basis.z * L * z + Vector3.UP * .23, Vector3(w * .8, .46, .08), basis, Color("#414c48"))
 		"planter":
+			if GameEdition.id() == "angers":
+				AngersPlanting.bed(self, owner, at, basis, w, L, item)
+				return
 			g.box_basis(at + Vector3.UP * .22, Vector3(w, .44, L), basis, Color("#989f92"))
 			g.box_basis(at + Vector3.UP * .45, Vector3(w - .15, .03, L - .15), basis, Color("#4c4939"))
 			for i in maxi(2, int(L / 1.1)):
@@ -566,6 +698,12 @@ func _landmark(owner: Node3D, model: Dictionary) -> void:
 
 func build_depot_building(_parent: Node3D, _depot: Dictionary, building: Dictionary) -> bool:
 	if data.is_empty() or not str(building.source_id).begins_with("batiment.443016"): return false
+	if _baked:
+		if view.city:
+			var polygon := PackedVector2Array()
+			for p in building.pts: polygon.append(Vector2(p[0],p[1]))
+			view.city.replace_hangar(polygon)
+		return true
 	var token := "depot_" + str(building.source_id)
 	if owners.has(token): return true
 	var owner := Node3D.new(); owner.name = token; add_child(owner); owners[token] = owner

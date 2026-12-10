@@ -5,6 +5,8 @@ signal completed(status: String)
 const REQUEST := "user://benchmark_request.json"
 const PHASES := ["dense_driving", "free_camera", "night", "rain", "terminus"]
 const MAX_SAMPLES := 20000
+const DesktopQualification = preload("res://src/diagnostics/desktop_qualification.gd")
+var desktop: DesktopQualification
 var auto_start := true
 var enabled := false
 var config: Dictionary = {}
@@ -25,7 +27,7 @@ static func number(v: Variant) -> bool:
 
 static func validate_request(c: Dictionary) -> PackedStringArray:
 	var errors := PackedStringArray()
-	var allowed := ["schema_version","run_id","request_id","network","phase_seconds","warmup_frames","seed","phases","budgets","power_mode","gpu_timing","max_samples","view_distance"]
+	var allowed := ["schema_version","run_id","request_id","network","phase_seconds","warmup_frames","seed","phases","budgets","power_mode","gpu_timing","max_samples","view_distance","desktop_profile"]
 	for key in c:
 		if not key in allowed: errors.append("unknown field: " + str(key))
 	if c.get("schema_version") != 1: errors.append("schema_version must be 1")
@@ -34,7 +36,11 @@ static func validate_request(c: Dictionary) -> PackedStringArray:
 		if not v.is_valid_identifier() or v.length()>80: errors.append("invalid " + key)
 	var network := str(c.get("network",""))
 	if not (network.begins_with("res://data/free/") or network.begins_with("res://data/networks/")) or not network.ends_with(".json") or ".." in network: errors.append("network must be embedded data")
-	for rule in [["phase_seconds",8,.1,120],["warmup_frames",10,0,600],["max_samples",MAX_SAMPLES,1,MAX_SAMPLES],["view_distance",400,100,1200]]:
+	var phase_limit := 120
+	if c.has("desktop_profile"):
+		if c.desktop_profile not in ["ultra", "high"]: errors.append("invalid desktop profile")
+		phase_limit = 360
+	for rule in [["phase_seconds",8,.1,phase_limit],["warmup_frames",10,0,600],["max_samples",MAX_SAMPLES,1,MAX_SAMPLES],["view_distance",400,100,1200]]:
 		var v: Variant = c.get(rule[0],rule[1])
 		if not number(v) or float(v)<float(rule[2]) or float(v)>float(rule[3]): errors.append("invalid " + str(rule[0]))
 	for key in ["warmup_frames","max_samples","seed"]:
@@ -81,6 +87,11 @@ func begin(c: Dictionary, source: String = "runtime_monitors") -> bool:
 	config = c.duplicate(true)
 	if FileAccess.file_exists("user://benchmarks/"+str(c.run_id)+".json"):
 		export_error = "run_id already exists; use a new run_id";return false
+	if c.has("desktop_profile"):
+		desktop = DesktopQualification.new()
+		if not desktop.open("user://benchmarks/" + str(c.run_id)):
+			export_error = "Could not open desktop frame capture"
+			return false
 	enabled = true;status = "running";started_us = Time.get_ticks_usec();last_us = started_us
 	metadata = {"sample_source":source,"os":OS.get_name(),"os_version":OS.get_version(),"model":OS.get_model_name(),
 		"processor":OS.get_processor_name(),"godot":Engine.get_version_info().string,"display_driver":DisplayServer.get_name(),
@@ -90,6 +101,12 @@ func begin(c: Dictionary, source: String = "runtime_monitors") -> bool:
 		"memory_scope":"Godot static allocations, NOT Android RSS; zero/unsupported maps to null",
 		"power_mode":c.get("power_mode","not_reported"),"thermal":null,"energy":null,
 		"instrumentation_note":"Setup and source fingerprinting are included in loading; compare the same protocol."}
+	if desktop != null:
+		metadata["output_resolution"] = str(DisplayServer.window_get_size())
+		metadata["render_scale"] = get_viewport().scaling_3d_scale
+		metadata["gpu_adapter"] = RenderingServer.get_video_adapter_name()
+		metadata["architecture"] = Engine.get_architecture_name()
+		metadata["physical_verification"] = "Review the Windows device and GPU driver inventory with the measurement."
 	if FileAccess.file_exists("res://data/build_info.json"):
 		metadata.build = JSON.parse_string(FileAccess.get_file_as_string("res://data/build_info.json"))
 	else:metadata.build = {"version":ProjectSettings.get_setting("application/config/version"),"source_sha":null,"reason":"unstamped_local_build"}
@@ -118,6 +135,12 @@ func _process(_dt: float) -> void:
 func record_frame(frame_ms: float, values: Dictionary) -> void:
 	if not enabled or not is_finite(frame_ms) or frame_ms<=0:return
 	if warmup_left>0:warmup_left-=1;warmup_excluded+=1;return
+	if desktop != null:
+		if desktop.frames >= DesktopQualification.MAX_FRAMES:
+			finish("sample_limit")
+			return
+		desktop.record(phase, (Time.get_ticks_usec() - started_us) / 1000000.0, frame_ms, values)
+		return
 	if samples.size()>=int(config.get("max_samples",MAX_SAMPLES)):finish("sample_limit");return
 	var row := {"frame_ms":frame_ms,"phase":phase,"seconds":(Time.get_ticks_usec()-started_us)/1000000.0,"context":context.duplicate(true)}
 	for key in ["cpu_process_ms","gpu_render_ms","static_memory_bytes","draw_calls","objects","nodes","resources"]:
@@ -159,29 +182,34 @@ func summary() -> Dictionary:
 
 func report() -> Dictionary:
 	return {"schema_version":1,"kind":"performance","run_id":config.get("run_id"),"request_id":config.get("request_id"),"status":status,
-		"configuration":config,"metadata":metadata,"measurements":summary(),"events":events,"warmup_frames_excluded":warmup_excluded,
-		"limitations":["Headless data is not gameplay FPS; physical hardware requires ADB evidence.","Unavailable GPU, energy, thermal and RSS are not fabricated.","Fixed 1/60 simulation; rendering and asynchronous streaming are not bit-identical."]}
+		"configuration":config,"metadata":metadata,"measurements":desktop.summary() if desktop != null else summary(),"events":events,"warmup_frames_excluded":warmup_excluded,
+		"limitations":["Headless runs do not measure displayed gameplay. Match device and driver records to the capture.","Unavailable GPU, energy, thermal and RSS are not fabricated.","Fixed 1/60 simulation; rendering and asynchronous streaming are not bit-identical."]}
 
 func finish(state: String = "completed") -> bool:
 	enabled=false;set_process(false);status=state
 	var directory := "user://benchmarks"
 	if DirAccess.make_dir_recursive_absolute(directory)!=OK:return false
 	var base := directory+"/"+str(config.get("run_id","invalid"))
-	var csv := FileAccess.open(base+".csv.tmp",FileAccess.WRITE)
-	if csv==null:return false
-	var columns := ["seconds","phase","frame_ms","cpu_process_ms","gpu_render_ms","static_memory_bytes","draw_calls","objects","nodes","resources"]
-	csv.store_csv_line(PackedStringArray(columns))
-	for row in samples:
-		var cells := PackedStringArray()
-		for key in columns:cells.append("" if row.get(key)==null else str(row[key]))
-		csv.store_csv_line(cells)
-	csv.flush();csv.close()
-	if DirAccess.rename_absolute(base+".csv.tmp",base+".csv")!=OK:return false
+	if desktop != null:
+		metadata["render_scale"] = get_viewport().scaling_3d_scale
+		metadata["output_resolution"] = str(DisplayServer.window_get_size())
+		if not desktop.finish(base): return false
+	else:
+		var csv := FileAccess.open(base+".csv.tmp",FileAccess.WRITE)
+		if csv==null:return false
+		var columns := ["seconds","phase","frame_ms","cpu_process_ms","gpu_render_ms","static_memory_bytes","draw_calls","objects","nodes","resources"]
+		csv.store_csv_line(PackedStringArray(columns))
+		for row in samples:
+			var cells := PackedStringArray()
+			for key in columns:cells.append("" if row.get(key)==null else str(row[key]))
+			csv.store_csv_line(cells)
+		csv.flush();csv.close()
+		if DirAccess.rename_absolute(base+".csv.tmp",base+".csv")!=OK:return false
 	var output := FileAccess.open(base+".json.tmp",FileAccess.WRITE)
 	if output==null:return false
 	output.store_string(JSON.stringify(report(),"\t"));output.flush();output.close()
 	if DirAccess.rename_absolute(base+".json.tmp",base+".json")!=OK:return false
-	print("PERF_REPORT|",base+".json|",state,"|",samples.size());completed.emit(state);return true
+	print("PERF_REPORT|",base+".json|",state,"|",desktop.frames if desktop != null else samples.size());completed.emit(state);return true
 
 func _notification(what: int) -> void:
 	if enabled and what==NOTIFICATION_APPLICATION_PAUSED:finish("interrupted_background")

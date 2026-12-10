@@ -5264,8 +5264,8 @@
       "city": "Angers",
       "family": "citadis_x05",
       "name": "Citadis 405 Irigo — concept",
-      "length": 44.5,
-      "width": 2.4,
+      "length": 44.0,
+      "width": 2.65,
       "line": "",
       "lines": [],
       "electric_modes": [
@@ -5380,7 +5380,7 @@
       ],
       "search_query": "\"Citadis 305 Irigo\" \"Angers\"",
       "model_origin": "Plan historique du jeu conservé, avec adaptations de caisses, cabine et livrée depuis les références.",
-      "status": "current_or_historical",
+      "status": "fictional",
       "inspired_by": "angers__citadis_x05",
       "fiction_note": "Création fictive du simulateur ; aucune commande réelle."
     },

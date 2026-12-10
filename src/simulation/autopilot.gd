@@ -42,6 +42,7 @@ var _decided: Dictionary = {}   # aiguillages déjà choisis devant la rame
 var power_switches: Array = []  # [{mode, speed, in_station}] : commutations faites (tests)
 var _targets: Array = []        # [distance au plan, vitesse visée, marge, raison]
 var _cap := 0.0
+var _coast_acceleration := 0.0
 var _moved := 0.0
 var _last_pos := 0.0
 var _t := 0.0
@@ -57,6 +58,7 @@ func _decel(s: MissionSession) -> float:
 	var a := minf(p.profile.service_brake_ms2, p.effective_adhesion() * TrainPhysics.G * 0.85) * 0.55
 	# En descente, la pente réduit la décélération disponible.
 	var slope := s.net.grade_at(s.edge_id, s.offset) * s.direction
+	_coast_acceleration = -slope * TrainPhysics.G - p.resistance(p.speed) / p.mass()
 	return maxf(a + TrainPhysics.G * minf(slope, 0.0), 0.2)
 
 ## Cran de manipulateur pour ce pas ; gère aussi l'ouverture et la fermeture des portes.
@@ -112,14 +114,17 @@ func control(s: MissionSession, dt: float) -> float:
 ## Cran voulu (avant glissement du manipulateur), avec hystérésis.
 func _want(s: MissionSession, v: float, vt: float, curve: bool, a_need: float) -> int:
 	var B := maxf(s.phys.profile.service_brake_ms2, 0.1)
-	var err := vt - v
+	# On descents predict the speed after the lever has gone through neutral.
+	# Holding a speed on a gradient also requires sustained brake effort.
+	var downhill := maxf(_coast_acceleration, 0.0) * smoothstep(0.5, 3.0, v)
+	var err := vt - v - downhill * REACTION_S
 	if vt < 0.05 and v < 0.3: return -3                      # arrêt précis, maintien
 	if vt < 0.05: return -4                                   # point d'arrêt atteint : freinage maximal
 	if not s.power_ok and err > 0.0: return 0
 	var braking := cran < 0
 	# Freinage : niveau selon la décélération nécessaire, tenu tant que la courbe l'exige.
 	if err < (-0.1 if braking else -0.35) or (curve and a_need > (0.12 if braking else 0.22) * B and v > 0.5):
-		var r := a_need / B * 3.0 + maxf(-err - 0.2, 0.0) * 0.6
+		var r := (a_need * 3.0 + downhill * 4.0) / B + maxf(-err - 0.2, 0.0) * 0.6
 		var lvl := clampi(ceili(r - (0.25 if braking else 0.0)), 1, 3)
 		if r > 3.2 and cran <= -3: lvl = 4                    # freinage maximal de service (pente, retard)
 		if braking and absi(lvl + cran) == 1 and absf(r - float(-cran)) < 0.6: lvl = -cran   # hystérésis de niveau
@@ -165,7 +170,7 @@ func _platform_power(s: MissionSession) -> void:
 	if s.phys.speed > 0.1 or s.power_transition_left > 0.0: return
 	var need := supply_ahead(s, 60.0)
 	if need == "" or need == s.power_mode or not need in s.available_power_modes(): return
-	var here := s.net.supplies_at(s.edge_id, s.offset)
+	var here := s.supplies_under_collector()
 	if not need in here: return
 	if s.set_power_mode(need) == "":
 		power_switches.append({"mode": need, "speed": s.phys.speed, "in_station": s.net.station_contains(station, s.edge_id, s.offset) if not station.is_empty() else false})
@@ -223,7 +228,7 @@ func _choose_routes(s: MissionSession) -> void:
 ## Alimentation : à l'arrêt, bascule vers un mode disponible sur la section (LAC / APS / batterie).
 func _check_power(s: MissionSession) -> void:
 	if s.power_ok or s.phys.speed > 0.1 or s.power_transition_left > 0.0: return
-	var here := s.net.supplies_at(s.edge_id, s.offset)
+	var here := s.supplies_under_collector()
 	if s.events != null: here = s.events.filter_supplies(s, here)
 	for mode in s.available_power_modes():
 		if mode in here:

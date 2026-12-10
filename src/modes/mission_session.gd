@@ -19,6 +19,12 @@ var offset: float = 0.0              # abscisse du nez (tête dans le sens de ma
 var direction: int = 1               # sens de marche sur edge_id : +1 dans le sens de l'arête, -1 à rebours
 var time_s: float = 0.0
 var doors_open := false
+var door_side := "right" # Relative to the active cab; retained for the closing animation.
+var door_lock_left := 0.0
+const DOOR_PROVING_S := 2.0 # Estimated travel and interlock proof, pending vehicle measurements.
+var last_stop_error_m := 0.0
+var peak_service_decel := 0.0
+var harsh_braking_s := 0.0
 var finished := false
 var overspeed := false
 var stops: Array = []               # arrêts desservis par la mission (défaut : toutes les stations)
@@ -104,18 +110,53 @@ func speed_limit() -> float:
 		v = minf(v, net.junction_limit(route[-2], route_dir[-2]))
 	return v
 
-func set_doors(open: bool) -> void:
-	if open and phys.speed > 0.1:
-		return  # interdit en marche
-	if open and not doors_open:
-		_departure_time = -1.0
+func mapped_dispatch() -> bool:
+	return str(net.meta.get("source_id", "")) == "angers" and net.meta.has("platforms")
+
+func doors_locked() -> bool:
+	return not doors_open and door_lock_left <= 0.0
+
+## Empty string means accepted. Auto release follows the actual platform; the
+## two side-select cab controls pass an explicit side through the same interlock.
+func set_doors(open: bool, side: String = "") -> String:
+	if open and phys.speed > 0.1: return "Ouverture refusée : rame en mouvement"
+	if open == doors_open: return ""
+	if open:
 		var st := _station_here()
+		var platform := st
+		if platform.is_empty() and mapped_dispatch():
+			var candidate := next_station_ahead()
+			if not candidate.is_empty() and net.station_contains(candidate, edge_id, offset):
+				platform = candidate
+			else:
+				return "Ouverture refusée : rame hors du quai"
+		var permitted := net.boarding_side(platform, direction) if not platform.is_empty() else "right"
+		if not side.is_empty() and (side not in ["left", "right"] or (permitted != "both" and side != permitted)):
+			return "Ouverture refusée : commande du côté opposé au quai"
+		door_side = permitted if side.is_empty() else side
+		door_lock_left = 0.0
+		doors_open = true
+		door_cycle_done = false
+		_departure_time = -1.0
 		if not st.is_empty():
+			if not served:
+				dwell_left = float(st.dwell_s)
+				var error_m := dist_to_point(str(st.edge), float(st.offset), 120.0)
+				if is_finite(error_m):
+					last_stop_error_m = absf(error_m)
+				else:
+					var here: Vector2 = net.point_on(edge_id, offset).p
+					var marker: Vector2 = net.point_on(str(st.edge), float(st.offset)).p
+					last_stop_error_m = here.distance_to(marker)
 			served = true
-			dwell_left = float(st.dwell_s)
-	if not open and doors_open:
-		door_cycle_done = true
-	doors_open = open
+		return ""
+	if events != null and served and next_station < stops.size():
+		var refused := events.obstruction_on_close(str(stops[next_station].name))
+		if not refused.is_empty(): return refused
+	doors_open = false
+	door_lock_left = DOOR_PROVING_S if mapped_dispatch() else 0.0
+	door_cycle_done = true
+	return ""
 
 func _station_here() -> Dictionary:
 	if next_station >= stops.size():
@@ -244,7 +285,7 @@ func _dist_cb(_e: String, _o: float, to_edge: String, to_offset: float) -> float
 	return dist_to_point(to_edge, to_offset)
 
 func tick(dt: float, notch: float, emergency: bool = false) -> void:
-	if finished or blocked:
+	if finished or blocked or dt <= 0.0:
 		return
 	time_s += dt
 	if traffic.enabled and traffic.lanes.size() > 0:
@@ -257,7 +298,9 @@ func tick(dt: float, notch: float, emergency: bool = false) -> void:
 				return
 	var info: Dictionary = net.edge_info[edge_id]
 	var n := notch
-	if doors_open:
+	var lock_proved := doors_locked()
+	door_lock_left = maxf(0.0, door_lock_left - dt)
+	if not lock_proved:
 		n = minf(n, -0.75)  # interverrouillage de portes : traction coupée et frein de maintien
 	_update_signals()
 	var sm := SignalModel.of(net)
@@ -270,10 +313,15 @@ func tick(dt: float, notch: float, emergency: bool = false) -> void:
 			sand_left_s = maxf(0.0, sand_left_s - dt)
 			if sand_left_s <= 0.0: phys.sanding = false; event.emit("sand", "Réserve de sable épuisée")
 	power_transition_left = maxf(0.0, power_transition_left - dt)
-	_update_power(net.supply_at(edge_id, offset))
+	_update_power()
 	if not power_ok: n = minf(n, -0.75) # frein de sécurité, maintien même en descente
 	var before := phys.position
+	var speed_before := phys.speed
 	phys.step(dt, n, net.grade_at(edge_id, offset) * direction, emergency or doors_open and phys.speed > 0.1)
+	var deceleration := (speed_before - phys.speed) / dt
+	if not emergency and speed_before > 0.5:
+		peak_service_decel = maxf(peak_service_decel, deceleration)
+		if deceleration > 1.15: harsh_braking_s += dt
 	var d := phys.position - before
 	overspeed = phys.speed > speed_limit() + 0.5
 	if overspeed: overspeed_s += dt
@@ -325,7 +373,13 @@ func available_power_modes() -> PackedStringArray:
 func initialize_power() -> void:
 	var modes := available_power_modes()
 	var section := net.supply_at(edge_id, offset)
-	power_mode = section if section in modes else str(modes[0])
+	var contacts := supplies_under_collector()
+	power_mode = section if section in contacts and section in modes else str(modes[0])
+	if power_mode not in contacts:
+		for mode in modes:
+			if mode in contacts:
+				power_mode = mode
+				break
 	pantograph_up = power_mode == "overhead"
 	power_transition_left = 0.0
 	_update_power(section)
@@ -344,9 +398,20 @@ func set_power_mode(mode: String) -> String:
 	event.emit("power", "Commutation vers " + power_label(mode))
 	return ""
 
-func _update_power(_edge_supply: String) -> void:
+## Free-track imports label the contact rail and the overhead wire by distance.
+## The source models place the collector on the central roof section. The middle
+## of the consist is the estimate for an unmeasured APS shoe. Station overlaps
+## describe the authorised stop zone for the nose and are kept in that frame.
+func supplies_under_collector() -> PackedStringArray:
+	var at_nose := net.supplies_at(edge_id, offset)
+	if net.meta.get("geometry_kind", "") != "physical" or not mapped_dispatch() or at_nose.size() > 1:
+		return at_nose
+	var contact := locate_behind(phys.profile.length_m * 0.5)
+	return net.supplies_at(str(contact[0]), float(contact[1]))
+
+func _update_power(_edge_supply: String = "") -> void:
 	var contact := pantograph_up if power_mode == "overhead" else not pantograph_up
-	var here := net.supplies_at(edge_id, offset)
+	var here := supplies_under_collector()
 	if events != null: here = events.filter_supplies(self, here)
 	var ok := power_transition_left <= 0.0 and power_mode in here and contact and power_mode in available_power_modes()
 	if ok != power_ok:
@@ -440,31 +505,33 @@ func _release_tail() -> void:
 	route = kept
 	route_dir = route_dir.slice(keep)
 
+func _exchange_passengers(dt: float, here: Dictionary) -> void:
+	var board_rate := BOARD_RATE_PER_S
+	var alight_rate := BOARD_RATE_PER_S * 0.8
+	if bool(here.get("alight_all", false)):
+		board_rate = 0.0; alight_rate = ALIGHT_RATE_PER_S
+	elif events != null:
+		var crowd := events.crowd_at(str(here.get("name", "")))
+		if not crowd.is_empty():
+			board_rate *= float(crowd.get("factor", 3.0))
+			if not crowd.has("announced"): crowd["announced"] = true; event.emit("crowd", "Affluence à " + str(here.name) + " : embarquement prolongé")
+	_board_acc += board_rate * dt
+	_alight_acc += alight_rate * dt
+	var on := int(_board_acc)
+	var off := int(_alight_acc)
+	_board_acc -= on
+	_alight_acc -= off
+	phys.passengers = clampi(phys.passengers + on - off, 0, phys.profile.capacity)
+	if bool(here.get("alight_all", false)) and phys.passengers == 0 and not achieved.has("alighted"):
+		achieved["alighted"] = true; event.emit("alight", "Tous les voyageurs sont descendus")
+	dwell_left = maxf(0.0, dwell_left - dt)
+
 func _update_dwell(dt: float) -> void:
-	var here: Dictionary = stops[next_station] if next_station < stops.size() else {}
-	if doors_open and served:
-		var board_rate := BOARD_RATE_PER_S
-		var alight_rate := BOARD_RATE_PER_S * 0.8
-		if bool(here.get("alight_all", false)):
-			board_rate = 0.0; alight_rate = ALIGHT_RATE_PER_S
-		elif events != null:
-			var crowd := events.crowd_at(str(here.get("name", "")))
-			if not crowd.is_empty():
-				board_rate *= float(crowd.get("factor", 3.0))
-				if not crowd.has("announced"): crowd["announced"] = true; event.emit("crowd", "Affluence à " + str(here.name) + " : embarquement prolongé")
-		_board_acc += board_rate * dt
-		_alight_acc += alight_rate * dt
-		var on := int(_board_acc)
-		var off := int(_alight_acc)
-		_board_acc -= on
-		_alight_acc -= off
-		phys.passengers = clampi(phys.passengers + on - off, 0, phys.profile.capacity)
-		if bool(here.get("alight_all", false)) and phys.passengers == 0 and not achieved.has("alighted"):
-			achieved["alighted"] = true; event.emit("alight", "Tous les voyageurs sont descendus")
-		dwell_left = maxf(0.0, dwell_left - dt)
+	if doors_open and served and next_station < stops.size():
+		_exchange_passengers(dt, stops[next_station])
 	var last := next_station == stops.size() - 1
 	# départ : portes fermées, cycle fait, rame qui repart (terminus : fermeture suffit)
-	if served and door_cycle_done and not doors_open and (phys.speed > 0.5 or last):
+	if served and door_cycle_done and doors_locked() and (phys.speed > 0.5 or last):
 		var st: Dictionary = stops[next_station]
 		if _departure_time < 0.0: _departure_time = time_s - dt
 		if not last and st.has("stop_area") and net.station_contains(st, edge_id, offset): return
@@ -472,6 +539,7 @@ func _update_dwell(dt: float) -> void:
 			_fail("Départ avec des voyageurs à bord (terminus : tout le monde descend)"); return
 		var planned: float = _departure_time if bool(st.get("free_time", false)) else schedule[next_station]
 		var r := scorer.evaluate_departure(st.name, planned, _departure_time, true)
+		scorer.stops[-1]["stop_error_m"] = last_stop_error_m
 		event.emit("departure", "%s : %s" % [st.name, ["OK", "départ anticipé", "retard > 60 s", "arrêt oublié"][r]])
 		next_station += 1
 		served = false
@@ -509,7 +577,8 @@ func _check_station_passed() -> void:
 		next_station += 1
 
 func debrief() -> Dictionary:
-	var out := {"success": scorer.success(), "reason": scorer.fail_reason, "stops": scorer.stops, "time_s": time_s}
+	var out := {"success": scorer.success(), "reason": scorer.fail_reason, "stops": scorer.stops, "time_s": time_s,
+		"peak_service_decel": peak_service_decel, "harsh_braking_s": harsh_braking_s}
 	if mission.is_empty(): return out
 	var objectives := _objectives()
 	var ok: bool = out.success and finished
@@ -553,6 +622,7 @@ func set_sanding(on: bool) -> bool:
 ## Changement de cabine : en mission, seulement au point de retournement tracé par le poste.
 func reverse() -> String:
 	if phys.speed > 0.1: return "Arrêtez la rame avant de changer de cabine"
+	if not doors_locked(): return "Fermez et verrouillez les portes avant de changer de cabine"
 	if interlocking == null: return "Changement de cabine non prévu par la mission"
 	if not interlocking.can_reverse(self): return "Changement de cabine refusé : rejoignez le point de retournement"
 	_swap_cab()
@@ -608,6 +678,8 @@ func _objectives() -> Array:
 			out.append({"id": "fault", "text": "Défaut pantographe : s’arrêter, réarmer, relever", "done": events.flags.has("fault_cleared"), "failed": false})
 		if not events.of_kind("power_cut").is_empty():
 			out.append({"id": "power_cut", "text": "Coupure d’alimentation : attendre le rétablissement ou basculer sur batterie", "done": events.flags.has("power_restored") or finished, "failed": false})
+		if not events.of_kind("door_obstruction").is_empty():
+			out.append({"id": "doors", "text": "Dégager la porte retenue et confirmer sa fermeture", "done": events.flags.has("door_obstruction_cleared"), "failed": false})
 		if not events.of_kind("obstacle").is_empty():
 			out.append({"id": "obstacle", "text": "Véhicule sur la voie : s’arrêter avant et attendre le dégagement", "done": events.flags.has("obstacle_cleared"), "failed": false})
 		for c in events.of_kind("crowd"):
@@ -662,3 +734,15 @@ func next_restriction(horizon: float = 220.0) -> Dictionary:
 		var ev := events.next_restriction(self, horizon)
 		if not ev.is_empty() and float(ev.distance) < nearest and float(ev.limit) < current - 0.5: best = ev
 	return best
+
+## The city preloader reuses its graph on the next launch.
+func close() -> void:
+	if ai != null:
+		for train in ai.trams: train.remove()
+		ai.trams.clear()
+		ai.player = null
+		ai = null
+	if interlocking != null: interlocking.release_all()
+	for occupied in route: net.graph.release(occupied, train_id)
+	route.clear()
+	route_dir.clear()
