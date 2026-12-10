@@ -24,7 +24,7 @@ func setup(parent: Node3D) -> void:
 	sun.shadow_enabled = true
 	# décor : normales de facette (CityScene) pour le biais normal ; rubans des voies sans normales : biais de profondeur
 	sun.shadow_bias = 0.12
-	sun.shadow_normal_bias = 1.6
+	sun.shadow_normal_bias = 0.85 if _angers_lighting else 1.6
 	sun.shadow_blur = 0.25
 	# diamètre apparent du soleil (0,53°) : pénombre physique (PCSS) en Forward+ si le profil l'active
 	sun.light_angular_distance = 0.0
@@ -39,9 +39,12 @@ func setup(parent: Node3D) -> void:
 	parent.add_child(sun)
 	sky_mat = ShaderMaterial.new()
 	sky_mat.shader = load("res://src/rendering/shaders/sky.gdshader")
+	if _angers_lighting:
+		sky_mat.set_shader_parameter("cloud_layer", load("res://assets/textures/angers_2027/cloud_layer.webp"))
+		sky_mat.set_shader_parameter("use_cloud_layer", true)
 	var sky := Sky.new(); sky.sky_material = sky_mat
 	sky.process_mode = Sky.PROCESS_MODE_REALTIME if not low_quality else Sky.PROCESS_MODE_AUTOMATIC
-	sky.radiance_size = Sky.RADIANCE_SIZE_32
+	sky.radiance_size = Sky.RADIANCE_SIZE_32 if low_quality else Sky.RADIANCE_SIZE_256
 	env = Environment.new()
 	env.background_mode = Environment.BG_SKY
 	env.sky = sky

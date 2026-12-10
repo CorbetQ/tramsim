@@ -250,3 +250,11 @@ Les axes de bandes cyclables et de couloirs bus-vélo proviennent de la Directio
 ## Couleur du terrain angevin
 
 Orthophotographie IGN, couche ORTHOIMAGERY.ORTHOPHOTOS de la Géoplateforme, extraite le 10 décembre 2026 sous Licence Ouverte 2.0. La mosaïque nord en haut couvre 9,2 × 10 km et mesure 4 096 × 4 096 pixels. Les dates de vol varient selon les prises de vue. [Extrait WMS utilisé](https://data.geopf.fr/wms-r/wms?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS=ORTHOIMAGERY.ORTHOPHOTOS&STYLES=&CRS=EPSG%3A4326&BBOX=47.433110155635305%2C-0.6284975708122393%2C47.52304219200776%2C-0.5061612759064176&WIDTH=4096&HEIGHT=4096&FORMAT=image%2Fjpeg) · [Licence](https://www.etalab.gouv.fr/licence-ouverte-open-licence/)
+
+### Angers 2027 · imagerie locale et ciel
+
+Les 49 blocs d’orthophotographie du terrain proviennent du service IGN Géoplateforme, couche ORTHOIMAGERY.ORTHOPHOTOS, consulté le 10 décembre 2026, sous Licence Ouverte Etalab 2.0. Les images sont rééchantillonnées sur une grille de 50 cm et embarquées avec le jeu. [Géoplateforme IGN](https://data.geopf.fr/wms-r/wms?SERVICE=WMS&REQUEST=GetCapabilities)
+
+Le masque de nuages est dérivé de la photographie panoramique « Kloofendal 48d Partly Cloudy » de Poly Haven (CC0). [Source photographique](https://polyhaven.com/a/kloofendal_48d_partly_cloudy)
+
+Les huit intérieurs photographiques visibles derrière les vitrages sont attribués individuellement dans [les crédits de l’atlas](assets/textures/angers_2027/interieurs.sources.md).

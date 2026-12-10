@@ -11,6 +11,8 @@ uniform vec3 ground_color : source_color = vec3(0.35, 0.38, 0.42);
 uniform vec3 sun_glow : source_color = vec3(1.0, 0.8, 0.55);
 uniform vec3 cloud_light : source_color = vec3(1.0, 1.0, 1.0);
 uniform vec3 cloud_shade : source_color = vec3(0.7, 0.75, 0.85);
+uniform sampler2D cloud_layer : filter_linear_mipmap, repeat_enable;
+uniform bool use_cloud_layer = false;
 uniform float cloud_cover = 0.45;
 uniform float night = 0.0;
 uniform float energy = 1.0;
@@ -80,7 +82,15 @@ void sky() {
 		col += vec3(0.55, 0.32, 0.42) * band * 0.25;
 	}
 	// nuages : plan à altitude fixe, fBm lissé, bords doux, ombrage par l'épaisseur
-	if (y > 0.015) {
+	if (use_cloud_layer && y > 0.0) {
+		vec2 uv = vec2(atan(dir.x, dir.z) / TAU + 0.5 + TIME * 0.00012,
+			acos(clamp(y, 0.0, 1.0)) * (2.0 / PI));
+		vec2 layer = texture(cloud_layer, uv).rg;
+		float opacity = smoothstep(0.02, 0.94, layer.r + (cloud_cover - 0.45) * 1.2);
+		opacity *= smoothstep(0.10, 0.24, y) * smoothstep(0.0, 0.25, cloud_cover);
+		vec3 cloud = mix(cloud_shade, cloud_light, layer.g) * mix(1.0, 0.16, night);
+		col = mix(col, cloud, opacity);
+	} else if (!use_cloud_layer && y > 0.015) {
 		vec2 uv = dir.xz / y * 0.55 + vec2(TIME * 0.004, TIME * 0.0015);
 		float n = vnoise(uv * 1.3) * 0.6 + vnoise(uv * 2.9 + 7.0) * 0.3 + vnoise(uv * 6.1 + 3.0) * 0.1;
 		n += (vnoise(uv * 13.0 + 1.7) - 0.5) * 0.06;

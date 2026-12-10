@@ -29,7 +29,10 @@ float h2(vec2 p) { return fract(sin(dot(p, vec2(12.9, 78.2))) * 43758.5); }
 float n2(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
 	return mix(mix(h2(i), h2(i + vec2(1, 0)), f.x), mix(h2(i + vec2(0, 1)), h2(i + vec2(1)), f.x), f.y); }
 
-varying float v_top;
+// Average subpixel wave trains before they introduce temporal aliasing.
+float ripple(vec2 p, vec2 k, float rate, float footprint) {
+	return cos(dot(p, k) + TIME * rate) * (1.0 - smoothstep(0.7, 2.8, footprint * length(k)));
+}
 
 void fragment() {
 	float px = max(length(dFdx(v_world)), length(dFdy(v_world)));
@@ -37,22 +40,24 @@ void fragment() {
 	vec2 q = v_world.xz * 0.9 + vec2(TIME * 0.35, TIME * 0.2);
 	float fade = 1.0 - smoothstep(0.3, 0.8, px * 0.9);
 	vec3 nw = normalize(v_n + vec3(n2(q) - 0.5, 0.0, n2(q + 31.0) - 0.5) * 0.12 * fade);
+	vec2 wind = v_world.xz + vec2(n2(v_world.xz * 0.12) * 0.6);
+	nw.xz += vec2(0.032, 0.061) * ripple(wind, vec2(3.1, 5.8), 2.1, px)
+		+ vec2(-0.027, 0.023) * ripple(wind, vec2(-7.3, 5.7), 3.2, px)
+		+ vec2(0.012, 0.022) * ripple(wind, vec2(12.1, 17.6), 4.7, px);
 	NORMAL = normalize((VIEW_MATRIX * vec4(nw, 0.0)).xyz);
 	// teinte : variation douce par taches (bruit métrique ~40 m), sans bandes (rayons en éventail en perspective)
 	float t = n2(v_world.xz * 0.025 + vec2(TIME * 0.01, 0.0));
 	vec3 water = mix(deep, shallow, t * 0.35);
 	// vue plongeante (aérienne) : ni reflet du ciel ni tache spéculaire sur toute la surface
-	v_top = smoothstep(0.85, 0.97, abs(dot(VIEW, (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz)));
+	float v_top = smoothstep(0.85, 0.97, abs(dot(VIEW, (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz)));
 	float fres = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 4.0);
 	vec3 sky = mix(sky_day, sky_night, night);
 	// reflet d'appoint continu, borné : l'eau garde sa teinte même en vue rasante
 	float refl = 0.04 + 0.3 * fres;
 	ALBEDO = mix(water * mix(1.0, 0.5, night), sky, refl);
-	float glint = step(0.93, fract(sin(dot(floor(v_world.xz * vec2(0.6, 0.15)), vec2(12.9, 78.2))) * 43758.5));
-	EMISSION = vec3(1.0, 0.75, 0.4) * glint * night * 0.5 * (0.5 + 0.5 * sin(TIME * 2.0 + v_world.x));
-	ROUGHNESS = mix(0.06, 0.5, v_top);   // vue aérienne : pas de plan miroir saturé
+	// Direct lights and the active environment supply the actual highlights.
+	ROUGHNESS = mix(0.13, 0.44, v_top);
 	METALLIC = 0.0;
 	SPECULAR = 0.5;
 	ALBEDO = pbr_albedo(ALBEDO, OUTPUT_IS_SRGB);
-	EMISSION = pbr_emission(EMISSION, OUTPUT_IS_SRGB);
 }

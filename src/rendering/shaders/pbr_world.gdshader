@@ -15,6 +15,7 @@ render_mode cull_disabled;
 
 #include "res://src/rendering/shaders/pbr_common.gdshaderinc"
 #include "res://src/rendering/shaders/pbr_textures.gdshaderinc"
+#include "res://src/rendering/shaders/angers_street_fronts.gdshaderinc"
 
 // PBR par identifiant de matériau (index = M_*), posés par PbrMaterials.apply_world depuis data/materials/*.json
 // (champ world_id) ; Godot n'accepte pas de valeur par défaut sur un tableau d'uniformes.
@@ -44,7 +45,7 @@ uniform vec3 veg_color = vec3(0.34, 0.39, 0.23);   // albédo (teinte apparente 
 // Occupation du sol réelle (TerrainView.land_image, tools/import/landcover.py) : RGB = teinte apparente de la classe
 // (cellules de 25 m, une cellule de bord), A = culture à sillons. Sol nu seulement (matériau GROUND).
 uniform sampler2D land_tint : filter_linear, repeat_disable, hint_default_white;
-uniform sampler2D aerial : filter_linear_mipmap, repeat_disable;
+uniform sampler2D aerial : filter_linear_mipmap_anisotropic, repeat_disable;
 uniform vec4 aerial_uv = vec4(0.0);
 uniform float land_on = 0.0;
 uniform float land_cell = 25.0;
@@ -140,11 +141,18 @@ void fragment() {
 	// Dérivées hors de toute branche (contrôle de flot non uniforme sinon).
 	vec3 dpx = dFdx(v_world), dpy = dFdy(v_world);
 	float px = max(length(dpx), length(dpy));           // mètres par pixel
-	vec2 fw_uv = fwidth(UV);
+	vec2 du = dFdx(UV), dv = dFdy(UV);
+	vec2 fw_uv = abs(du) + abs(dv);
 	NORMAL = normalize(cross(dFdy(VERTEX), dFdx(VERTEX)));
 	vec3 base = to_linear(COLOR.rgb) * albedo_scale;
 	vec3 wn = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz;
 	float vertical = 1.0 - abs(wn.y);
+	// Only the packaged Angers city materials are bound to an aerial tile.
+	bool angers_street = aerial_uv.z > 0.0;
+	vec3 view_ray = -normalize((INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz);
+	vec3 along = dpx * dv.y - dpy * du.y;
+	along *= sign(du.x * dv.y - du.y * dv.x) * inversesqrt(max(dot(along, along), 1e-12));
+	vec3 aperture_ray = vec3(dot(view_ray, along), view_ray.y, max(abs(dot(view_ray,wn)), 0.001));
 	vec2 xz = v_world.xz;
 	float id = mat_id;
 	int mi = clamp(int(id), 0, 15);
@@ -246,6 +254,22 @@ void fragment() {
 		}
 		base *= 1.0 + d3 - (mortar - 0.08) * near_k * mort_k - streak * k_streak - socle * 0.2;
 		base = mix(base, vec3(0.62, 0.58, 0.52), stone_band * 0.85);
+		if (angers_street && (typ == 2.0 || typ == 4.0) && UV.y >= 0.0) {
+			// Tuffeau faces are dressed rather than rubble: retain grain while
+			// limiting strong normal and colour variation at street scale.
+			t_ratio = mix(vec3(1.0), t_ratio, 0.50);
+			t_nts = normalize(mix(vec3(0.0,0.0,1.0), t_nts, 0.36));
+			ROUGHNESS = clamp(ROUGHNESS,0.73,0.96);
+			float row = floor(UV.y / 0.34);
+			vec2 units = vec2(UV.x / 0.72 + 0.5 * mod(row, 2.0), UV.y / 0.34);
+			vec2 block = fract(units);
+			vec2 deriv = max(fw_uv / vec2(0.72,0.34), vec2(0.001));
+			float joint = 1.0 - band(block.x,0.012,0.991,deriv.x) * band(block.y,0.026,0.985,deriv.y);
+			float stone = hash(floor(units) + vec2(facade_seed,3.8));
+			float close = 1.0 - smoothstep(0.12,0.48,max(deriv.x,deriv.y));
+			base *= 1.0 + close * ((stone-0.5)*0.12 - 0.12*joint);
+			base *= mix(vec3(1.0),vec3(0.93,0.90,0.87), socle*0.65);
+		}
 		ALBEDO = base;
 	} else if (id == M_PLAIN || id == M_SOLID) {
 		float g = d3;
@@ -276,6 +300,15 @@ void fragment() {
 		vec3 photo = texture(aerial, aerial_uv.xy + v_local * aerial_uv.zw).rgb;
 		ALBEDO = mix(ALBEDO, photo * albedo_scale, 0.64);
 	}
+	// Retain the slate/tile relief and roughness while matching a portion of the
+	// local IGN roof colour. A canopy overhanging a building must not dye it green.
+	if (angers_street && id == M_SOLID && wn.y > 0.28 && UV.y < 0.0) {
+		vec3 cover = texture(aerial, aerial_uv.xy + v_local * aerial_uv.zw).rgb;
+		float leaf = smoothstep(0.015,0.10,cover.g - max(cover.r,cover.b));
+		float exposed = smoothstep(0.075,0.24,dot(cover,vec3(0.21,0.72,0.07)));
+		vec3 detail_ratio = ALBEDO / max(base, vec3(0.035));
+		ALBEDO = mix(ALBEDO, cover * albedo_scale * clamp(detail_ratio,vec3(0.65),vec3(1.45)), 0.32*exposed*(1.0-leaf));
+	}
 	if (id == M_LIGHT) {  // lampadaires, feux : lumineux, surtout la nuit
 		EMISSION = base * (0.25 + 3.2 * night);
 	}
@@ -303,6 +336,23 @@ void fragment() {
 		ALBEDO = mix(mix(base, gl, 0.55), near_col, far_k);
 		vec3 lit = mix(vec3(1.0, 0.74, 0.45), vec3(0.85, 0.9, 1.0), step(0.75, h1)) * mix(0.9, 1.9, hash(vec2(cell, 7.7)));
 		EMISSION = (lit * glass * open_ * far_k + lit * 0.45 * (1.0 - far_k) + sign_col * fascia * 0.8 * far_k) * night;
+		if (angers_street && y > 0.0 && UV.y >= 0.0 && glass * far_k > 0.01) {
+			float building = floor(abs(dot(wn.xz, v_local)) * 0.27);
+			float choice = hash(vec2(cell + 1.0,building + 0.73));
+			vec2 opening = vec2((fx-0.07)/0.86,(y-0.45)/2.30);
+			vec2 fw = fws / vec2(shop_w*0.86,2.30);
+			vec3 room = angers_room(opening,fw,aperture_ray,vec3(shop_w*0.86,2.30,3.7),choice,true);
+			float glazing = band(opening.x,0.012,0.988,fw.x) * band(opening.y,0.023,0.982,fw.y);
+			float jamb = 1.0 - band(opening.x,0.70,0.712,fw.x);
+			float rail = 1.0 - band(opening.y,0.80,0.818,fw.y);
+			float pane = glazing*jamb*rail;
+			vec3 timber = mix(sign_col*0.66,vec3(0.24,0.25,0.23),0.28);
+			vec3 glazing_col = angers_glazing(room,aperture_ray,open_,night);
+			ALBEDO = mix(ALBEDO,mix(timber,glazing_col,pane),glass*far_k);
+			EMISSION = mix(EMISSION,room * lit * (0.055+0.93*night*open_)*pane,glass*far_k);
+			ROUGHNESS = mix(ROUGHNESS,0.11,pane*glass*far_k);
+			SPECULAR = mix(SPECULAR,0.58,pane*glass*far_k);
+		}
 	}
 	if (UV.y > 1.0 && id == M_FACADE) {  // murs (hors rez-de-chaussée bas) des bâtiments à fenêtres
 		float typ = floor((facade_seed - 500.0) / 50.0);
@@ -362,6 +412,23 @@ void fragment() {
 		vec3 em_near = lit_col * on * lvl * win * (1.0 - curtain * 0.5) * night * 1.5;
 		vec3 em_far = window_night * glass_part * (1.0 - lit_thr) * 0.55 * night * 1.5;
 		EMISSION = mix(em_far, em_near, detail_k);
+		if (angers_street && win*detail_k > 0.01) {
+			vec2 extent = vec2(width_*2.0,wy1-wy0);
+			vec2 opening = (f - vec2(0.5-width_,wy0)) / extent;
+			vec2 fw_open = fw / extent;
+			float choice = hash(floor(cell) + vec2(facade_seed,9.17));
+			vec3 room = angers_room(opening,fw_open,aperture_ray,vec3(extent*vec2(bay,fh),2.65),choice,false);
+			float shade = step(0.61, warm) * smoothstep(0.96 - 0.30*choice,0.98 - 0.30*choice,opening.y);
+			vec3 curtain_col = mix(vec3(0.53,0.46,0.36),vec3(0.73,0.70,0.62),variant);
+			room = mix(room,curtain_col,shade);
+			float pane = band(opening.x,0.034,0.966,fw_open.x)*band(opening.y,0.028,0.974,fw_open.y);
+			pane *= 1.0 - band(opening.x,0.487,0.513,fw_open.x);
+			pane *= 1.0 - band(opening.y,0.692,0.714,fw_open.y);
+			vec3 frame_col = mix(base*0.61,vec3(0.35,0.32,0.27),0.20);
+			ALBEDO = mix(ALBEDO,mix(frame_col,angers_glazing(room,aperture_ray,on,night),pane),win*detail_k);
+			EMISSION = mix(EMISSION,room * lit_col * (0.032+1.05*on*lvl*night)*pane,win*detail_k);
+			ROUGHNESS = mix(ROUGHNESS,mix(0.58,0.10,pane),win*detail_k);
+		}
 	}
 	// météo (P4) : chaussée mouillée, flaques, neige ; ni lumineux, ni vitrines, ni façades (faces verticales exclues)
 	if (wet + snow > 0.001 && id != M_LIGHT && id != M_SHOP) {
