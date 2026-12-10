@@ -889,6 +889,8 @@ func update_from(s: MissionSession, external: bool) -> void:
 		day_night.env.ambient_light_energy = 0.32
 		day_night.env.fog_density = 0.003
 	var hd_cab := _update_hd(s, external, underground)
+	# Clip the near faces of the seat back while keeping all dashboard controls in view.
+	cam.near = 0.45 if hd_cab and rig.hd.entry.get("farcy", false) else 0.2
 	tram.visible = external or hd_cab
 	if has_meta("intro_camera"): pass   # IntroCamera active : la caméra de jeu reste sur sa pose d'arrivée
 	elif external and top_view:   # vue du dessus : cap lissé, nez de la rame vers le haut de l'écran

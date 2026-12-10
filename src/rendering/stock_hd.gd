@@ -514,7 +514,6 @@ class HD:
 		cab.setup(tpl.duplicate() as Node3D, entry, livery)
 		if entry.get("farcy", false):
 			FarcyAssets.mark_light_receivers(cab.model)
-			cab.camera_node.position.z += .20
 			cab.camera_node.rotate_x(deg_to_rad(-8.0))
 			for w in cab.model.find_children("wiper_*", "Node3D", true, false):
 				wipers.append({"node": w, "rest": (w as Node3D).transform, "end": "A"})

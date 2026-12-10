@@ -267,12 +267,127 @@ static func _lathe(S, ctr: Vector3, prof: Array, sides: int, col: Color) -> void
 static func _bent(S, pts: Array, r: float, sides: int, col: Color) -> void:
 	for i in pts.size() - 1: _tube(S, pts[i], pts[i + 1], r, r, sides, col)
 
-static func _wheel(S, ctr: Vector3, r: float, w: float) -> void:
-	_tube(S, ctr - Vector3(w * 0.5, 0, 0), ctr + Vector3(w * 0.5, 0, 0), r, r, 12, _c("#1a1b1d"))
-	var hub := ctr + Vector3(signf(ctr.x) * (w * 0.5 + 0.005), 0, 0)
-	for i in 12:   # jante alliage
-		var a0 := TAU * i / 12.0; var a1 := TAU * (i + 1) / 12.0
-		S.tri(hub, hub + Vector3(0, cos(a0), sin(a0)) * r * 0.62, hub + Vector3(0, cos(a1), sin(a1)) * r * 0.62, _c("#9ea3a8") if i % 2 == 0 else _c("#5d6266"))
+static func _wheel(S, center: Vector3, radius: float, width: float) -> void:
+	var side := signf(center.x)
+	var face := center + Vector3(side * (width * .5 + .003), 0, 0)
+	var tire := _c("#282a2c"); var alloy := _c("#bac3c8")
+	_tube(S, center - Vector3(width*.5,0,0), center + Vector3(width*.5,0,0), radius, radius, 20, tire)
+	for i in 20:
+		var a := TAU*i/20; var b := TAU*(i+1)/20
+		var u := Vector3(0,cos(a),sin(a)); var v := Vector3(0,cos(b),sin(b))
+		var outer := radius*.95; var rim := radius*.65
+		S.quad(face+u*radius,face+v*radius,face+v*outer,face+u*outer,_c("#3e4143"),-1)
+		S.quad(face+u*outer,face+v*outer,face+v*rim,face+u*rim,tire,-1)
+		S.quad(face+u*rim,face+v*rim,face+v*(rim-.015),face+u*(rim-.015),alloy,-1)
+		S.tri(face,face+u*(rim-.015),face+v*(rim-.015),_c("#434c50"))
+	face.x += side*.004
+	for i in 5:
+		var a := TAU*i/5
+		var u := Vector3(0,cos(a),sin(a))
+		var t := Vector3(0,-sin(a),cos(a))
+		for branch in [-1,1]:
+			var root_offset: Vector3 = t * (.014*branch)
+			var tip_offset: Vector3 = t * (.049*branch)
+			S.quad(face+u*.050+root_offset-t*.010,face+u*.050+root_offset+t*.010,
+				face+u*(radius*.62)+tip_offset+t*.014,face+u*(radius*.62)+tip_offset-t*.014,alloy,-1)
+		var b := TAU*(i+1)/5
+		S.tri(face,face+u*.055,face+Vector3(0,cos(b),sin(b))*.055,_c("#a1a8ac"))
+		var lug := face+u*.032+Vector3(side*.003,0,0)
+		S.tri(lug-t*.007,lug+t*.007,lug+u*.009,_c("#424c54"))
+
+## Cross-sections rise over the axles, leaving open wheel wells in the painted skin.
+static func _car_body(S, length_: float, half_width: float) -> void:
+	var sections: Array[Vector2] = []
+	var end := length_*.5
+	var axle := length_*.30
+	sections.append(Vector2(-end,.34))
+	sections.append(Vector2(-end+.13,.27))
+	for wheel_z in [-axle,axle]:
+		for i in 13:
+			var a := PI*i/12
+			sections.append(Vector2(wheel_z-.394*cos(a),.33+.394*sin(a)))
+	sections.append(Vector2(end-.14,.27))
+	sections.append(Vector2(end,.34))
+	var previous: Array[Vector3] = []
+	for section in sections:
+		var z := section.x
+		var tip := smoothstep(end*.67,end,absf(z))
+		var width := half_width-.15*tip
+		var shoulder := .98-tip*(.17 if z>0 else .09)
+		var h := section.y
+		var ring: Array[Vector3] = []
+		for side in [-1,1]:
+			ring.append_array([Vector3(side*(width-.105),h,z),Vector3(side*(width-.025),h+.017,z),Vector3(side*width,lerpf(h+.017,shoulder,.77),z),Vector3(side*(width-.055),shoulder,z),Vector3(side*width*.73,shoulder+.031,z)])
+		if previous.is_empty():
+			S.quad(ring[1],ring[3],ring[8],ring[6],TINT,-1)
+		else:
+			for side_offset in [0,5]:
+				for layer in 4:
+					var j: int = side_offset+layer
+					S.quad(previous[j],previous[j+1],ring[j+1],ring[j],_c("#34393c") if layer==0 else TINT,-1)
+			S.quad(previous[4],previous[9],ring[9],ring[4],TINT,-1)
+		previous=ring
+	S.quad(previous[1],previous[3],previous[8],previous[6],TINT,-1)
+
+static func _car_glass(S, low_a: Vector3, low_b: Vector3, high_b: Vector3, high_a: Vector3) -> void:
+	# Keep the glazing in the plain-material range. The world shader reserves
+	# translucent vertex alpha for building IDs and would stamp masonry onto it.
+	var base := _c("#354955")
+	var sky := _c("#80969e")
+	var first: int = S.count()
+	S.quad(low_a,low_b,high_b,high_a,base,-1)
+	for index in range(first,S.count()):
+		var h := inverse_lerp(low_a.y,high_a.y,S.v[index].y)
+		S.c[index]=base.lerp(sky,h)
+
+static func _car_detail(S, estate: bool) -> void:
+	var length_ := 4.55 if estate else 3.95
+	var hw := .90 if estate else .86
+	var roof := 1.49 if estate else 1.51
+	var rear := -.39*length_; var front := .27*length_
+	var roof_back := -.28*length_ if estate else -.21*length_
+	var roof_front := .10*length_
+	var base_w := hw-.073; var roof_w := hw-.235
+	var sill := .99
+	var glass_back := Vector3(base_w,sill,rear); var glass_front := Vector3(base_w,sill,front)
+	var roof_a := Vector3(roof_w,roof,roof_back); var roof_b := Vector3(roof_w,roof,roof_front)
+	_car_body(S,length_,hw)
+	for side in [-1,1]:
+		var flip := Vector3(side,1,1)
+		var a := glass_back*flip; var b := glass_front*flip; var c := roof_b*flip; var d := roof_a*flip
+		var windows := [0.07,0.27,0.30,0.57,0.605,0.955] if estate else [0.08,0.53,0.57,0.955]
+		var last := 0.0
+		for i in range(0,windows.size(),2):
+			var start: float = windows[i]; var stop: float = windows[i+1]
+			S.quad(a.lerp(b,last),a.lerp(b,start),d.lerp(c,start),d.lerp(c,last),TINT if last==0.0 else _c("#202629"),-1)
+			_car_glass(S,a.lerp(b,start),a.lerp(b,stop),d.lerp(c,stop),d.lerp(c,start))
+			last=stop
+		S.quad(a.lerp(b,last),b,c,d.lerp(c,last),TINT,-1)
+		_tube(S,a,b,.012,.012,6,_c("#9aa5a9"))
+		if estate:_tube(S,d+Vector3(0,.044,.10),c+Vector3(0,.044,-.11),.020,.020,8,_c("#667277"))
+		for door_z in [-.12*length_,.115*length_]:
+			_bx(S,Vector3(side*(hw-.01),.855,door_z),Vector3(.034,.031,.13),_c("#a4afb1"))
+		for seam_z in [-.27*length_,.015*length_]:
+			_tube(S,Vector3(side*(hw+.002),.75,seam_z),Vector3(side*(hw-.019),.37,seam_z-.045),.006,.006,5,_c("#30363a"))
+		_bx(S,Vector3(side*(hw-.012),.366,0),Vector3(.048,.038,length_*.38),_c("#505558"))
+		_bx(S,Vector3(side*(hw+.047),1.084,front-.24),Vector3(.145,.076,.155),_c("#393e42"))
+		for wz in [-length_*.30,length_*.30]:_wheel(S,Vector3(side*(hw-.126),.33,wz),.33,.205)
+		for end in [-1,1]:
+			var lamp_color := _c("#cadde3") if end>0 else _c("#b73137")
+			var z: float = end*length_*.5
+			_bx(S,Vector3(side*(hw-.30),.713,z+end*.015),Vector3(.32,.096,.034),lamp_color)
+			_bx(S,Vector3(side*(hw-.15),.75,z-end*.12),Vector3(.029,.087,.19),lamp_color)
+	var flip := Vector3(-1,1,1)
+	_car_glass(S,glass_front,glass_front*flip,roof_b*flip,roof_b)
+	_car_glass(S,glass_back*flip,glass_back,roof_a,roof_a*flip)
+	S.quad(roof_a,roof_a*flip,roof_b*flip,roof_b,TINT,-1)
+	_bx(S,Vector3(0,.472,length_*.5+.022),Vector3(hw*1.35,.17,.052),_c("#30373a"))
+	for height in [.421,.463,.505]:
+		_bx(S,Vector3(0,height,length_*.5+.053),Vector3(hw*1.17,.009,.012),_c("#778084"))
+	for end in [-1,1]:
+		var z: float = end*(length_*.5+.05)
+		_bx(S,Vector3(0,.505,z),Vector3(.45,.095,.013),_c("#d8dcde"))
+		_bx(S,Vector3(-.198,.505,z+end*.009),Vector3(.033,.095,.007),_c("#426386"))
 
 static func _build_detail(kind: int) -> Mesh:
 	var S := CityScene._Arrays.new()
@@ -311,40 +426,7 @@ static func _build_detail(kind: int) -> Mesh:
 			_prism(S, Vector3(0, 4.54, 0), 0.3, 0.0, 0.26, 4, green, 0.03)
 			_lathe(S, Vector3(0, 4.8, 0), [Vector2(0.03, 0), Vector2(0.05, 0.05), Vector2(0.0, 0.18)], 6, green)
 		CAR, CAR_BIG:
-			var big := kind == CAR_BIG
-			var L := 4.55 if big else 3.95; var W := 1.80 if big else 1.72
-			var glass := _c("#1d232a", 0.6); var plastic := _c("#1e2023")
-			var hw := W * 0.5
-			# caisse : profil latéral extrudé (capot, pare-brise, pavillon, lunette, coffre), flancs galbés
-			var prof := [Vector2(-L / 2, 0.32), Vector2(-L / 2 - 0.02, 0.62), Vector2(-L / 2 + 0.08, 0.9), Vector2(-L * (0.33 if big else 0.36), 0.98),
-				Vector2(-L * 0.22, 1.42 if big else 1.48), Vector2(L * 0.12, 1.45 if big else 1.5), Vector2(L * 0.28, 0.98), Vector2(L / 2 - 0.06, 0.86),
-				Vector2(L / 2 + 0.02, 0.6), Vector2(L / 2, 0.32)]
-			for i in prof.size() - 1:
-				var p0: Vector2 = prof[i]; var p1: Vector2 = prof[i + 1]
-				var inset0 := 0.16 if p0.y > 1.0 else 0.0; var inset1 := 0.16 if p1.y > 1.0 else 0.0
-				var col := glass if (i == 3 or i == 5) else TINT
-				S.quad(Vector3(-hw + inset0, p0.y, p0.x), Vector3(hw - inset0, p0.y, p0.x), Vector3(hw - inset1, p1.y, p1.x), Vector3(-hw + inset1, p1.y, p1.x), col, -1.0)
-			# flancs : bas de caisse (TINT) puis vitrages latéraux
-			for sx in [-1.0, 1.0]:
-				var x: float = sx * hw
-				S.quad(Vector3(x, 0.32, -L / 2), Vector3(x, 0.32, L / 2), Vector3(x, 0.98, L * 0.28), Vector3(x, 0.98, -L * (0.33 if big else 0.36)), TINT, -1.0)
-				S.tri(Vector3(x, 0.98, L * 0.28), Vector3(x, 0.32, L / 2), Vector3(x, 0.86, L / 2 - 0.06), TINT)
-				S.tri(Vector3(x, 0.98, -L * (0.33 if big else 0.36)), Vector3(x, 0.32, -L / 2), Vector3(x, 0.9, -L / 2 + 0.08), TINT)
-				var xi: float = sx * (hw - 0.16)
-				S.quad(Vector3(x, 0.98, -L * (0.33 if big else 0.36)), Vector3(x, 0.98, L * 0.28), Vector3(xi, 1.45 if big else 1.5, L * 0.12), Vector3(xi, 1.42 if big else 1.48, -L * 0.22), glass, -1.0)
-				_bx(S, Vector3(sx * (hw + 0.08), 1.02, L * 0.22), Vector3(0.14, 0.09, 0.05), TINT)        # rétroviseur
-				_bx(S, Vector3(sx * (hw + 0.005), 0.4, 0), Vector3(0.02, 0.1, L * 0.55), plastic)           # bas de caisse
-				for sz in [-1.0, 1.0]:
-					_wheel(S, Vector3(sx * (hw - 0.13), 0.31, sz * L * 0.32), 0.31, 0.21)
-			_bx(S, Vector3(0, 0.38, L / 2 + 0.03), Vector3(W * 0.96, 0.18, 0.08), plastic)       # boucliers
-			_bx(S, Vector3(0, 0.38, -L / 2 - 0.03), Vector3(W * 0.96, 0.18, 0.08), plastic)
-			for sx in [-1.0, 1.0]:
-				_bx(S, Vector3(sx * hw * 0.68, 0.72, L / 2 + 0.01), Vector3(0.32, 0.1, 0.03), _c("#e4e6e2"))   # optiques
-				_bx(S, Vector3(sx * hw * 0.72, 0.8, -L / 2 - 0.01), Vector3(0.3, 0.12, 0.03), _c("#9a1b1b"))
-			_bx(S, Vector3(0, 0.5, L / 2 + 0.075), Vector3(0.52, 0.11, 0.01), _c("#f1f1ee"))      # plaques (blanches)
-			_bx(S, Vector3(0, 0.62, -L / 2 - 0.075), Vector3(0.52, 0.11, 0.01), _c("#f1f1ee"))
-			_bx(S, Vector3(-0.23, 0.5, L / 2 + 0.08), Vector3(0.05, 0.11, 0.01), _c("#2b4aa0"))   # bande bleue UE
-			_bx(S, Vector3(-0.23, 0.62, -L / 2 - 0.08), Vector3(0.05, 0.11, 0.01), _c("#2b4aa0"))
+			_car_detail(S,kind==CAR_BIG)
 		BOLLARD:   # potelet de ville tourné (fonte), bague réfléchissante
 			var cast := _c("#2f3a33", M_PAINT)
 			_lathe(S, Vector3.ZERO, [Vector2(0.085, 0), Vector2(0.085, 0.06), Vector2(0.06, 0.1), Vector2(0.055, 0.7), Vector2(0.07, 0.76),
