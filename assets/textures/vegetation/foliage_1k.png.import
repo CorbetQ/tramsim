@@ -4,16 +4,15 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://ihd25l8725g5"
 path.s3tc="res://.godot/imported/foliage_1k.png-9a924e32d0e890acb64e394e403c61f6.s3tc.ctex"
-path.etc2="res://.godot/imported/foliage_1k.png-9a924e32d0e890acb64e394e403c61f6.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"imported_formats": ["s3tc_bptc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/vegetation/foliage_1k.png"
-dest_files=["res://.godot/imported/foliage_1k.png-9a924e32d0e890acb64e394e403c61f6.s3tc.ctex", "res://.godot/imported/foliage_1k.png-9a924e32d0e890acb64e394e403c61f6.etc2.ctex"]
+dest_files=["res://.godot/imported/foliage_1k.png-9a924e32d0e890acb64e394e403c61f6.s3tc.ctex"]
 
 [params]
 

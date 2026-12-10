@@ -22,6 +22,7 @@ const SHADER := "res://src/rendering/shaders/vegetation.gdshader"
 static var _species: Array = []
 static var _meshes: Dictionary = {}
 static var _impostors: Dictionary = {}
+static var _canopy_side: Dictionary = {}
 static var _mat: ShaderMaterial = null
 static var _mat_imp: ShaderMaterial = null
 static var _mobile := false
@@ -44,7 +45,9 @@ static func set_mobile(on: bool) -> void:
 
 static func _tex(n: String) -> String:
 	var big := {"foliage": "2k", "impostors": "1k"}; var small := {"foliage": "1k", "impostors": "512"}
-	return "res://assets/textures/vegetation/%s_%s.png" % [n, small[n] if _mobile else big[n]]
+	# The authored Angers SCNs refer to these original resource paths.
+	var family := n if GameEdition.restricted() else "france_" + n
+	return "res://assets/textures/vegetation/%s_%s.png" % [family, small[n] if _mobile else big[n]]
 
 static func material() -> ShaderMaterial:
 	if _mat == null:
@@ -64,6 +67,7 @@ static func impostor_material() -> ShaderMaterial:
 
 ## Fiche data/materials/vegetation_cartes.json : rugosité, spéculaire, translucidité.
 static func _apply_entry(m: ShaderMaterial) -> void:
+	m.set_shader_parameter("layered_crown", GameEdition.restricted())
 	var e := PbrMaterials.entry("vegetation_cartes")
 	m.set_shader_parameter("leaf_roughness", float(e.get("roughness", 0.72)))
 	m.set_shader_parameter("leaf_specular", float(e.get("specular", 0.35)))
@@ -83,6 +87,14 @@ static func has_impostor(kind: int) -> bool:
 
 ## Côté (m) du carré de l'imposteur (même formule que tools/models/props/build_vegetation_textures.py).
 static func impostor_side(kind: int) -> float:
+	if GameEdition.restricted():
+		if not _canopy_side.has(kind):
+			var vertices: PackedVector3Array = mesh(kind).surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+			var extent := 0.0
+			for point in vertices:
+				extent = maxf(extent, maxf(point.y, 2.0 * Vector2(point.x, point.z).length()))
+			_canopy_side[kind] = extent * 1.08
+		return float(_canopy_side[kind])
 	var c: Array = spec(kind).crown
 	return maxf(float(c[0]) + float(c[2]), 2.0 * float(c[1])) * 1.15
 
@@ -116,6 +128,7 @@ class _B:
 	var uv := PackedVector2Array()
 	var uv2 := PackedVector2Array()
 	var top := 1.0
+	var layered := false
 
 	func vert(p: Vector3, nn: Vector3, col: Color, t: Vector2, ph: float) -> void:
 		v.append(p); n.append(nn); c.append(col); uv.append(t)
@@ -131,7 +144,13 @@ class _B:
 			var a0 := TAU * i / sides; var a1 := TAU * (i + 1) / sides
 			var e0 := x * cos(a0) + z * sin(a0); var e1 := x * cos(a1) + z * sin(a1)
 			var u0 := float(i) / sides; var u1 := float(i + 1) / sides
-			var p := [a + e0 * r0, a + e1 * r0, b + e1 * r1, b + e0 * r1]
+			var radius0 := r0
+			var radius1 := r0
+			if layered and a.y < .01:
+				# Flared root buttresses use the initial ring of the existing trunk.
+				radius0 *= 1.09 + .18 * cos(3*a0 + .6)
+				radius1 *= 1.09 + .18 * cos(3*a1 + .6)
+			var p := [a + e0 * radius0, a + e1 * radius1, b + e1 * r1, b + e0 * r1]
 			var ns := [e0, e1, e1, e0]
 			var ts := [Vector2(u0, 0), Vector2(u1, 0), Vector2(u1, L), Vector2(u0, L)]
 			for k in [0, 2, 1, 0, 3, 2]: vert(p[k], ns[k], col, ts[k], 0.0)
@@ -144,13 +163,31 @@ class _B:
 		var mid := base + up * size * 0.5 - Vector3.UP * bend * 0.3
 		var tip := base + up * size - Vector3.UP * bend
 		var p := [base - h, base + h, mid + h, mid - h, tip + h, tip - h]
+		if layered and cell < 4:
+			# Twist the tip and fold the middle plane. The same twelve indices
+			# describe the curved spray and keep grazing-angle silhouettes irregular.
+			var folded := side.rotated(up, (ph - .5) * 1.0) * size * .5
+			var ridge := up.cross(side) * size * (.055 + .08 * ph)
+			p = [base - h * .62, base + h * .62, mid + h + ridge, mid - h + ridge, tip + folded * .82, tip - folded * .82]
+			if ph > .5:
+				var previous := u0.x
+				u0.x = u1.x
+				u1.x = previous
 		var t := [Vector2(u0.x, u1.y), Vector2(u1.x, u1.y), Vector2(u1.x, (u0.y + u1.y) * 0.5), Vector2(u0.x, (u0.y + u1.y) * 0.5), Vector2(u1.x, u0.y), Vector2(u0.x, u0.y)]
 		var fn := up.cross(side).normalized()
 		var ns := []
 		for q in p:
 			var s: Vector3 = ((q - ctr) / squash).normalized()
 			ns.append((s * 0.8 + fn * 0.2 * signf(fn.dot(s) + 1e-3)).normalized())
-		for k in [0, 1, 2, 0, 2, 3, 3, 2, 4, 3, 4, 5]: vert(p[k], ns[k], col, t[k], ph)
+		var tint := col
+		if layered and cell < 4:
+			# Occlusion of dense inner twigs is baked per card. Outer growth
+			# catches more skylight, especially near the upper canopy.
+			var radial := ((mid - ctr) / squash).length()
+			var exposure := clampf(.52 * radial + .25 * (mid.y - ctr.y) / squash.y + .22, 0, 1)
+			var value := lerpf(.68, 1.08, exposure)
+			tint = Color(col.r * value * lerpf(.94, 1.045, ph), col.g * value, col.b * value * lerpf(1.11, 1.0, exposure), 1)
+		for k in [0, 1, 2, 0, 2, 3, 3, 2, 4, 3, 4, 5]: vert(p[k], ns[k], tint, t[k], ph)
 
 	func mesh() -> ArrayMesh:
 		var arr := []; arr.resize(Mesh.ARRAY_MAX)
@@ -169,6 +206,7 @@ static func _build(kind: int) -> Mesh:
 	var s: Dictionary = spec(kind)
 	var rng := RandomNumberGenerator.new(); rng.seed = 4242 + kind * 97
 	var B := _B.new()
+	B.layered = GameEdition.restricted()
 	var cr: Array = s.crown
 	var ctr := Vector3(0, float(cr[0]), 0)
 	var squash := Vector3(float(cr[1]), float(cr[2]), float(cr[1]))
@@ -192,8 +230,9 @@ static func _build(kind: int) -> Mesh:
 				var rise := rng.randf_range(0.35, 0.8) if not umbrella else rng.randf_range(0.1, 0.25)
 				var end := ctr + Vector3(out.x * squash.x * 0.62, (rise - 0.3) * squash.y * (1.0 if not umbrella else 2.0), out.z * squash.z * 0.62)
 				if umbrella: end.y = ctr.y + rng.randf_range(-0.2, 0.25)
-				var mid := crotch.lerp(end, 0.5) + Vector3(0, 0.25 * (end.y - crotch.y), 0)
-				B.tube(crotch, mid, tr * 0.5, tr * 0.32, 5, bark)
+				var origin := crotch * (.76 + .24 * fposmod(float(i) * .618, 1)) if B.layered else crotch
+				var mid := origin.lerp(end, 0.5) + Vector3(0, 0.25 * (end.y - origin.y), 0)
+				B.tube(origin, mid, tr * 0.5, tr * 0.32, 5, bark)
 				B.tube(mid, end, tr * 0.32, tr * 0.12, 5, bark)
 				tips.append(end)
 				# rameaux : de la charpentière vers la périphérie
@@ -207,6 +246,13 @@ static func _build(kind: int) -> Mesh:
 			for i in n:
 				# point sur la coque du houppier (rayon relatif 0,55-1), biaisé vers les extrémités des rameaux
 				var d := Vector3(rng.randf_range(-1, 1), rng.randf_range(-1, 1), rng.randf_range(-1, 1))
+				if B.layered:
+					# Draw uniformly on the sphere. Normalizing a point in a cube
+					# concentrates cards on eight diagonals and creates pointed lobes.
+					var azimuth := TAU * rng.randf()
+					var height := d.y
+					var horizontal := sqrt(maxf(0.0, 1.0 - height * height))
+					d = Vector3(horizontal * cos(azimuth), height, horizontal * sin(azimuth))
 				if umbrella: d.y *= 0.45
 				if d.length() < 0.2: d = Vector3.UP
 				d = d.normalized()
@@ -214,8 +260,16 @@ static func _build(kind: int) -> Mesh:
 					var tp: Vector3 = tips[i % tips.size()]
 					d = ((tp - ctr) / squash).normalized().lerp(d, 0.35).normalized()
 				var rr := rng.randf_range(0.6, 0.95) if i % 4 != 0 else rng.randf_range(0.25, 0.55)
+				if B.layered:
+					# Rounded masses grow at the terminus of each parent limb.
+					# Alternating outer lobes and channels break the ellipsoid.
+					var azimuth := atan2(d.z, d.x)
+					rr *= 1.0 + .11 * sin(azimuth * 3.0 + kind + d.y * 1.7) + .065 * cos(azimuth * 5.0 - d.y * 2.2)
 				var p := ctr + d * squash * rr
 				var up := (d * Vector3(1, 0.7, 1) + Vector3.UP * 0.25).normalized()
+				if B.layered and not umbrella:
+					var outward := Vector3(d.x, 0, d.z).normalized()
+					up = (outward + Vector3.UP * clampf(up.y, -.46, .72)).normalized()
 				var base := p - up * size * 0.45
 				B.card(base, up, _rand_perp(up, rng), size * rng.randf_range(0.8, 1.15), cell, ctr, squash, leaf, rng.randf())
 		"cone":

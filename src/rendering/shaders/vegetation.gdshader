@@ -13,6 +13,8 @@ render_mode cull_disabled, depth_draw_opaque;
 // Atlas en espace d'affichage (sRGB) : converti une seule fois par pbr_albedo, comme les couleurs de sommet.
 uniform sampler2D foliage_tex : filter_linear_mipmap_anisotropic, repeat_disable;
 uniform bool impostor = false;
+// Authored Angers tile materials inherit this default; procedural France sets it explicitly.
+uniform bool layered_crown = true;
 uniform float lod_near = 230.0;
 uniform float lod_overlap = 6.0;
 uniform float wind_strength = 0.14;
@@ -31,7 +33,7 @@ uniform float night_fill = 0.28;
 
 varying float v_var;
 varying float v_kind;     // 0 écorce, 0,25 écorce desquamée, 1 feuillage
-varying vec3 v_obj;
+varying float v_distance;
 
 float h11(float p) { return fract(sin(p * 91.345) * 47453.5453); }
 float h21(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -46,7 +48,17 @@ void vertex() {
 	float d = distance(org.xz, cam.xz);
 	v_var = h21(org.xz * 0.37);
 	v_kind = COLOR.a;
-	v_obj = VERTEX;
+	v_distance = d;
+	// Persistent asymmetry across a street row, including the distant quad.
+	// Keep the root and measured height fixed.
+	if (layered_crown) {
+		float crown = UV2.x * UV2.x;
+		VERTEX.x += (v_var - 0.5) * min(0.65, VERTEX.y * 0.15) * crown;
+		if (impostor) {
+			if (v_var > 0.5) UV.x = (floor(UV.x * 4.0) + 0.5) * 0.5 - UV.x;
+			UV.y = UV.y * 0.5 + 0.5 * step(0.5, fract(v_var * 2.0));
+		}
+	}
 	bool hide = impostor ? (d < lod_near) : (d > lod_near + lod_overlap);
 	if (hide) {
 		VERTEX = vec3(0.0);
@@ -101,12 +113,23 @@ void fragment() {
 		float lum = dot(col, vec3(0.3, 0.59, 0.11));
 		col = mix(col, vec3(lum * 1.55, lum * 1.05, lum * 0.35), aut);
 		col *= albedo_mul;
-		if (impostor) col *= 0.78;   // silhouette pré-éclairée : pas de double éclaircissement
+		if (impostor) col *= layered_crown ? 1.06 : 0.78;   // silhouette pré-éclairée : pas de double éclaircissement
 		if (!FRONT_FACING && !impostor) NORMAL = -NORMAL;   // normales sphériques : pas de retournement face arrière
+		if (layered_crown && !impostor) {
+			// Waxy lit surfaces catch a softer highlight than the shaded
+			// underside. The rain uniform follows the same weather as the rails.
+			float exposure = smoothstep(0.16, 0.55, t.g);
+			float film = wet * (0.45 + 0.55 * exposure);
+			rough = mix(leaf_roughness + 0.08 - 0.15 * exposure, 0.43, film);
+			col *= 1.0 - 0.12 * film;
+		}
 		BACKLIGHT = pbr_albedo(col, OUTPUT_IS_SRGB) * translucency;
 		SPECULAR = leaf_specular;
 	}
-	ALPHA_SCISSOR_THRESHOLD = alpha_cut;
+	// Preserve fine twig coverage after mip filtering. Applying the correction
+	// to foliage only keeps bark, nearby silhouettes and the sky gaps crisp.
+	float coverage = layered_crown && v_kind > 0.5 ? smoothstep(25.0, 145.0, v_distance) * 0.12 : 0.0;
+	ALPHA_SCISSOR_THRESHOLD = alpha_cut - coverage;
 	EMISSION = pbr_albedo(col, OUTPUT_IS_SRGB) * night_fill * night;
 	ALBEDO = pbr_albedo(col, OUTPUT_IS_SRGB);
 	ROUGHNESS = rough;

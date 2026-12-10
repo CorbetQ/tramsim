@@ -4,16 +4,15 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://6st5w20bhl0m"
 path.s3tc="res://.godot/imported/impostors_1k.png-98cf90a16f588fa85e265bfe46b916f4.s3tc.ctex"
-path.etc2="res://.godot/imported/impostors_1k.png-98cf90a16f588fa85e265bfe46b916f4.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"imported_formats": ["s3tc_bptc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/vegetation/impostors_1k.png"
-dest_files=["res://.godot/imported/impostors_1k.png-98cf90a16f588fa85e265bfe46b916f4.s3tc.ctex", "res://.godot/imported/impostors_1k.png-98cf90a16f588fa85e265bfe46b916f4.etc2.ctex"]
+dest_files=["res://.godot/imported/impostors_1k.png-98cf90a16f588fa85e265bfe46b916f4.s3tc.ctex"]
 
 [params]
 

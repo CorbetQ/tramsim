@@ -37,6 +37,22 @@ func _init() -> void:
 	check(vm.shader.resource_path.ends_with("vegetation.gdshader") and im.shader == vm.shader, "matériau végétation dédié")
 	check(float(vm.get_shader_parameter("translucency")) > 0.0, "feuillage translucide (fiche vegetation_cartes)")
 	check(vm.get_shader_parameter("foliage_tex") is Texture2D and (vm.get_shader_parameter("foliage_tex") as Texture2D).get_width() == 2048, "atlas de rameaux 2048 (PC)")
+	if GameEdition.restricted():
+		# Check the actual shipped tile. Its materials are serialized in the SCN,
+		# independently from the procedural Vegetation.material() object.
+		var tile_scene := load("res://data/angers_map_3d/city/0_0.scn") as PackedScene
+		var tile := tile_scene.instantiate()
+		var near := tile.find_child("veg_near_0", true, false) as MultiMeshInstance3D
+		var far := tile.find_child("veg_far_0", true, false) as MultiMeshInstance3D
+		check(near != null and far != null, "tuile précalculée : arbre détaillé et lointain")
+		if near != null and far != null:
+			var baked_material := far.material_override as ShaderMaterial
+			var atlas := baked_material.get_shader_parameter("foliage_tex") as Texture2D
+			check(atlas != null and atlas.get_size() == Vector2(1024,1024), "tuile précalculée : deux silhouettes rendues par essence")
+			var measured := Vegetation.mesh(0).get_aabb()
+			check(near.multimesh.mesh.get_aabb().is_equal_approx(measured), "tuile précalculée : houppier identique au maillage métrique")
+			check(far.multimesh.mesh.get_aabb().is_equal_approx(Vegetation.impostor_mesh(0).get_aabb()), "tuile précalculée : cadrage des silhouettes adapté")
+		tile.free()
 	Vegetation.set_mobile(true)
 	check((vm.get_shader_parameter("foliage_tex") as Texture2D).get_width() == 1024 and (im.get_shader_parameter("foliage_tex") as Texture2D).get_width() == 512, "Mobile : atlas 1024, imposteurs 512")
 	Vegetation.set_mobile(false)

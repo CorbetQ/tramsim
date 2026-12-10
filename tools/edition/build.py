@@ -335,6 +335,8 @@ def stage(root: Path, output: Path, platform: str) -> dict:
                 continue
             if folder == "data" and len(parts) > 2 and parts[1] in CITY_DIRS and not angers_key(path.stem.split(".")[0]):
                 continue
+            if relative.startswith("assets/textures/vegetation/france_"):
+                continue
             if platform == "mobile" and relative.startswith("assets/textures/pbr/") and path.name.endswith("_2k.jpg"):
                 continue
             if platform == "mobile" and relative == "data/station_models/angers_foch/angers_maison_bleue_lod0.glb":

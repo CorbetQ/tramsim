@@ -5,10 +5,10 @@ Entrées : feuilles scannées CC0 ambientCG (LeafSet024, LeafSet027, LeafSet019,
 `--fetch` dans un cache hors dépôt. Tout le reste (rameaux, palmes, graminées, imposteurs, decals) est généré ici.
 
 Sorties (assets/textures/vegetation/) :
-- foliage_{2k,1k}.png  : atlas 4 x 2 de cartes de rameaux RGBA (alpha découpé) :
+- france_foliage_{2k,1k}.png  : atlas 4 x 2 de cartes de rameaux RGBA (alpha découpé) :
   0 tilleul, 1 platane/érable (feuilles lobées), 2 marronnier (feuilles palmées), 3 pin (aiguilles),
   4 palme, 5 graminées, 6 vivaces fleuries, 7 haie (petites feuilles denses) ;
-- impostors_{1k,512}.png : atlas 4 x 2 de silhouettes d'arbres (imposteurs lointains) :
+- france_impostors_{1k,512}.png : atlas 4 x 2 de silhouettes d'arbres (imposteurs lointains) :
   0 tilleul, 1 conifère, 2 érable, 3 pin parasol, 4 palmier, 5 peuplier, 6 platane, 7 marronnier ;
 - decal_{grime,oil,manhole,patch}.png (512², albédo RGBA) + decal_manhole_n.png (normale OpenGL) : salissure,
   tache d'huile, plaque d'égout, rapiéçage d'enrobé et marquage usé (Decal Godot, Forward+/Mobile).
@@ -291,8 +291,8 @@ def main():
     atlas = Image.new("RGBA", (4 * CELL, 2 * CELL))
     for i, c in enumerate(cells):
         atlas.paste(c, ((i % 4) * CELL, (i // 4) * CELL))
-    atlas.save(os.path.join(OUT, "foliage_2k.png"), optimize=True)
-    atlas.resize((2 * CELL, CELL), Image.LANCZOS).save(os.path.join(OUT, "foliage_1k.png"), optimize=True)
+    atlas.save(os.path.join(OUT, "france_foliage_2k.png"), optimize=True)
+    atlas.resize((2 * CELL, CELL), Image.LANCZOS).save(os.path.join(OUT, "france_foliage_1k.png"), optimize=True)
     small = [c.resize((128, 128), Image.LANCZOS) for c in cells]
     imp = Image.new("RGBA", (4 * 256, 2 * 256))
     species = json.load(open(SPECIES))["species"]
@@ -300,8 +300,8 @@ def main():
         k = sp["imp"]
         if k >= 0:
             imp.paste(bleed(impostor(sp, small, rng).resize((256, 256), Image.LANCZOS)), ((k % 4) * 256, (k // 4) * 256))
-    imp.save(os.path.join(OUT, "impostors_1k.png"), optimize=True)
-    imp.resize((512, 256), Image.LANCZOS).save(os.path.join(OUT, "impostors_512.png"), optimize=True)
+    imp.save(os.path.join(OUT, "france_impostors_1k.png"), optimize=True)
+    imp.resize((512, 256), Image.LANCZOS).save(os.path.join(OUT, "france_impostors_512.png"), optimize=True)
     al, nm = decals(rng)
     for i, n in enumerate(["grime", "oil", "manhole", "patch"]):
         box = ((i % 2) * 512, (i // 2) * 512, (i % 2) * 512 + 512, (i // 2) * 512 + 512)
