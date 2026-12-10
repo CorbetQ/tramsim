@@ -161,8 +161,8 @@
   "frozen_inputs": [
     {
       "path": "data/free/angers.json",
-      "sha256": "42018386368030b1dc6d7ec4fb727b65b8745275358707f84fcd89393fb26331",
-      "bytes": 670979
+      "sha256": "8b90406c84999cda987096675488dc66e970b914b3aaea11f63deadfd49c1cad",
+      "bytes": 671425
     },
     {
       "path": "data/networks/angers_a.json",

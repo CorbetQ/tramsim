@@ -24,6 +24,14 @@ def enrich(path,osm):
  for n in nodes.values():
   t=n.get('tags',{})
   if t.get('railway')=='tram_stop' or t.get('public_transport')=='stop_position' and t.get('tram')=='yes':named.setdefault(fold(t.get('name','')),[]).append(n)
+ # The bundled GTFS uses 1BBCA for both directions. The southern arrival
+ # track has its own surveyed Irigo stop 3BBCA and is reached from Beaussier.
+ if d.get('geometry_kind')=='physical' and d.get('source_id')=='angers' and not any(s.get('stop_id')=='3BBCA' for s in d['stations']):
+  arrival=next((node for node in named.get(fold('Belle-Beille Campus'),[]) if node.get('tags',{}).get('ref:Irigo')=='3BBCA'),None)
+  if arrival:
+   pt=Point(p(arrival));j=int(tree.nearest(pt))
+   d['stations'].append(dict(name='Belle-Beille Campus',stop_id='3BBCA',edge=edges[j]['id'],offset=round(lines[j].project(pt)/lines[j].length*edges[j]['length'],3),
+    dwell_s=20,lines=['B','C'],turnback=True,direction=1,snap_m=round(lines[j].distance(pt),3)))
  moved=0
  for s in d['stations']:
   i=next((i for i,e in enumerate(edges) if e['id']==s['edge']),None)

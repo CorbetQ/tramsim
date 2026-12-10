@@ -1,0 +1,26 @@
+# Carte embarquée d’Angers
+
+Les tuiles urbaines, les voies, les quais et l’horizon sont compilés à la production et versionnés avec le projet. À l’exécution, le jeu lit ces scènes sur le disque par secteur. Les graphes et les données altimétriques servent aux fonctions de simulation, dont le suivi de voie, la signalisation et la hauteur au sol.
+
+| Couche | Contenu livré |
+|---|---|
+| Ville | 535 tuiles de 400 × 400 m, dont 262 tuiles périphériques allégées |
+| Relief | Terrain préparé à partir du MNT, avec 568 306 triangles dans la couche détaillée source et un horizon à pas de 100 m |
+| Bâti | 56 412 bâtiments répertoriés dans l’extrait BD TOPO, hauteurs et teintes de couverture selon disponibilité |
+| Voie | 326 secteurs sur le graphe physique et 124 sur les trois graphes commerciaux |
+| Stations | 42 stations et dépôt Raymond-Perron, avec mobilier spécifique à Élysée, Farcy et Le Quai |
+
+L’extrait urbain et le terrain portent la date du 19 novembre 2026. La métadonnée de terrain indique une couverture MNT LiDAR de 99,7 % des échantillons concernés. Les abords détaillés suivent le corridor de transport. Les textures types, les vitrines et les feuillages interprètent la géométrie disponible. Les deux extraits MNT à 50 cm contrôlés indépendamment au centre-ville sont documentés dans [le rapport LiDAR](LIDAR-PILOT.md).
+
+## Recompiler la carte avec Godot 4.6.3
+
+Depuis la racine du dépôt, après import du projet, exécuter dans un environnement graphique (OpenGL suffit). L’éditeur utilise le rendu pour relire les textures de sol assemblées.
+
+```bash
+godot --path . --rendering-method gl_compatibility -s tools/edition/bake_angers_map.gd -- all
+godot --headless --path . -s tools/edition/bake_angers_stations.gd
+python tools/edition/map_inventory.py
+godot --headless --path . -s tests/test_angers_baked_map.gd
+```
+
+Le catalogue enregistre les empreintes des couches sources, des secteurs et des ressources partagées. Le contrôle charge chaque scène de ville et de voie avec le moteur, puis vérifie la correspondance avec les clés de tuiles de la couche géographique. Les stations ont leur propre [catalogue](../../data/station_models/angers_2027/baked/angers_stations.json).
