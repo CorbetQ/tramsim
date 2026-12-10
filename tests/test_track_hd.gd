@@ -42,5 +42,33 @@ func _init() -> void:
 	for q in g2.quads: if CityScene._Arrays.mat_id((q[4] as Color).a) == 10.0: has_c = true
 	check(has_c, "dalle béton de plateforme (M_CONCRETE)")
 	check(TrackView.detail_range() > 0.0, "portée du LOD proche %.0f m" % TrackView.detail_range())
+	# Reopen the Farcy rail sector through the same stream entry point as the packaged game.
+	var view := LineView.new()
+	view.net = NetworkLoader.new()
+	view.net.meta.id = "angers_libre"
+	view.baked_infrastructure = true
+	var edge := "osm:890151132:0"
+	var sector := Node3D.new()
+	view.add_child(sector)
+	view.sectors[edge] = sector
+	view._ensure_track_sector(edge)
+	var finish := Materials.angers_rail()
+	var holder: Node3D = view._track_nodes[edge]
+	var base: MeshInstance3D
+	var cells := 0
+	var equipment := 0
+	for child in holder.get_children():
+		if not child is MeshInstance3D: continue
+		if base == null:
+			base = child
+		elif str(child.name).begins_with("rail_ri"):
+			if child.material_override == finish: cells += 1
+		elif child.material_override != finish:
+			equipment += 1
+	check(base != null and base.material_override == finish, "dalle précalculée de Farcy reliée au matériau de voie")
+	check(cells > 0 and equipment > 0, "profils Ri60 détaillés et matériel aérien distincts")
+	for sampler in ["track_grain", "track_concrete", "farcy_crossing"]:
+		check(finish.get_shader_parameter(sampler) is Texture2D, "texture de voie embarquée " + sampler)
+	view.free()
 	print("TOTAL_ECHECS|%d" % fails)
 	quit(1 if fails > 0 else 0)
