@@ -319,7 +319,7 @@ static func _car_body(S, length_: float, half_width: float) -> void:
 		for side in [-1,1]:
 			ring.append_array([Vector3(side*(width-.105),h,z),Vector3(side*(width-.025),h+.017,z),Vector3(side*width,lerpf(h+.017,shoulder,.77),z),Vector3(side*(width-.055),shoulder,z),Vector3(side*width*.73,shoulder+.031,z)])
 		if previous.is_empty():
-			S.quad(ring[1],ring[3],ring[8],ring[6],TINT,-1)
+			for j in 4: S.quad(ring[j],ring[j+1],ring[j+6],ring[j+5],TINT,-1)
 		else:
 			for side_offset in [0,5]:
 				for layer in 4:
@@ -327,7 +327,7 @@ static func _car_body(S, length_: float, half_width: float) -> void:
 					S.quad(previous[j],previous[j+1],ring[j+1],ring[j],_c("#34393c") if layer==0 else TINT,-1)
 			S.quad(previous[4],previous[9],ring[9],ring[4],TINT,-1)
 		previous=ring
-	S.quad(previous[1],previous[3],previous[8],previous[6],TINT,-1)
+	for j in 4: S.quad(previous[j],previous[j+1],previous[j+6],previous[j+5],TINT,-1)
 
 static func _car_glass(S, low_a: Vector3, low_b: Vector3, high_b: Vector3, high_a: Vector3) -> void:
 	# Keep the glazing in the plain-material range. The world shader reserves
@@ -373,10 +373,17 @@ static func _car_detail(S, estate: bool) -> void:
 		_bx(S,Vector3(side*(hw+.047),1.084,front-.24),Vector3(.145,.076,.155),_c("#393e42"))
 		for wz in [-length_*.30,length_*.30]:_wheel(S,Vector3(side*(hw-.126),.33,wz),.33,.205)
 		for end in [-1,1]:
-			var lamp_color := _c("#cadde3") if end>0 else _c("#b73137")
+			var lamp_color := _c("#b5c9d1") if end>0 else _c("#a42b32")
 			var z: float = end*length_*.5
-			_bx(S,Vector3(side*(hw-.30),.713,z+end*.015),Vector3(.32,.096,.034),lamp_color)
-			_bx(S,Vector3(side*(hw-.15),.75,z-end*.12),Vector3(.029,.087,.19),lamp_color)
+			var edge_z: float = z+end*.009
+			var inner := Vector3(side*(hw*.46),.693,edge_z)
+			var corner := Vector3(side*(hw-.185),.726,edge_z)
+			var tip := Vector3(side*(hw-.130),.76,z-end*.175)
+			var upper := Vector3.UP*(.086 if end>0 else .118)
+			S.quad(inner,corner,corner+upper,inner+upper*.73,lamp_color,-1)
+			S.quad(corner,tip,tip+upper*.55,corner+upper,lamp_color,-1)
+			S.quad(inner+upper*.64,corner+upper*.82,corner+upper,inner+upper*.73,_c("#e6ebe7") if end>0 else _c("#d74a4a"),-1)
+
 	var flip := Vector3(-1,1,1)
 	_car_glass(S,glass_front,glass_front*flip,roof_b*flip,roof_b)
 	_car_glass(S,glass_back*flip,glass_back,roof_a,roof_a*flip)
@@ -388,6 +395,9 @@ static func _car_detail(S, estate: bool) -> void:
 		var z: float = end*(length_*.5+.05)
 		_bx(S,Vector3(0,.505,z),Vector3(.45,.095,.013),_c("#d8dcde"))
 		_bx(S,Vector3(-.198,.505,z+end*.009),Vector3(.033,.095,.007),_c("#426386"))
+	# UV2 height separates prop surfaces from the world shader's ground treatment.
+	S.rel.resize(S.count())
+	S.rel.fill(1.0)
 
 static func _build_detail(kind: int) -> Mesh:
 	var S := CityScene._Arrays.new()

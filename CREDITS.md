@@ -218,6 +218,8 @@ Bibliothèque `data/materials` : tableaux de textures `assets/textures/pbr/{albe
 
 Végétation réaliste (refonte P3) : atlas de cartes de rameaux et imposteurs `assets/textures/vegetation/{foliage_2k,foliage_1k,impostors_1k,impostors_512}.png`, composés par `tools/models/props/build_vegetation_textures.py` à partir de feuilles scannées **ambientCG** (https://ambientcg.com), domaine public **CC0 1.0** (https://docs.ambientcg.com/license/) : [LeafSet024](https://ambientcg.com/view?id=LeafSet024), [LeafSet027](https://ambientcg.com/view?id=LeafSet027), [LeafSet019](https://ambientcg.com/view?id=LeafSet019), [LeafSet009](https://ambientcg.com/view?id=LeafSet009). Rameaux, palmes, graminées, vivaces, silhouettes et decals de voirie (`decal_*.png`) : générés, sans source externe.
 
+L’édition Angers 2027 réassemble ces scans à l’échelle des rameaux dans `tools/models/props/angers_canopy_atlas.py`. Les deux silhouettes distantes de chaque essence sont des vues orthographiques des maillages du jeu, produites par `tools/models/props/bake_angers_impostors.gd`. Les textures `france_*.png` conservent les compositions de la refonte P3.
+
 
 ### Catalogue, kits de caisses et correction des portes
 
