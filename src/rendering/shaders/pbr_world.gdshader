@@ -16,6 +16,7 @@ render_mode cull_disabled;
 #include "res://src/rendering/shaders/pbr_common.gdshaderinc"
 #include "res://src/rendering/shaders/pbr_textures.gdshaderinc"
 #include "res://src/rendering/shaders/angers_street_fronts.gdshaderinc"
+#include "res://src/rendering/shaders/angers_track.gdshaderinc"
 
 // PBR par identifiant de matériau (index = M_*), posés par PbrMaterials.apply_world depuis data/materials/*.json
 // (champ world_id) ; Godot n'accepte pas de valeur par défaut sur un tableau d'uniformes.
@@ -106,6 +107,7 @@ float legacy_id(float a) {
 }
 
 void vertex() {
+	track_quad = angers_track ? track_corner(VERTEX_ID) : vec2(0.0);
 	if (instance_tint && COLOR.r > 0.99 && COLOR.g < 0.01 && COLOR.b > 0.99) COLOR.rgb = INSTANCE_CUSTOM.rgb;
 	if (UV2.x >= 0.5) {
 		mat_id = floor(UV2.x);
@@ -285,7 +287,8 @@ void fragment() {
 	vec3 flat_n = NORMAL;
 	if (tex) NORMAL = pbr_tex_normal(t_nts, tT, tB, wn, VIEW_MATRIX);
 	// Sol végétal lissé : masque de tuile filtré + contour irrégulier (bruit métrique), sur le sol nu seulement.
-	if (veg_inv_size > 0.0 && vertical < 0.5 && v_h < 0.6 && (id == M_PLAIN || id == M_VEG)) {
+	bool tint_ground = id == M_VEG || (id == M_PLAIN && !(angers_street && facade_seed == 11.0));
+	if (veg_inv_size > 0.0 && vertical < 0.5 && v_h < 0.6 && tint_ground) {
 		float m = texture(veg_mask, v_local * veg_inv_size).r;
 		float edge = (noise2(xz * 0.6) - 0.5) * 0.25 + (noise2(xz * 0.13) - 0.5) * 0.2;
 		float k = smoothstep(0.38, 0.62, m + edge);
@@ -296,7 +299,7 @@ void fragment() {
 		ALBEDO = mix(ALBEDO, grass, k);
 	}
 	// Ground colour in the Angers city frame, sampled before dynamic weather.
-	if (aerial_uv.z > 0.0 && vertical < 0.5 && v_h < 0.6 && (id == M_PLAIN || id == M_VEG)) {
+	if (aerial_uv.z > 0.0 && vertical < 0.5 && v_h < 0.6 && tint_ground) {
 		vec3 photo = texture(aerial, aerial_uv.xy + v_local * aerial_uv.zw).rgb;
 		ALBEDO = mix(ALBEDO, photo * albedo_scale, 0.64);
 	}
@@ -429,6 +432,11 @@ void fragment() {
 			EMISSION = mix(EMISSION,room * lit_col * (0.032+1.05*on*lvl*night)*pane,win*detail_k);
 			ROUGHNESS = mix(ROUGHNESS,mix(0.58,0.10,pane),win*detail_k);
 		}
+	}
+	// Only the two track meshes use the non-indexed quad convention.
+	if (angers_track) {
+		track_surface(id, v_world, dpx, dpy, track_quad, dFdx(track_quad), dFdy(track_quad),
+			px, flat_n, VIEW_MATRIX, ALBEDO, ROUGHNESS, METALLIC, SPECULAR, AO, NORMAL);
 	}
 	// météo (P4) : chaussée mouillée, flaques, neige ; ni lumineux, ni vitrines, ni façades (faces verticales exclues)
 	if (wet + snow > 0.001 && id != M_LIGHT && id != M_SHOP) {

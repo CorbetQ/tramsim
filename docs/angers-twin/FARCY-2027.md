@@ -16,6 +16,8 @@ Les emprises des quais et des abris proviennent des polygones OpenStreetMap rapp
 
 Le cache final contient 67 instances du nouvel abri, 134 points de lumière sous ces toitures, 67 bandes podotactiles et 14 massifs de vivaces. La toiture du modèle source mesure 8,30 × 2,70 m. Chaque placement reprend les dimensions en plan de son emprise. Le niveau proche garde les assises rainurées et les profilés, le modèle éloigné prend le relais à 75 m. Au-delà de 295 m, le mobilier modulaire cède la place au décor urbain. Les modèles particuliers du Ralliement, de Foch et des stations vitrées conservent leur architecture.
 
+Les rails de la carte embarquée utilisent les profils Ri60 du maillage précalculé. Le champignon présente une bande de roulement polie, des rives oxydées et une rugosité distincte du fond de gorge et du joint élastique. Le béton désactivé reçoit les cartes de couleur et de rugosité du scan CC0 *Gravel Concrete 04* repris depuis la scène Blender de Farcy. Les stries dans le sens de roulement et le grain du mastic proviennent du générateur du projet. Les traces latérales diffèrent entre voies en enrobé, en pavés, sur longrines gazonnées et en dalle coulée. Les mipmaps atténuent les petits détails avec la distance. [Scan Poly Haven](https://polyhaven.com/a/gravel_concrete_04) · [Générateur de grain](../../tools/materials/build_angers_track_grain.py)
+
 ## Onze cadrages comparés
 
 Les scènes du fichier `Citadis_Farcy_proportions.blend` fournissent les positions, directions de visée, focales, décentrements et formats de onze caméras. Dans Godot, la pose passe dans le repère de la caisse effectivement articulée sur la voie. Les caméras physiques utilisent un capteur horizontal de 36 mm. Les images du quai mesurent 1 440 × 1 120 px. Les images intérieures mesurent 1 440 × 941 px. Les planches ci-dessous conservent ce rapport d’image pour les deux colonnes.
@@ -36,7 +38,7 @@ Depuis la racine du dépôt, ces commandes régénèrent le mobilier, l’affich
 blender -b -P tools/models/build_angers_shelter.py
 python tools/models/build_angers_network_poster.py
 godot --headless --editor --path . --import
-godot --headless --path . -s tools/edition/bake_angers_stations.gd
+godot --path . --rendering-method gl_compatibility -s tools/edition/bake_angers_stations.gd
 godot --headless --path . -s tests/test_angers_quays_2027.gd
 godot --headless --path . -s tests/test_night_light_streaming.gd
 ```
@@ -53,3 +55,7 @@ python tools/qa/angers_farcy_comparison.py /chemin/vers/Farcy/rendus build/farcy
 ```
 
 Le contrôle des quais ouvre chacune des 43 scènes et vérifie leur géométrie. Pour Élysée, Farcy et Le Quai, il vérifie aussi la position du mobilier dans ses emprises, les sources lumineuses, le panneau de réseau, le raccord des niveaux de détail et le déchargement après éloignement. Les poses et les empreintes sont conservées dans le [registre des comparaisons](farcy-2027/comparaisons.json).
+
+### Carrefour sud
+
+Les retours de bordure, quatre traversées piétonnes et les séparations de voies ont été tracés sur l’orthophoto IGN (Licence Ouverte 2.0) dans une fenêtre de 180 × 120 m orientée au nord. Le tracé restitue les emprises visibles à la date de la prise de vue. Pour le modifier, éditer les points dans `tools/import/farcy_junction.py`, exécuter ce script avec NumPy, Brotli et Shapely 2.1, puis recuire la tuile de ville (−5, −9). Le script découpe les triangles du terrain à l’altitude existante. Les chaussées et leur peinture sont livrées dans la scène précalculée.

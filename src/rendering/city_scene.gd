@@ -837,6 +837,9 @@ func _build_tile(k: Vector2i) -> Node3D:
 	_decals = []
 	_bld_cells = {}; _old_town = 0.0
 	_tile_origin = Vector2(k.x * tile_m, k.y * tile_m)
+	_crossing_clearances.clear()
+	if city == "angers" and k == Vector2i(-5, -9) and GameEdition.id() == "angers":
+		_crossing_clearances = RoadView.FarcyJunction.parking_exclusions()
 	var seed := hash(k)
 	var ground := Color.from_string(str(style.get("ground", "#cfcac0")), Color.GRAY)
 	# sol : maillage continu relief + voirie (TerrainView / RoadView), sinon grille de relief héritée
@@ -2611,6 +2614,9 @@ func _prop_y(p: Vector2, deck: int) -> float:
 ## Ajoute une instance : `fwd` = avant du modèle (+Z local), `side_x` : +X local tourné vers `fwd` (lampadaires : la
 ## crosse vers la chaussée) au lieu de +Z.
 func _prop(kind: int, p: Vector2, fwd: Vector2, y: float, side_x: bool, col: Color = Color(0.5, 0.5, 0.5)) -> void:
+	if kind == StreetProps.CAR or kind == StreetProps.CAR_BIG:
+		for clearance in _crossing_clearances:
+			if Geometry2D.is_point_in_polygon(p, clearance): return
 	var f := Vector3(fwd.x, 0, fwd.y).normalized()
 	if f == Vector3.ZERO: f = Vector3.FORWARD
 	if side_x: f = f.cross(Vector3.UP)
@@ -2814,6 +2820,7 @@ func density_at(p_net: Vector3) -> int:
 ## Arbres, lampadaires, éléments ponctuels et bâtiments n'y sont pas posés.
 const TRACK_KEEP := 4.2
 var _keepout: TrackView.KeepOut = null
+var _crossing_clearances: Array[PackedVector2Array] = []
 var _tile_origin := Vector2.ZERO
 ## Rayon de houppier des modèles d'arbres (échelle 1), par essence.
 const CROWN_R := [2.6, 2.3, 1.9, 3.4, 3.0, 1.1, 3.6, 1.4, 0.5, 0.5]

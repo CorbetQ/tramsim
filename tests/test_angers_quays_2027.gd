@@ -22,6 +22,35 @@ func _packing() -> void:
 		_check(not node.find_children("*", "GeometryInstance3D", true, false).is_empty(), "cache vide " + id)
 		node.free()
 
+func _check_farcy_gardens(site: StationIdentityView, station: Node3D) -> void:
+	var garden := station.get_node_or_null("JardinsFarcy")
+	_check(garden != null, "Farcy : jardins précalculés")
+	if garden == null: return
+	var survey: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/station_models/angers_2027/angers_farcy_gardens.json"))
+	_check(garden.get_meta("traced_plots", 0) == survey.plots.size(), "Farcy : emprises du relevé")
+	var footprints: Array[PackedVector2Array] = []
+	for platform in site._platforms.farcy:
+		var footprint := PackedVector2Array()
+		for q in platform.pts: footprint.append(Vector2(q[0], q[1]))
+		footprints.append(footprint)
+	var canopy_count := 0
+	var border_count := 0
+	for batch in garden.find_children("Plantation_*", "MultiMeshInstance3D", false, false):
+		var count_: int = batch.multimesh.instance_count
+		if Vegetation.has_impostor(int(str(batch.name).get_slice("_",1))):
+			canopy_count += count_
+		else:
+			border_count += count_
+		# The dummy backend cannot read per-instance transforms. On a rendering
+		# backend inspect the actual buffer restored from the packed station.
+		if DisplayServer.get_name() == "headless": continue
+		_check(batch.multimesh.buffer.size() == count_ * 12, "Farcy : matrices d’instance embarquées")
+		for i in count_:
+			var p: Vector3 = batch.global_transform * batch.multimesh.get_instance_transform(i).origin
+			for footprint in footprints:
+				_check(not Geometry2D.is_point_in_polygon(Vector2(p.x,p.z), footprint), "Farcy : plantation sur le quai")
+	_check(canopy_count == survey.crowns.size() and border_count > 100, "Farcy : couvert arboré et plantations basses")
+
 func _run() -> void:
 	OS.set_environment("TRAMSIM_EDITION","angers")
 	_packing()
@@ -65,6 +94,7 @@ func _run() -> void:
 			var center: Vector2 = baked._baked_centers[id]
 			baked.update_baked(Vector3(center.x,0,center.y),true)
 			var instance: Node3D = baked.owners[id]
+			if id == "farcy": _check_farcy_gardens(baked, instance)
 			var canopy: Dictionary = baked.by_name[StationIdentityView.key(str(instance.get_meta("station_name")))].canopies[0]
 			var model := instance.get_node("AbriIrigo_%d" % int(canopy.platform_way)) as Node3D
 			var lights: PackedVector3Array = instance.get_meta("quay_lights", PackedVector3Array())

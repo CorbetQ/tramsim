@@ -177,6 +177,13 @@ func _ensure_track_sector(id: String) -> void:
 	var holder: Node3D
 	if baked_infrastructure:
 		holder = AngersMap.instance(AngersMap.track_path(str(net.meta.id),id))
+		# Older baked sectors have a generated name on the first world mesh.
+		# The close Ri60 cells follow it, before the catenary and other equipment.
+		var base_found := false
+		for child in holder.get_children():
+			if child is MeshInstance3D and (not base_found or str(child.name).begins_with("rail_ri")):
+				child.material_override = Materials.angers_rail()
+				base_found = true
 		sectors[id].add_child(holder)
 	else:
 		holder = Node3D.new()
@@ -375,9 +382,10 @@ func _track(parent: Node3D, id: String) -> void:
 	TrackView.build(g, pts, o, nature, fallback, paved, float(info.get("gauge_mm", 1435)) / 1000.0, no_skirt if not works.is_empty() else Callable(), ground_at if city != null and city.has_terrain else Callable(), near, tufts)
 	if tufts != null and not tufts.is_empty(): _track_grass(parent, tufts)
 	if geometric: _structures(g, id)
-	_add_geo(parent, g, Materials.building())
+	var rail_material := Materials.angers_rail() if str(net.meta.get("source_id","")) == "angers" and not Engine.has_meta("angers_map_authoring") else Materials.building()
+	_add_geo(parent, g, rail_material)
 	for ng in near.cells.values():   # profil Ri60 (LOD proche, refonte P1)
-		var mn := _add_geo(parent, ng, Materials.building())
+		var mn := _add_geo(parent, ng, rail_material)
 		mn.name = "rail_ri60"; mn.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		mn.visibility_range_end = TrackView.detail_range(); mn.visibility_range_end_margin = 10.0
 

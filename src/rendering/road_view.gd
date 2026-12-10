@@ -16,6 +16,7 @@ extends RefCounted
 ## rives, passages piétons, lignes d'arrêt) sont des décalques posés sur le maillage (altitude exacte du triangle).
 
 const FochGround := preload("res://src/rendering/foch_ground.gd")
+const FarcyJunction := preload("res://src/rendering/angers_farcy_junction.gd")
 const BORDURE := 0.15
 const DECAL := 0.03
 # identifiants de surface (tools/import/road_mesh.py MAT)
@@ -95,6 +96,8 @@ class _Out:
 	var origin := Vector2.ZERO
 	var cut: TrackView.KeepOut
 	var openings := {}
+	var farcy: FarcyJunction
+	var replacing_decals := false
 
 	func emit_triangle(p: Vector3, q: Vector3, r: Vector3, nrm: Vector3, col: Color, id: Vector2) -> void:
 		var fn := (r - p).cross(q - p)
@@ -104,10 +107,14 @@ class _Out:
 		add(p, nrm, col, id); add(q, nrm, col, id); add(r, nrm, col, id)
 
 	func triangle(a: Vector3, b: Vector3, d: Vector3, nrm: Vector3, col: Color, id: Vector2) -> void:
-		if cut == null or cut.cells.is_empty():
+		var polygons: Array
+		if farcy != null and (replacing_decals or roundi(fposmod(id.x, 1.0) * 1024.0) == CURB):
+			polygons = farcy.outside(a, b, d)
+		elif cut == null or cut.cells.is_empty():
 			emit_triangle(a, b, d, nrm, col, id)
 			return
-		var polygons: Array = [PackedVector3Array([a, b, d])]
+		else:
+			polygons = [PackedVector3Array([a, b, d])]
 		if cut != null and not cut.cells.is_empty():
 			var lo := Vector2(minf(a.x, minf(b.x, d.x)), minf(a.z, minf(b.z, d.z))) + origin
 			var hi := Vector2(maxf(a.x, maxf(b.x, d.x)), maxf(a.z, maxf(b.z, d.z))) + origin
@@ -146,6 +153,8 @@ static func build(tv: TerrainView, t: TerrainView.Tile, k: Vector2i, style: Dict
 	var origin := Vector2(k.x, k.y) * tv.tile_m
 	out.origin = origin
 	out.cut = cut
+	if city == "angers" and k == Vector2i(-5,-9) and GameEdition.id() == "angers":
+		out.farcy = FarcyJunction.new()
 	var cols: Array[Color] = []; var ids: Array[Vector2] = []
 	for i in pal.size():
 		var e: Array = pal[i]
@@ -166,7 +175,8 @@ static func build(tv: TerrainView, t: TerrainView.Tile, k: Vector2i, style: Dict
 		fn = fn.normalized()
 		var id := ids[m]
 		if raised: id.y = BORDURE
-		if not finishes.has(i) or not FochGround.draw(finishes[i], t, i, m, a + up, b + up, c + up, fn, cols[m], id, out.triangle):
+		var replaced := out.farcy != null and out.farcy.draw(i,t,a,b,c,fn,m,cols,ids,out.triangle)
+		if not replaced and (not finishes.has(i) or not FochGround.draw(finishes[i], t, i, m, a + up, b + up, c + up, fn, cols[m], id, out.triangle)):
 			out.triangle(a + up, b + up, c + up, fn, cols[m], id)
 		var curb := code >> 5
 		if raised and curb != 0:
@@ -180,6 +190,7 @@ static func build(tv: TerrainView, t: TerrainView.Tile, k: Vector2i, style: Dict
 				var cid := ids[CURB]
 				out.triangle(p, q, q + up, nrm, cols[CURB], cid)
 				out.triangle(p, q + up, p + up, nrm, cols[CURB], cid)
+	out.replacing_decals = out.farcy != null
 	_decals(out, tv, t, k, cols[PAINT], Vector2(M_PLAIN + float(PAINT) / 1024.0, DECAL))
 	return out.mesh()
 

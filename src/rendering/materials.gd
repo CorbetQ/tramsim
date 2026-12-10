@@ -40,6 +40,19 @@ static func building() -> ShaderMaterial:
 		_cache.building = m
 	return _cache.building
 
+## Rail and embedded track slab share one atlas and the current PBR texture profile.
+static func angers_rail() -> ShaderMaterial:
+	if not _cache.has("angers_rail"):
+		var m := ShaderMaterial.new()
+		m.shader = _shader(WORLD_SHADER)
+		PbrMaterials.apply_world(m)
+		m.set_shader_parameter("angers_track",true)
+		m.set_shader_parameter("track_concrete",load("res://assets/textures/angers_2027/voie_beton.webp"))
+		m.set_shader_parameter("track_grain",load("res://assets/textures/angers_2027/voie_grains.png"))
+		m.set_shader_parameter("farcy_crossing",load("res://assets/textures/angers_2027/farcy_traversee.png"))
+		_cache.angers_rail = m
+	return _cache.angers_rail
+
 static func water() -> ShaderMaterial:
 	if not _cache.has("water"):
 		var m := ShaderMaterial.new(); m.shader = _shader("res://src/rendering/shaders/water.gdshader")

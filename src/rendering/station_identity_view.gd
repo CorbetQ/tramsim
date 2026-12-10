@@ -4,6 +4,7 @@ extends Node3D
 ## The platform/track graph is preserved. Model details are culled independently on mobile.
 const HarasFrontage := preload("res://src/rendering/haras_frontage.gd")
 
+const FarcyGardens := preload("res://src/rendering/angers_farcy_gardens.gd")
 const AngersPlanting := preload("res://src/rendering/angers_planting.gd")
 const AngersQuays2027 := preload("res://src/rendering/angers_quays_2027.gd")
 var _atelier_paving: ShaderMaterial
@@ -296,7 +297,10 @@ func build_sites() -> void:
 		var owner := _owner(profile)
 		for canopy in profile.canopies: _canopy(owner, profile, canopy)
 		for surface in profile.get("surfaces", []): _surface(owner, surface)
+		var farcy_gardens: bool = GameEdition.id() == "angers" and profile.id == "farcy"
+		if farcy_gardens: FarcyGardens.build(self, owner, profile)
 		for item in profile.get("furniture", []):
+			if farcy_gardens and item.type == "planter": continue
 			if item.type == "rail_fence" and not profile.platform_ways.is_empty() and FochQuays.boarding_direction(_platforms.get(profile.id, []), int(profile.platform_ways[0])) != Vector2.ZERO:
 				continue # The two surveyed platform back edges now own this guardrail.
 			_item(owner, item)

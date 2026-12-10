@@ -19,6 +19,12 @@ func _save(node: Node3D, id: String) -> bool:
 	return packed.pack(node) == OK and ResourceSaver.save(packed,OUTPUT+"/angers_"+id+".scn",ResourceSaver.FLAG_COMPRESS) == OK
 
 func _bake() -> void:
+	# Godot's dummy renderer drops instance buffers on save. A software OpenGL
+	# display is sufficient to preserve the same transforms as the game.
+	if RenderingServer.get_current_rendering_method() == "dummy" or DisplayServer.get_name() == "headless":
+		printerr("Station bake requires a graphics renderer. Use --rendering-method gl_compatibility, optionally with xvfb-run.")
+		quit(1)
+		return
 	OS.set_environment("TRAMSIM_EDITION","angers")
 	Engine.set_meta("angers_map_authoring",true)
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUTPUT))
@@ -39,15 +45,29 @@ func _bake() -> void:
 	for depot in view.net.meta.get("depots",[]):
 		for building in depot.get("buildings",[]): site.build_depot_building(site,depot,building)
 	site.build_sites()
+	var only := OS.get_cmdline_user_args()
+	var known: Array = site._profiles.map(func(p: Dictionary) -> String: return str(p.id))
+	for requested in only:
+		if requested not in known:
+			printerr("Unknown station: ", requested)
+			quit(1)
+			return
 	var entries := {}
 	for profile in site._profiles:
 		var id := str(profile.id)
+		if not only.is_empty() and id not in only: continue
 		if not site.owners.has(id):
 			# Some terminus stations are entirely handled by a dedicated landmark.
 			var empty := Node3D.new(); empty.name=id; site.add_child(empty); site.owners[id]=empty
 		var owner: Node3D = site.owners[id]
 		if not _save(owner,id): printerr("Saving failed: ",id); quit(1); return
 		entries[id] = [profile.lat,profile.lon]
+	if not only.is_empty():
+		print("BAKED_ANGERS_STATIONS ", entries.keys())
+		view.queue_free()
+		await process_frame
+		quit(0)
+		return
 	var yard := Node3D.new()
 	yard.name = "RaymondPerron"
 	site.add_child(yard)

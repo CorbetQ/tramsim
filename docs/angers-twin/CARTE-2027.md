@@ -20,7 +20,7 @@ Depuis la racine du dépôt, après import du projet, exécuter dans un environn
 
 ```bash
 godot --path . --rendering-method gl_compatibility -s tools/edition/bake_angers_map.gd -- all
-godot --headless --path . -s tools/edition/bake_angers_stations.gd
+godot --path . --rendering-method gl_compatibility -s tools/edition/bake_angers_stations.gd
 python tools/edition/map_inventory.py
 godot --headless --path . -s tests/test_angers_baked_map.gd
 ```
