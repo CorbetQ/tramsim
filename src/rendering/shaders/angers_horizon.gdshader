@@ -2,12 +2,16 @@ shader_type spatial;
 render_mode cull_disabled, specular_disabled;
 uniform sampler2D resident_tiles : filter_nearest, repeat_disable;
 uniform vec2 first_tile;
+uniform sampler2D aerial : source_color, filter_linear_mipmap, repeat_disable;
+uniform vec4 aerial_extent;
+varying vec2 aerial_uv;
 uniform float tile_size = 400.0;
 uniform float near_m = 1150.0;
 uniform float span_m = 380.0;
 varying vec2 tile_position;
 
 void vertex() {
+	aerial_uv = (VERTEX.xz - aerial_extent.xy) / aerial_extent.zw;
 	tile_position = VERTEX.xz / tile_size - first_tile;
 	vec3 world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	vec3 rel = world - CAMERA_POSITION_WORLD;
@@ -26,5 +30,7 @@ void fragment() {
 		if (texelFetch(resident_tiles, cell, 0).r > 0.5) { discard; }
 	}
 	ALBEDO = COLOR.rgb * 0.8;
+	vec2 rim = min(aerial_uv, 1.0 - aerial_uv);
+	ALBEDO = mix(ALBEDO, texture(aerial, aerial_uv).rgb * 0.8, 0.85 * smoothstep(0.0, 0.016, min(rim.x, rim.y)));
 	ROUGHNESS = 1.0;
 }

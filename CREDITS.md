@@ -246,3 +246,7 @@ Sept détails du revêtement, des frises et du portail proviennent de deux photo
 ## Angers · revêtements du boulevard Foch
 
 Les axes de bandes cyclables et de couloirs bus-vélo proviennent de la Direction transports et déplacements d’Angers Loire Métropole, extraction du 3 décembre 2026. La base dérivée « Finitions Foch » (extrait, fichier binaire et méthode de reconstruction ci-dessous) est disponible sous ODbL 1.0. Les emprises de trottoir sont interprétées sur la BD ORTHO de l’IGN, Licence Ouverte 2.0. Les largeurs et couleurs des aménagements sont estimées à partir des vues de mw014 du 19 avril 2026. [Données d’Angers Loire Métropole](https://data.angers.fr/explore/dataset/voies-cyclables-angers-loire-metropole/) · [Licence ODbL](https://opendatacommons.org/licenses/odbl/1-0/) · [Sources, méthode et validation](docs/angers-twin/foch/sol.md).
+
+## Couleur du terrain angevin
+
+Orthophotographie IGN, couche ORTHOIMAGERY.ORTHOPHOTOS de la Géoplateforme, extraite le 10 décembre 2026 sous Licence Ouverte 2.0. La mosaïque nord en haut couvre 9,2 × 10 km et mesure 4 096 × 4 096 pixels. Les dates de vol varient selon les prises de vue. [Extrait WMS utilisé](https://data.geopf.fr/wms-r/wms?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS=ORTHOIMAGERY.ORTHOPHOTOS&STYLES=&CRS=EPSG%3A4326&BBOX=47.433110155635305%2C-0.6284975708122393%2C47.52304219200776%2C-0.5061612759064176&WIDTH=4096&HEIGHT=4096&FORMAT=image%2Fjpeg) · [Licence](https://www.etalab.gouv.fr/licence-ouverte-open-licence/)

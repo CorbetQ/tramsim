@@ -152,6 +152,15 @@ static func shelter(site: StationIdentityView, owner: Node3D, profile: Dictionar
 	poster.visibility_range_end = 42
 	poster.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	frame.add_child(poster)
+	var street_plan := poster.duplicate() as MeshInstance3D
+	street_plan.name = "PlanDuQuartier"
+	street_plan.rotation.y = 0
+	street_plan.position.z = width * .36 + .074 * width / 2.7
+	var paper := StandardMaterial3D.new()
+	paper.albedo_texture = load("res://assets/textures/angers_2027/quartiers/%s.webp" % profile.id)
+	paper.roughness = .82
+	street_plan.material_override = paper
+	frame.add_child(street_plan)
 	var label_base := Vector3(-length_*.21,2.50-grade*length_*.21,-width*.50-.012)
 	var label := Label3D.new()
 	label.text = profile.name
@@ -165,6 +174,36 @@ static func shelter(site: StationIdentityView, owner: Node3D, profile: Dictionar
 	label.rotation.y = PI
 	label.visibility_range_end = 92
 	frame.add_child(label)
+	# Paint the served lines beside the shelter name, using the surveyed platform.
+	for station in site.view.net.stations:
+		if int(station.get("stop_area", {}).get("osm_way", -1)) != int(model.get("platform_way", 0)): continue
+		var lines: Array = station.get("lines", [])
+		for i in lines.size():
+			var line := str(lines[i])
+			var colors := {"A":"#E30613","B":"#00569D","C":"#379E32"}
+			if not colors.has(line): continue
+			var plate := MeshInstance3D.new()
+			var panel := QuadMesh.new()
+			panel.size = Vector2(.24,.22)
+			var enamel := StandardMaterial3D.new()
+			enamel.albedo_color = Color(colors[line])
+			panel.material = enamel
+			plate.mesh = panel
+			plate.position = Vector3(length_*.22 - i*.27,2.50 + grade*(length_*.22-i*.27),label_base.z-.01)
+			plate.rotation.y = PI
+			plate.visibility_range_end = 72
+			frame.add_child(plate)
+			var letter := Label3D.new()
+			letter.text = line
+			letter.font = label.font
+			letter.font_size = 48
+			letter.pixel_size = .004
+			letter.outline_size = 0
+			letter.double_sided = false
+			letter.position.z = .004
+			letter.visibility_range_end = 72
+			plate.add_child(letter)
+		break
 	var ticket_pos := center+tangent*(length_*.52+1)
 	site._info(owner,profile,ticket_pos,tangent,site._floor(ticket_pos,profile))
 	return true

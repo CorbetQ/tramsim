@@ -44,6 +44,8 @@ uniform vec3 veg_color = vec3(0.34, 0.39, 0.23);   // albédo (teinte apparente 
 // Occupation du sol réelle (TerrainView.land_image, tools/import/landcover.py) : RGB = teinte apparente de la classe
 // (cellules de 25 m, une cellule de bord), A = culture à sillons. Sol nu seulement (matériau GROUND).
 uniform sampler2D land_tint : filter_linear, repeat_disable, hint_default_white;
+uniform sampler2D aerial : filter_linear_mipmap, repeat_disable;
+uniform vec4 aerial_uv = vec4(0.0);
 uniform float land_on = 0.0;
 uniform float land_cell = 25.0;
 uniform float land_px = 18.0;
@@ -268,6 +270,11 @@ void fragment() {
 		vec3 vc = land_rgb.r >= 0.0 && land_rgb.g > land_rgb.r ? mix(veg_color, land_rgb, 0.85) : veg_color;
 		vec3 grass = vc * (1.0 + oct3(xz, vec3(0.28, 0.16, 0.14) * detail, px));
 		ALBEDO = mix(ALBEDO, grass, k);
+	}
+	// Ground colour in the Angers city frame, sampled before dynamic weather.
+	if (aerial_uv.z > 0.0 && vertical < 0.5 && v_h < 0.6 && (id == M_PLAIN || id == M_VEG)) {
+		vec3 photo = texture(aerial, aerial_uv.xy + v_local * aerial_uv.zw).rgb;
+		ALBEDO = mix(ALBEDO, photo * albedo_scale, 0.64);
 	}
 	if (id == M_LIGHT) {  // lampadaires, feux : lumineux, surtout la nuit
 		EMISSION = base * (0.25 + 3.2 * night);

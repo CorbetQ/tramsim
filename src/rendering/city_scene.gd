@@ -5,6 +5,9 @@ extends Node3D
 ## le nœud est décalé pour se superposer au repère de la ligne affichée.
 
 const AngersMap := preload("res://src/rendering/angers_map_resources.gd")
+const AERIAL_ORIGIN := Vector2(-5600, -8800)
+const AERIAL_SPAN := Vector2(9200, 10000)
+var _aerial: Texture2D
 var baked_map := false
 var _horizon_cells: Image
 var _horizon_texture: ImageTexture
@@ -153,12 +156,26 @@ func _open_baked_horizon() -> void:
 	_horizon_texture = ImageTexture.create_from_image(_horizon_cells)
 	var material := ShaderMaterial.new()
 	material.shader = preload("res://src/rendering/shaders/angers_horizon.gdshader")
+	_aerial = load("res://assets/textures/angers_2027/angers_ortho.jpg")
+	material.set_shader_parameter("aerial", _aerial)
+	material.set_shader_parameter("aerial_extent", Vector4(AERIAL_ORIGIN.x, AERIAL_ORIGIN.y, AERIAL_SPAN.x, AERIAL_SPAN.y))
 	material.set_shader_parameter("resident_tiles", _horizon_texture)
 	material.set_shader_parameter("first_tile", Vector2(_horizon_origin))
 	material.set_shader_parameter("tile_size", tile_m)
 	var horizon := AngersMap.instance(AngersMap.ROOT + "/horizon.scn") as MeshInstance3D
 	horizon.material_override = material
 	add_child(horizon)
+
+## The WMS image is north-up in the city's original geographic frame.
+func _bind_aerial(tile: Node3D, key: Vector2i) -> void:
+	if not baked_map: return
+	var origin_uv := (Vector2(key) * tile_m - AERIAL_ORIGIN) / AERIAL_SPAN
+	for child in tile.get_children():
+		if not child is MeshInstance3D: continue
+		var material := child.material_override as ShaderMaterial
+		if material == null or material.get_shader_parameter("land_on") != 1.0: continue
+		material.set_shader_parameter("aerial", _aerial)
+		material.set_shader_parameter("aerial_uv", Vector4(origin_uv.x, origin_uv.y, 1.0/AERIAL_SPAN.x, 1.0/AERIAL_SPAN.y))
 
 func _mark_horizon_tile(key: Vector2i, present: bool) -> void:
 	if _horizon_cells == null: return
@@ -501,6 +518,7 @@ func update(center_net: Vector3, budget_tiles: int = 1) -> void:
 		built[k] = _build_tile(k)
 		add_child(built[k])
 		_publish_halos(built[k])
+		_bind_aerial(built[k], k)
 		_mark_horizon_tile(k, true)
 		_record_activation(Time.get_ticks_usec() - started)
 	if _horizon_dirty:
@@ -684,6 +702,7 @@ func _poll_lod_tile() -> void:
 			node = packed.instantiate()
 		else: node = _lod_job.node
 		built[k] = node; add_child(node)
+		_bind_aerial(built[k], k)
 		_mark_horizon_tile(k, true)
 		_publish_halos(node)
 		if node.has_meta("mapped_water"): _water_tiles[k] = node.get_meta("mapped_water")
