@@ -53,11 +53,11 @@ void fragment() {
 	float fres = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 4.0);
 	vec3 sky = mix(sky_day, sky_night, night);
 	// reflet d'appoint continu, borné : l'eau garde sa teinte même en vue rasante
-	float refl = 0.04 + 0.3 * fres;
+	float refl = 0.03 + 0.14 * fres;
 	ALBEDO = mix(water * mix(1.0, 0.5, night), sky, refl);
 	// Direct lights and the active environment supply the actual highlights.
-	ROUGHNESS = mix(0.13, 0.44, v_top);
+	ROUGHNESS = mix(0.27, 0.44, v_top);
 	METALLIC = 0.0;
-	SPECULAR = 0.5;
+	SPECULAR = 0.24;
 	ALBEDO = pbr_albedo(ALBEDO, OUTPUT_IS_SRGB);
 }
