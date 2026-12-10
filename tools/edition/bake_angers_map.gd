@@ -28,9 +28,7 @@ func _pack(node: Node, path: String) -> void:
 
 func _prototypes() -> void:
 	var shared: Dictionary = {"world":Materials.building(),"foliage":Materials.foliage(),"water":Materials.water(),"object":Materials.object()}
-	for k in Vegetation.species().size():
-		shared["tree_%d" % k] = Vegetation.mesh(k)
-		if Vegetation.has_impostor(k): shared["tree_far_%d" % k] = Vegetation.impostor_mesh(k)
+	_vegetation_prototypes()
 	for k in StreetProps.KINDS:
 		shared["prop_mat_%d" % k] = StreetProps.material(k)
 		shared["prop_%d" % k] = StreetProps.mesh(k)
@@ -38,6 +36,12 @@ func _prototypes() -> void:
 	for key in shared:
 		var r: Resource = shared[key]
 		if r != null and r.resource_path.is_empty(): _store(r, ROOT+"/shared/"+key+".res", true)
+
+func _vegetation_prototypes() -> void:
+	for kind in Vegetation.species().size():
+		_store(Vegetation.mesh(kind), ROOT + "/shared/tree_%d.res" % kind, true)
+		if Vegetation.has_impostor(kind):
+			_store(Vegetation.impostor_mesh(kind), ROOT + "/shared/tree_far_%d.res" % kind, true)
 
 func _bake_city(view: LineView, limit: int) -> void:
 	var city := view.city
@@ -87,11 +91,15 @@ func _bake_city(view: LineView, limit: int) -> void:
 func _run() -> void:
 	var args := OS.get_cmdline_user_args()
 	var mode := str(args[0]) if not args.is_empty() else "all"
-	if mode not in ["all","city","tracks","pilot"]: quit(2); return
+	if mode not in ["all","city","tracks","pilot","vegetation"]: quit(2); return
 	for folder in ["shared","city","rail"]:
 		DirAccess.make_dir_recursive_absolute(ROOT+"/"+folder)
 	DayNight.low_quality = false
 	PbrMaterials.set_profile("high")
+	if mode == "vegetation":
+		_vegetation_prototypes()
+		quit(1 if failed else 0)
+		return
 	_prototypes()
 	for file: String in NETWORKS:
 		var net := NetworkLoader.new()

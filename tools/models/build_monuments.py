@@ -179,29 +179,30 @@ def finish(k, rings_replace, blocks, anchor_xz, city):
 
 # ------------------------------------------------------------------ Angers
 def chateau_angers():
-    """Château d'Angers (XIIIe) : enceinte de 17 tours en bandes de schiste ardoisier et de tuffeau, arasées au
-    XVIe s. ; tours et courtines BD TOPO (emprises, hauteurs LiDAR), glacis au pied, fossé du relief IGN."""
-    city = geo.City("angers"); k = Kit()
-    sel = bd_rings(city, -434, -2891, 135, lambda b, P: (b["kind"] & 7) == 3 and b["h"] >= 20 and P.area < 5000 and b["cls"] == 4)
+    """Enceinte capétienne, logis et jardins sur le promontoire de la Maine."""
+    import angers_fortress as fortress
+    city = geo.City("angers")
+    # Keep the published landmark anchor; additional footprints suppress the old
+    # inferred striped block, church tower and other double rendering inside the site.
+    original = bd_rings(city, -434, -2891, 135,
+                        lambda b, p: (b["kind"] & 7) == 3 and b["h"] >= 20 and p.area < 5000 and b["cls"] == 4)
+    origin = Polygon(sum([list(b["ring"]) for b in original], [])).convex_hull.centroid
+    boundary = Polygon([fortress.survey(p) for p in fortress.TOWERS]).convex_hull.buffer(2.0)
+    compound = bd_rings(city, -434, -2891, 150,
+                        lambda b, p: (b["kind"] & 7) in (1, 3) and boundary.contains(p.representative_point()))
+    kit = Kit()
+    fortress.build(kit, city)
     blocks = []
-    for b in sel:
-        ring = ccw(b["ring"]); base = ground_min(city, ring, 1.5) - 1.0
-        top = ground_min(city, ring) + b["h"]
-        k.lod = (0, 2)
-        banded(k, ring, base, top, [(SCH, 1.3), (TUF, 0.9), (SCH, 1.1), (TUF, 0.8)])
-        k.lod = (0, 1)
-        talus(k, ring, base, base + 5.0, 1.4, SCH)
-        k.lod = (0, 2)
-        parapet(k, ring, top, SCH, h=1.1, t=0.6, merlons=True)
+    for building in original:
+        ring = ccw(building["ring"])
+        base = ground_min(city, ring, 1.5) - 1.0
+        top = ground_min(city, ring) + building["h"]
         blocks.append([list(map(list, ring)), base, top - base + 1.1])
-    # tour du Moulin (angle nord, la plus haute) : échauguette et toit en poivrière
-    north = max(sel, key=lambda b: -Polygon(b["ring"]).centroid.y)
-    c = Polygon(north["ring"]).centroid; top = ground_min(city, north["ring"]) + north["h"]
-    k.lod = (0, 2)
-    k.cyl(v3(c.x, top, c.y), v3(c.x, top + 4.0, c.y), 2.6, TUF, 16)
-    cone(k, (c.x, c.y), 3.2, top + 4.0, 6.0, SLATE)
-    u = Polygon(sum([list(b["ring"]) for b in sel], [])).convex_hull.centroid
-    return finish(k, [b["ring"] for b in sel], blocks, (u.x, u.y), city)
+    chapel = fortress.axis_ring(fortress.survey((621,390)), (101,129), 11.43, 5.95)
+    blocks.append([list(map(list, chapel)), 8.9, 22.6])
+    rings = [entry["ring"] for entry in compound]
+    rings.append(list(boundary.exterior.coords))
+    return finish(kit, rings, blocks, (origin.x, origin.y), city)
 
 
 def gare_saint_laud():
@@ -648,7 +649,13 @@ def elephant():
 
 SPECS = [
     # (id, ville, fichier, constructeur, portées LOD, extra)
-    ("angers_chateau", "angers", "angers/chateau", chateau_angers, [0, 300, 1000, 6000], {"landmark": "Château d'Angers"}),
+    ("angers_chateau", "angers", "angers/chateau", chateau_angers, [0, 300, 1000, 6000], {"landmark": "Château d'Angers",
+     "material_overrides": {
+         "pierre_taille#716c5b": {"resource": "res://assets/models/angers/textures/chateau_schiste.tres"},
+         "pierre_taille#5d584b": {"resource": "res://assets/models/angers/textures/chateau_schiste.tres"},
+         "facade_tuffeau#bdb19a": {"resource": "res://assets/models/angers/textures/chateau_tuffeau.tres"},
+         "paves_granit#c2af93": {"resource": "res://assets/models/angers/textures/chateau_cour.tres"}
+     }}),
     ("angers_gare_saint_laud", "angers", "angers/gare_saint_laud", gare_saint_laud, [0, 220, 700, 2500], {"landmark": "Gare Saint-Laud"}),
     ("angers_hotel_de_ville", "angers", "angers/hotel_de_ville", hotel_de_ville_angers, [0, 220, 700, 2500], {"landmark": "Hôtel de ville"}),
     ("nantes_chateau_ducs", "nantes", "nantes/chateau_ducs", chateau_nantes, [0, 300, 1000, 6000], {"landmark": "Château des ducs de Bretagne"}),

@@ -1,0 +1,9 @@
+[gd_resource type="ShaderMaterial" load_steps=3 format=3]
+
+[ext_resource type="Shader" path="res://assets/models/angers/textures/chateau_pierre.gdshader" id="1"]
+[ext_resource type="Texture2D" path="res://assets/models/angers/textures/chateau_schiste.webp" id="2"]
+
+[resource]
+shader = ExtResource("1")
+shader_parameter/finish_texture = ExtResource("2")
+shader_parameter/tile_metres = Vector2(4.4, 3.2)

@@ -134,6 +134,10 @@ func _setup(n: Node, begin: float, end: float, keep_collision: bool, overrides: 
 ## Variantes locales déclarées par le modèle, sans changer les fiches communes ni les emprises géographiques.
 static func override_material(id: String, options: Dictionary) -> Material:
 	if options.is_empty(): return material(id)
+	var resource_path := str(options.get("resource", ""))
+	if resource_path.begins_with("res://assets/models/") and ResourceLoader.exists(resource_path):
+		var dedicated := load(resource_path) as Material
+		if dedicated != null: return dedicated
 	var donor := str(options.get("material", id))
 	if PbrMaterials.entry(donor).is_empty(): return material(id)
 	var axes: Array = options.get("scale_axes", [1.0, 1.0])
