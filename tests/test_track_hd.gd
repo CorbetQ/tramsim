@@ -69,6 +69,11 @@ func _init() -> void:
 	check(cells > 0 and equipment > 0, "profils Ri60 détaillés et matériel aérien distincts")
 	for sampler in ["track_grain", "track_concrete", "farcy_crossing"]:
 		check(finish.get_shader_parameter(sampler) is Texture2D, "texture de voie embarquée " + sampler)
+	var detail := finish.get_shader_parameter("rail_detail_atlas") as Texture2D
+	check(detail != null and detail.get_size() == Vector2(1152,2304), "atlas des huit matières de voie")
+	if detail != null:
+		var mipchain := detail.get_image()
+		check(mipchain != null and mipchain.has_mipmaps(), "mipmaps de l’atlas de détail")
 	view.free()
 	print("TOTAL_ECHECS|%d" % fails)
 	quit(1 if fails > 0 else 0)

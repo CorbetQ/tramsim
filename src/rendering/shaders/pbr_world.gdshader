@@ -197,7 +197,7 @@ void fragment() {
 		AO = clamp(t_orm.r / max(li.z, 0.05), 0.0, 1.0);
 	}
 	if ((angers_street || angers_track) && id == M_ASPHALT && pbr_tex_quality > 0) {
-		vec4 scan = angers_asphalt_scan(tuv,tgx,tgy);
+		vec4 scan = angers_asphalt_scan(tuv,tgx,tgy,px);
 		t_ratio = vec3(scan.b * 2.);
 		t_nts = angers_asphalt_normal(scan);
 		ROUGHNESS = clamp(scan.a*.55 + .40,.70,.97);
@@ -463,8 +463,8 @@ void fragment() {
 	// Only the two track meshes use the non-indexed quad convention.
 	if (angers_track) {
 		track_surface(id, v_world, dpx, dpy, track_quad, dFdx(track_quad), dFdy(track_quad),
-			px, flat_n, VIEW_MATRIX, ALBEDO, ROUGHNESS, METALLIC, SPECULAR, AO, NORMAL);
-		if (wn.y > .75 && UV.x == -11.) {
+			px, UV, flat_n, VIEW_MATRIX, ALBEDO, ROUGHNESS, METALLIC, SPECULAR, AO, NORMAL);
+		if (wn.y > .75 && (UV.x == -11. || UV.x == -12.)) {
 			vec4 cover = coverage_on_track(angers_city_xz(xz));
 			if (max(cover.r,cover.b) < .01) cover = vec4(0.);
 
@@ -472,7 +472,7 @@ void fragment() {
 			vec3 asphalt_tint = vec3(1.), asphalt_normal = vec3(0.,0.,1.);
 			float asphalt_rough = .88;
 			if (cover.r > .01 && pbr_tex_quality > 0) {
-				vec4 scan = angers_asphalt_scan(tuv,tgx,tgy);
+				vec4 scan = angers_asphalt_scan(tuv,tgx,tgy,px);
 				asphalt_tint = vec3(scan.b * 2.);
 				asphalt_normal = angers_asphalt_normal(scan);
 				asphalt_rough = clamp(scan.a*.55 + .40,.70,.97);

@@ -6,12 +6,14 @@ static var _first: Vector2i
 static var _atlas: Texture2D
 static var _lookup: Texture2D
 static var _asphalt: Texture2D
+static var _rail_details: Texture2D
 static var _atlas_pixels: Image
 static var _lookup_pixels: Image
 
 static func _load() -> void:
 	if _atlas != null: return
 	_asphalt = load(FOLDER + "enrobe.webp")
+	_rail_details = load(FOLDER + "voie_detail.webp")
 	var plan: Dictionary = CityDataStore.document(FOLDER + "raccords_voirie.json")
 	_first = Vector2i(plan.first_cell[0], plan.first_cell[1])
 	_grid = Vector4(plan.cell_m, plan.border_m, plan.slot_px, plan.pixels_per_m)
@@ -26,6 +28,7 @@ static func apply(material: ShaderMaterial, city := false) -> void:
 	material.set_shader_parameter("street_index", _lookup)
 	material.set_shader_parameter("street_coverage", _atlas)
 	material.set_shader_parameter("street_asphalt", _asphalt)
+	material.set_shader_parameter("rail_detail_atlas", _rail_details)
 
 static func city_frame(city: CityScene) -> Vector3:
 	if city == null: return Vector3(0, 0, 1)

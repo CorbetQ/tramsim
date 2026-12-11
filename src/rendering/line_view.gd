@@ -72,6 +72,7 @@ var speed_mps := 0.0
 var night_lights: NightLights        # éclairage urbain dynamique de nuit (lot P4)
 
 func build(network: NetworkLoader, start_edge: String, vehicle: VehicleProfile = null, prepared_city: CityScene = null) -> void:
+	_angers_bed_neighbours = null
 	net = network
 	_priority_track = start_edge
 	StationShelters.reset()
@@ -181,7 +182,7 @@ func _ensure_track_sector(id: String) -> void:
 		# The close Ri60 cells follow it, before the catenary and other equipment.
 		var base_found := false
 		for child in holder.get_children():
-			if child is MeshInstance3D and (not base_found or str(child.name).begins_with("rail_ri")):
+			if child is MeshInstance3D and (not base_found or str(child.name).begins_with("rail_ri") or child.name == &"CroisementAngers"):
 				child.material_override = Materials.angers_rail(CityScene.AngersStreetSurfaces.city_frame(city))
 				base_found = true
 		sectors[id].add_child(holder)
@@ -292,6 +293,7 @@ const TRACK_OFFSET := 1.75   # demi-entraxe : chaque sens roule à droite de l'a
 const WIDEN_RAMP := 35.0     # m : transition d'entraxe de part et d'autre d'un quai central
 var widen: Dictionary = {}   # edge id -> [[o_bas, o_haut, élargissement, distance en o_haut, rampe, longueur pleine]]
 var layout: StationLayout
+var _angers_bed_neighbours: TrackView.BedNeighbours
 
 func pos3(edge_id: String, offset: float) -> Vector3:
 	if geometric:
@@ -337,21 +339,30 @@ func _frame(edge_id: String, offset: float) -> Transform3D:
 	return Transform3D(Basis.looking_at(d.normalized(), Vector3.UP), o)
 
 ## Plateforme (nature réelle par tronçon si la scène IGN la fournit), longrines ou rails noyés ; rubans en onglet.
-func _track(parent: Node3D, id: String) -> void:
+func _track_points(id: String) -> Array:
 	var pts: Array = []
 	var info: Dictionary = net.edge_info[id] if geometric else {}
-	var o := TRACK_OFFSET if geometric and not info.raw and not info.get("physical", false) else 0.0
 	if geometric and widen.has(id):   # entraxe variable : voie échantillonnée déjà décalée
 		var L: float = net.graph.edges[id].length
 		var n := maxi(2, ceili(L / 4.0) + 1)
 		for i in n: pts.append(pos3(id, L * i / (n - 1)))
-		o = 0.0
 	elif geometric:
 		var ys: PackedFloat32Array = info.get("ys", PackedFloat32Array())
 		var pl: PackedVector2Array = info.pts
 		for i in pl.size(): pts.append(Vector3(pl[i].x, ys[i] if ys.size() == pl.size() else 0.0, pl[i].y))
 	else:
 		pts = [pos3(id, 0.0), pos3(id, net.graph.edges[id].length)]
+	return pts
+
+func _track_offset(id: String) -> float:
+	if not geometric or widen.has(id): return 0.0
+	var info: Dictionary = net.edge_info[id]
+	return 0.0 if info.raw or info.get("physical", false) else TRACK_OFFSET
+
+func _track(parent: Node3D, id: String) -> void:
+	var info: Dictionary = net.edge_info[id] if geometric else {}
+	var pts := _track_points(id)
+	var o := _track_offset(id)
 	if pts.size() < 2: return
 	var g := _Geo.new()
 	var fallback := _bed_color(id)
@@ -382,11 +393,15 @@ func _track(parent: Node3D, id: String) -> void:
 	var is_angers := city != null and str(net.meta.get("source_id","")) == "angers" and GameEdition.id() == "angers"
 	var pavement := Callable()
 	if is_angers:
+		if _angers_bed_neighbours == null:
+			_angers_bed_neighbours = TrackView.BedNeighbours.new()
+			for neighbour_id: String in net.graph.edges:
+				_angers_bed_neighbours.add_axis(neighbour_id, _track_points(neighbour_id), _track_offset(neighbour_id))
 		pavement = func(p: Vector3) -> bool:
 			if no_skirt.call(p): return false
 			var xz := Vector2((p.x - city.position.x) / city.scale.x, p.z - city.position.z)
 			return CityScene.AngersStreetSurfaces.paved_at(xz)
-	TrackView.build(g, pts, o, nature, fallback, paved, float(info.get("gauge_mm", 1435)) / 1000.0, no_skirt if not works.is_empty() else Callable(), ground_at if city != null and city.has_terrain else Callable(), near, tufts, pavement)
+	TrackView.build(g, pts, o, nature, fallback, paved, float(info.get("gauge_mm", 1435)) / 1000.0, no_skirt if not works.is_empty() else Callable(), ground_at if city != null and city.has_terrain else Callable(), near, tufts, pavement, _angers_bed_neighbours, id)
 	if tufts != null and not tufts.is_empty():
 		if pavement.is_valid():
 			tufts = tufts.filter(func(t: Transform3D) -> bool: return not pavement.call(t.origin))
@@ -655,6 +670,7 @@ func _bed_color(id: String) -> Color:
 ## Communications de voies (croisement en ciseaux) avant le quai des arrêts de retournement.
 func _crossovers() -> void:
 	if net.meta.get("geometry_kind", "") == "physical": return
+	var angers := GameEdition.id() == "angers" and str(net.meta.get("source_id","")) == "angers"
 	var done: Array = []
 	var cand: Array = []
 	for s in net.stations:
@@ -681,14 +697,23 @@ func _crossovers() -> void:
 			var p0: Vector3 = fa.origin + fa.basis.x * diag[0]
 			var p1: Vector3 = fb.origin + fb.basis.x * diag[1]
 			var pts: Array[Vector3] = [p0, p1]
-			g.ribbon(pts, 2.6, 0.095, Color("#7d7a73"))
-			for r in [-0.72, 0.72]:
-				g.ribbon(pts, 0.08, 0.17, Color("#8f959c", 0.9), r)
+			if angers:
+				# The contiguous slabs below already carry the real street finish.
+				# Put only the crossing steel and its flangeway over the surface.
+				for side in [-1.0, 1.0]:
+					var rail: float = side * .7175
+					g.ribbon(pts, .064, TrackView.EMBED_TOP_M, TrackView.RAIL_TOP, rail + side * .012)
+					g.ribbon(pts, .032, TrackView.BED_TOP_M + .008, TrackView.GROOVE, rail - side * .042)
+			else:
+				g.ribbon(pts, 2.6, 0.095, Color("#7d7a73"))
+				for r in [-0.72, 0.72]:
+					g.ribbon(pts, 0.08, 0.17, Color("#8f959c", 0.9), r)
 		# moteurs d'aiguille
 		for k in [a, b]:
 			var f := _frame(s.edge, k)
 			g.box_basis(f.origin + f.basis.x * 1.4 + Vector3(0, 0.25, 0), Vector3(0.5, 0.4, 0.9), f.basis, Color("#d9b43a"))
-		_add_geo(sectors[s.edge], g, Materials.building())
+		var assembly := _add_geo(sectors[s.edge], g, Materials.building())
+		if angers: assembly.name = "CroisementAngers"
 
 ## Quai avec abri, banc et totem, à droite dans le sens de marche.
 func _station(parent: Node3D, s: Dictionary) -> void:

@@ -39,6 +39,7 @@ const BLADE := Color(0.894, 0.910, 0.918, A_METAL)      # #e4e8ea
 const JOINT := Color("#1d1e20")
 const GUARD_R_M := 50.0       # contre-rail en deçà de ce rayon
 const STREET_FINISH_U := -11.0  # tag for the shared pavement surface in pbr_world
+const BED_FINISH_U := -12.0     # UV.y = signed cross-track distance in metres
 const SLAB_M := 6.0           # pas des joints de dalle béton
 ## Identifiants de matériau du shader pbr_world (CityScene._Arrays.mat_id : alpha des couleurs de sommets).
 const A_ASPHALT := 0.28
@@ -158,7 +159,7 @@ static func smooth_kinds(kinds: Array, lens: Array) -> Array:
 ## Plateforme d'une voie (axe `pts`, décalage `o` vers la droite) : lit texturé par tronçon (nature lissée), bordures
 ## de plateforme côté extérieur (gazon) ou caniveau (enrobé, pavés, béton), rails à gorge, contre-rails en courbe
 ## serrée, appareils de voie aux extrémités partagées avec une autre voie.
-static func build(g, axis: Array, o: float, nature_fn: Callable, fallback: Color, paved: Color, gauge_m: float = 1.435, no_skirt: Callable = Callable(), ground: Callable = Callable(), near = null, tufts = null, paved_crossing: Callable = Callable()) -> void:
+static func build(g, axis: Array, o: float, nature_fn: Callable, fallback: Color, paved: Color, gauge_m: float = 1.435, no_skirt: Callable = Callable(), ground: Callable = Callable(), near = null, tufts = null, paved_crossing: Callable = Callable(), neighbours: BedNeighbours = null, edge_id := "") -> void:
 	var pts := densify(axis)
 	if pts.size() < 2: return
 	var nrm := miter_normals(pts)
@@ -180,17 +181,20 @@ static func build(g, axis: Array, o: float, nature_fn: Callable, fallback: Color
 			_:
 				var base := paved if int(k) != BED_UNKNOWN else fallback
 				bed.append(_mat(base, A_SETTS) if setts and int(k) != BED_UNKNOWN else _mat(base.lerp(CONCRETE, 0.55), A_CONCRETE))
-	var integrated := paved_crossing.is_valid()
-	ribbon(g, pts, nrm, 3.5, BED_TOP_M, bed, o, STREET_FINISH_U if integrated else -1.0)
-	var edge_cols: Array = []
-	for i in kinds.size(): edge_cols.append(_mat(CURB, A_GRANITE) if grassy[i] else GUTTER)
-	for side in [-1.0, 1.0]:
-		if o != 0.0 and signf(o) != side: continue
-		if integrated:
-			_shoulder(g, pts, nrm, o, side, grassy, paved_crossing)
-		else:
+	var integrated := neighbours != null or paved_crossing.is_valid()
+	if integrated:
+		# Stand-alone authoring callers may supply a street mask for an
+		# isolated single track without an adjacent network.
+		if neighbours == null: neighbours = BedNeighbours.new()
+		_integrated_bed(g, pts, nrm, o, bed, neighbours, edge_id, no_skirt, ground)
+	else:
+		ribbon(g, pts, nrm, 3.5, BED_TOP_M, bed, o)
+		var edge_cols: Array = []
+		for i in kinds.size(): edge_cols.append(_mat(CURB, A_GRANITE) if grassy[i] else GUTTER)
+		for side in [-1.0, 1.0]:
+			if o != 0.0 and signf(o) != side: continue
 			ribbon(g, pts, nrm, 0.22, BED_TOP_M + 0.035, edge_cols, o + side * 1.64)
-		_skirt(g, pts, nrm, o + side * 1.75, side, kinds, grassy, no_skirt, ground)
+			_skirt(g, pts, nrm, o + side * 1.75, side, kinds, grassy, no_skirt, ground)
 	var before_joints: int = g.uv.size() if integrated else 0
 	_slab_joints(g, pts, nrm, o, kinds, grassy, setts)
 	if integrated:
@@ -202,28 +206,101 @@ static func build(g, axis: Array, o: float, nature_fn: Callable, fallback: Color
 	_switch_ends(g, pts, nrm, o, gauge_m, grassy)
 	if tufts != null: grass_tufts(tufts, pts, nrm, o, gauge_m, grassy)
 
-## Close the edge at the top of the platform. Along roads the shoulder is
-## nearly flush. A grass curb tapers down when the recorded pavement crosses.
-static func _shoulder(g, pts: Array[Vector3], nrm: PackedVector3Array, offset: float,
-		side: float, grassy: Array, paved_crossing: Callable) -> void:
-	for i in grassy.size():
-		var length_ := pts[i].distance_to(pts[i + 1])
-		var steps := maxi(1, ceili(length_ / 1.0)) if grassy[i] else 1
-		for j in steps:
-			var u := float(j) / steps
-			var v := float(j + 1) / steps
-			var na := nrm[i].lerp(nrm[i + 1], u) * side
-			var nb := nrm[i].lerp(nrm[i + 1], v) * side
-			var bulk := 1.75 + offset * side
-			var a := pts[i].lerp(pts[i + 1], u) + na * bulk
-			var b := pts[i].lerp(pts[i + 1], v) + nb * bulk
-			var ha := .035 if grassy[i] and not paved_crossing.call(a) else .002
-			var hb := .035 if grassy[i] and not paved_crossing.call(b) else .002
-			a.y += BED_TOP_M + ha
-			b.y += BED_TOP_M + hb
-			var color := _mat(CURB, A_GRANITE) if grassy[i] else GUTTER
-			g.quad(a, b, b - nb * .16, a - na * .16, color)
-			for k in range(g.uv.size() - 6, g.uv.size()): g.uv[k].x = STREET_FINISH_U
+## Spatial index of track centres, constructed only by the Angers authoring pass.
+## Intersecting the cross section with a neighbouring axis avoids mistaking an
+## edge's longitudinal continuation, or a track on a bridge, for a second lane.
+class BedNeighbours:
+	const CELL := 12.0
+	const JOIN_LIMIT := 4.65
+	var cells := {}
+
+	func add_axis(id: String, axis: Array, offset: float) -> void:
+		var pts := TrackView.densify(axis)
+		var normals := TrackView.miter_normals(pts)
+		for i in pts.size(): pts[i] += normals[i] * offset
+		for i in range(pts.size() - 1):
+			var a := pts[i]
+			var b := pts[i+1]
+			var lo := Vector2(a.x, a.z).min(Vector2(b.x, b.z)) - Vector2.ONE * JOIN_LIMIT
+			var hi := Vector2(a.x, a.z).max(Vector2(b.x, b.z)) + Vector2.ONE * JOIN_LIMIT
+			var segment := [id, a, b]
+			for x in range(floori(lo.x / CELL), floori(hi.x / CELL) + 1):
+				for z in range(floori(lo.y / CELL), floori(hi.y / CELL) + 1):
+					var key := Vector2i(x, z)
+					if not cells.has(key): cells[key] = []
+					cells[key].append(segment)
+
+	## Half-width, crossfall rise and fraction meeting the adjoining track.
+	func boundary(id: String, center: Vector3, normal: Vector3) -> Vector3:
+		var side := Vector2(normal.x, normal.z).normalized()
+		var lateral := INF
+		var rise := 0.0
+		var coord := Vector2(center.x, center.z)
+		var key := Vector2i((coord / CELL).floor())
+		for segment in cells.get(key, []):
+			if segment[0] == id: continue
+			var a: Vector3 = segment[1]
+			var b: Vector3 = segment[2]
+			var segment_xz := Vector2(b.x-a.x, b.z-a.z)
+			var denom := side.cross(segment_xz)
+			if absf(denom) < maxf(.001, segment_xz.length() * .82): continue
+			var delta := Vector2(a.x, a.z) - coord
+			var t := delta.cross(side) / denom
+			if t < -.001 or t > 1.001: continue
+			var distance_ := delta.cross(segment_xz) / denom
+			if distance_ <= .02 or distance_ >= minf(lateral, JOIN_LIMIT): continue
+			var dh := lerpf(a.y, b.y, clampf(t, 0, 1)) - center.y
+			if absf(dh) > .35: continue
+			lateral = distance_
+			rise = dh * .5
+		if lateral == INF: return Vector3(1.75, 0, 0)
+		# Widen gently to a shared edge. At a platform island the two beds
+		# separate again; at a switch retain a flat inset for both rail feet.
+		var shared := 1.0 - smoothstep(4.05, JOIN_LIMIT, lateral)
+		return Vector3(lerpf(1.75, maxf(1.02, lateral * .5), shared), rise * shared, shared)
+
+## The exposed bed has one continuous finish. Two flanks meet the next track
+## at its actual spacing/elevation; rail feet stay flat on the central strip.
+static func _integrated_bed(g, pts: Array[Vector3], nrm: PackedVector3Array, offset: float,
+		bed: Array, neighbours: BedNeighbours, id: String, no_skirt: Callable, ground: Callable) -> void:
+	var rings: Array[PackedVector3Array] = []
+	var widths: Array[PackedFloat32Array] = []
+	var shared: Array[Vector2] = []
+	var raised := Vector3.UP * BED_TOP_M
+	for i in pts.size():
+		var center := pts[i] + nrm[i] * offset
+		var l := neighbours.boundary(id, center, -nrm[i])
+		var r := neighbours.boundary(id, center, nrm[i])
+		var x := PackedFloat32Array([-l.x, -.98, .98, r.x])
+		var corners := PackedVector3Array()
+		for value in x: corners.append(center + nrm[i]*value + raised)
+		corners[0].y += l.y
+		corners[3].y += r.y
+		rings.append(corners)
+		widths.append(x)
+		shared.append(Vector2(l.z, r.z))
+	for i in range(pts.size()-1):
+		var a := rings[i]
+		var b := rings[i+1]
+		for k in 3:
+			g.quad(a[k], a[k+1], b[k+1], b[k], bed[i])
+			var tags := [widths[i][k], widths[i][k+1], widths[i+1][k+1],
+					widths[i][k], widths[i+1][k+1], widths[i+1][k]]
+			for j in 6: g.uv[g.uv.size()-6+j] = Vector2(BED_FINISH_U, tags[j])
+		if not ground.is_valid() or (no_skirt.is_valid() and no_skirt.call((pts[i]+pts[i+1])*.5)): continue
+		# Close the outer construction edge against the true local terrain.
+		# A buried sloping skirt on the inner side used to cut through the
+		# other slab; even a few centimetres of it produced a dark grey stripe.
+		for side in 2:
+			if shared[i][side] > .01 and shared[i+1][side] > .01: continue
+			var k := 0 if side == 0 else 3
+			var da := a[k].y - float(ground.call(a[k]))
+			var db := b[k].y - float(ground.call(b[k]))
+			if maxf(da,db) < .015: continue
+			var av := a[k] - Vector3.UP * maxf(da+.18,.18)
+			var bv := b[k] - Vector3.UP * maxf(db+.18,.18)
+			var face: Color = _mat(WALL, A_FORMED) if maxf(da,db) > 1.8 else bed[i]
+			g.quad(a[k], b[k], bv, av, face)
 
 ## Voie gazonnée détaillée (lot P4) : touffes d'herbe (maillage « graminées » de Vegetation, rabattu à 12-16 cm) entre
 ## les rails et sur les accotements, hors longrines ; transformations ajoutées à `out` (instanciées par cellule de

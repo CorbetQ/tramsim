@@ -48,7 +48,8 @@ jobs:
           cp tests/mission_test_driver.gd "$stage/tests/"
           cp tests/fixtures/schema_test.json "$stage/tests/fixtures/"
           suites=(test_angers_dispatch_2027 test_angers_2027_services test_angers_2027_audio
-                 test_farcy_2027_stock test_desktop_controls test_desktop_qualification test_angers_baked_map)
+                 test_farcy_2027_stock test_desktop_controls test_desktop_qualification test_angers_baked_map
+                 test_track_hd test_angers_parallel_beds)
           for suite in "${suites[@]}"; do
             log="$reports/$suite.log"
             timeout 240 "$RUNNER_TEMP/Godot_v4.6.3-stable_linux.x86_64" --headless --audio-driver Dummy --path "$stage" --script "$GITHUB_WORKSPACE/tests/$suite.gd" 2>&1 | tee "$log"

@@ -48,7 +48,10 @@ def at_grade(edge):
 def network_corridor():
     net = json.loads((ROOT / "data/free/angers.json").read_text())
     axes = [part for edge in net["edges"] if len(edge["pts"]) > 1 for part in at_grade(edge)]
-    return shapely.union_all([part.buffer(2.42, cap_style="flat", quad_segs=2) for part in axes])
+    def reserve(radius):
+        return shapely.union_all([part.buffer(radius, cap_style="flat", quad_segs=2) for part in axes])
+
+    return reserve(2.42), reserve(.85)
 
 
 def road_lines(raw, key):
@@ -128,8 +131,9 @@ def polygons(geometry):
             yield from polygons(part)
 
 
-def repair(scenes, corridor, surfaces):
+def repair(scenes, corridor, track_core, surfaces):
     nearby = corridor.buffer(8.0, quad_segs=2)
+    apron_limit = corridor.buffer(.35, quad_segs=2)
     roadway = surfaces[1].union(surfaces[18]).intersection(nearby)
     paths = surfaces[14].intersection(nearby)
     candidates = []
@@ -149,7 +153,12 @@ def repair(scenes, corridor, surfaces):
                 contact = piece.intersection(support)
                 if contact.area < (1.0 if pedestrian else 4.0):
                     continue
-                apron = piece.intersection(corridor.buffer(0.35, quad_segs=2))
+                crossing = piece.intersection(track_core)
+                if crossing.area < .24:
+                    continue
+                # A road merely grazing the outside of a reservation should
+                # not paint a second longitudinal ribbon on a grass verge.
+                apron = piece.intersection(apron_limit).intersection(crossing.buffer(3.4, quad_segs=4))
                 code = 14 if pedestrian else (18 if kind == L_MAJOR else 1)
                 candidates.append((code, apron))
     result = {}
@@ -219,11 +228,13 @@ def pack(surfaces, markings):
         origin = np.array([x * CELL - PAD, z * CELL - PAD])
         area = box(*origin, *(origin + CELL + 2 * PAD))
         tile_px = int((CELL + 2 * PAD) * pixels_m)
-        tile = Image.new("RGB", (tile_px, tile_px))
+        supersample = 4
+        draw_px = tile_px * supersample
+        tile = Image.new("RGB", (draw_px, draw_px))
         draw = ImageDraw.Draw(tile)
 
         def ring(line):
-            return [tuple(uv) for uv in (np.array(line.coords) - origin) * pixels_m]
+            return [tuple(uv) for uv in (np.array(line.coords) - origin) * pixels_m * supersample]
 
         for code, surface in surfaces.items():
             for poly in polygons(surface.intersection(area)):
@@ -231,13 +242,16 @@ def pack(surfaces, markings):
                 draw.polygon(ring(poly.exterior), fill=color)
                 for hole in poly.interiors:
                     draw.polygon(ring(hole), fill=(0, 0, 0))
-        paint = Image.new("L", (tile_px, tile_px))
+        paint = Image.new("L", (draw_px, draw_px))
         ink = ImageDraw.Draw(paint)
         for poly in polygons(markings.intersection(area)):
             ink.polygon(ring(poly.exterior), fill=255)
             for hole in poly.interiors:
                 ink.polygon(ring(hole), fill=0)
-        tile.putalpha(paint)
+        # Downsample the numeric coverage channels separately. Resizing an
+        # RGBA image with premultiplied alpha would erase unpainted roads.
+        tile = tile.resize((tile_px, tile_px), Image.Resampling.BOX)
+        tile.putalpha(paint.resize((tile_px, tile_px), Image.Resampling.BOX))
         return tile
 
     for index, (x, z) in enumerate(sorted(track_cells)):
@@ -264,7 +278,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--parking-wfs", type=Path, help="update the stored parking footprints from a WFS GeoJSON extract")
     args = parser.parse_args()
-    corridor = network_corridor()
+    corridor, track_core = network_corridor()
     if args.parking_wfs:
         export_parking(corridor, args.parking_wfs)
     cells, _ = read_tiles((ROOT / "data/scenes/angers.bin").read_bytes())
@@ -272,7 +286,7 @@ def main():
                  if corridor.intersects(box(key[0] * TILE, key[1] * TILE,
                                             (key[0] + 1) * TILE, (key[1] + 1) * TILE).buffer(15))}
     surfaces, markings = source_surfaces(ROOT / "data/scenes/angers_ground.bin", selection)
-    patches = repair(selection, corridor, surfaces)
+    patches = repair(selection, corridor, track_core, surfaces)
     patches[20] = parking_surfaces(corridor, patches)
     pack(patches, markings.intersection(patches[1].union(patches[18])))
 

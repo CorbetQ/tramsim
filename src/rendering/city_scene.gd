@@ -456,6 +456,12 @@ func _load_track_nature(c: String) -> void:
 	_track_cell = float(d.get("cell_m", 8.0))
 	for e in d.get("cells", []):
 		_track_nat[Vector2i(int(e[0]), int(e[1]))] = int(e[2])
+	if c == "angers" and GameEdition.id() == "angers":
+		# The IGN orthophoto shows a continuous lawn across the Monplaisir
+		# crossover. Correct the two mixed road pixels in the finish layer.
+		_track_nat[Vector2i(255, -619)] = TrackView.BED_GRASS
+		_track_nat[Vector2i(256, -619)] = TrackView.BED_GRASS
+
 
 ## Nature de la plateforme au point p (repère de la ligne) : TrackView.BED_*, 0 si inconnue.
 func track_nature_at(p_net: Vector3) -> int:

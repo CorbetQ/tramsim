@@ -265,3 +265,5 @@ Les huit intérieurs photographiques visibles derrière les vitrages sont attrib
 Les emprises des parkings de surface proviennent de la couche « Parkings de plus de 500 m² » de la Géoplateforme IGN, consultée le 11 décembre 2026. Le fichier `data/scenes/angers_parkings.json` conserve les identifiants de la source et les contours retenus autour des voies après reprojection. [Couche WFS](https://data.geopf.fr/wfs?SERVICE=WFS&VERSION=2.0.0&REQUEST=DescribeFeatureType&TYPENAMES=PARKING.SUP.500%3Aparkings_sup500m2)
 
 Enrobé des chaussées d’Angers, cartes de couleur, de normale et de rugosité du scan CC0 *Asphalt 04*, réassemblées en une texture. [Poly Haven](https://polyhaven.com/a/asphalt_04)
+
+Les motifs de détail du béton à gravillons, de l’enrobé, du mastic souple, du gazon, de l’acier poli et moulé, de l’oxydation et de la graisse de gorge proviennent de deux images créées avec OpenAI ImageGen le 11 décembre 2026. Le générateur du projet en dérive une texture de luminance, de normales et de rugosité reconstituées.

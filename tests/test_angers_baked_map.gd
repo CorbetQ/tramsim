@@ -27,8 +27,12 @@ func _run() -> void:
 	# Fixed geographic references protect the sparse atlas and permit distinct
 	# mission coordinate origins without changing the location of crossings.
 	var surfaces := CityScene.AngersStreetSurfaces
-	if not surfaces.paved_at(Vector2(-3738.0, -3794.0)):
-		failures.append("Belle-Beille surface registration")
+	if not surfaces.paved_at(Vector2(-532.0, -5374.4)):
+		failures.append("Hauts de Saint-Aubin crossing registration")
+	if surfaces.paved_at(Vector2(-3738.0, -3794.0)):
+		failures.append("non-crossing roadway beside Belle-Beille Campus")
+	if city.track_nature_at(Vector3(2044.0, 0.0, -4948.0)) != TrackView.BED_GRASS:
+		failures.append("Monplaisir turf continuity")
 	if surfaces.paved_at(Vector2(-9000.0, -9000.0)):
 		failures.append("street atlas outside its coverage")
 	if city.table.size() != int(index.city_tiles): failures.append("urban tile count")
