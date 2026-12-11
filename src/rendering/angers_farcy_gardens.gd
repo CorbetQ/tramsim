@@ -30,17 +30,7 @@ static func build(site: StationIdentityView, owner: Node3D, profile: Dictionary)
 			if part.size() < 3: continue
 			_bed(site, soil, part, str(plot.cover))
 			if plot.cover != "lawn": _plant_border(site, part, str(plot.cover), groups, rng)
-	# The turf lies within a single existing 50 cm orthophoto tile. Match its
-	# colour to the surrounding terrain while keeping the grass PBR detail.
-	var soil_material := site._metal.duplicate() as ShaderMaterial
-	var anchor := site._point(survey.source.center_wgs84)
-	var tile_key := Vector2i((anchor / site.view.city.tile_m).floor())
-	var aerial := CityScene._load_block(tile_key)
-	if aerial != null:
-		var photo_origin := Vector2(CityScene._ortho_block(tile_key)) * 1600.0 - Vector2(2, 2)
-		soil_material.set_shader_parameter("aerial", aerial)
-		soil_material.set_shader_parameter("aerial_uv", Vector4(-photo_origin.x, -photo_origin.y, 1, 1) / 1604.0)
-	var cover := site._mesh(gardens, soil, soil_material, 360.0)
+	var cover := site._mesh(gardens, soil, site._metal, 360.0)
 	cover.name = "SolsPlantes"
 	for crown in survey.crowns:
 		var kind := int(crown.template)

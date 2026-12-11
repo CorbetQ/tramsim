@@ -16,6 +16,7 @@ render_mode cull_disabled;
 #include "res://src/rendering/shaders/pbr_common.gdshaderinc"
 #include "res://src/rendering/shaders/pbr_textures.gdshaderinc"
 #include "res://src/rendering/shaders/angers_street_fronts.gdshaderinc"
+#include "res://src/rendering/shaders/angers_street_surfaces.gdshaderinc"
 #include "res://src/rendering/shaders/angers_track.gdshaderinc"
 
 // PBR par identifiant de matériau (index = M_*), posés par PbrMaterials.apply_world depuis data/materials/*.json
@@ -46,8 +47,6 @@ uniform vec3 veg_color = vec3(0.34, 0.39, 0.23);   // albédo (teinte apparente 
 // Occupation du sol réelle (TerrainView.land_image, tools/import/landcover.py) : RGB = teinte apparente de la classe
 // (cellules de 25 m, une cellule de bord), A = culture à sillons. Sol nu seulement (matériau GROUND).
 uniform sampler2D land_tint : filter_linear, repeat_disable, hint_default_white;
-uniform sampler2D aerial : filter_linear_mipmap_anisotropic, repeat_disable;
-uniform vec4 aerial_uv = vec4(0.0);
 uniform float land_on = 0.0;
 uniform float land_cell = 25.0;
 uniform float land_px = 18.0;
@@ -149,14 +148,32 @@ void fragment() {
 	vec3 base = to_linear(COLOR.rgb) * albedo_scale;
 	vec3 wn = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz;
 	float vertical = 1.0 - abs(wn.y);
-	// Only the packaged Angers city materials are bound to an aerial tile.
-	bool angers_street = aerial_uv.z > 0.0;
+	bool angers_street = angers_city;
 	vec3 view_ray = -normalize((INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz);
 	vec3 along = dpx * dv.y - dpy * du.y;
 	along *= sign(du.x * dv.y - du.y * dv.x) * inversesqrt(max(dot(along, along), 1e-12));
 	vec3 aperture_ray = vec3(dot(view_ray, along), view_ray.y, max(abs(dot(view_ray,wn)), 0.001));
 	vec2 xz = v_world.xz;
 	float id = mat_id;
+	float original_id = id;
+	vec4 on_street = vec4(0.0);
+	// The narrower rendered track bed can sit on top of a wider terrain
+	// reservation. Use the same road material on both, in the city frame.
+	if (angers_street && vertical < .5 && v_h < .2) {
+		vec2 city_xz = angers_city_xz(xz);
+		bool road_terrain = (facade_seed >= 8. && facade_seed <= 10.);
+		bool open_terrain = id == M_PLAIN && facade_seed == 0. && distance(UV, city_xz) < .65;
+		if (road_terrain || open_terrain) on_street = angers_street_coverage(city_xz);
+		if (on_street.r > .5) {
+			id = M_ASPHALT;
+			float category = on_street.g / max(on_street.r,.01);
+			base = mix(vec3(.298,.314,.329),vec3(.373,.388,.408),step(.5,category));
+			base = mix(base,vec3(.351,.353,.349),step(.12,category)*(1.-step(.5,category))) * albedo_scale;
+		} else if (on_street.b > .5) {
+			id = M_PLAIN;
+			base = vec3(.72,.67,.55) * albedo_scale;
+		}
+	}
 	int mi = clamp(int(id), 0, 15);
 	ROUGHNESS = mat_roughness[mi];
 	METALLIC = mat_metallic[mi];
@@ -168,7 +185,8 @@ void fragment() {
 	int layer = mat_layer[mi];
 	if (id == M_FACADE) layer = vertical > 0.8 ? facade_layer[clamp(int(floor((facade_seed - 500.0) / 50.0)), 0, 9)] : mat_layer[5];
 	if ((id == M_SOLID && vertical >= 0.8) || (id == M_PLAIN && !(vertical < 0.5 && v_h < 0.6 && facade_seed < 0.5))) layer = -1;   // sol nu seulement (pas les marquages)
-	bool tex = pbr_tex_quality > 0 && layer >= 0;
+	bool tex = pbr_tex_quality > 0 && layer >= 0 &&
+		!(id == M_ASPHALT && (angers_street || angers_track));
 	vec3 t_ratio = vec3(1.0), t_nts = vec3(0.0, 0.0, 1.0), t_orm = vec3(1.0);
 	if (tex) {
 		pbr_tex_sample(layer, tuv, tgx, tgy, t_ratio, t_nts, t_orm);
@@ -177,6 +195,14 @@ void fragment() {
 		vec4 li = pbr_layer_info[layer];
 		ROUGHNESS = clamp(ROUGHNESS + (t_orm.g - li.y), 0.04, 1.0);
 		AO = clamp(t_orm.r / max(li.z, 0.05), 0.0, 1.0);
+	}
+	if ((angers_street || angers_track) && id == M_ASPHALT && pbr_tex_quality > 0) {
+		vec4 scan = angers_asphalt_scan(tuv,tgx,tgy);
+		t_ratio = vec3(scan.b * 2.);
+		t_nts = angers_asphalt_normal(scan);
+		ROUGHNESS = clamp(scan.a*.55 + .40,.70,.97);
+		AO = .98;
+		tex = true;
 	}
 	float tk = tex ? 0.0 : 1.0;      // micro-détail procédural seulement en repli (la texture le remplace)
 	// Détail macro/méso/micro commun (aucun aplat de près ni de loin).
@@ -201,7 +227,7 @@ void fragment() {
 		float agg = oct3(xz, vec3(0.10, 0.07 * tk, 0.16 * tk) * detail, px);
 		float stain = smoothstep(0.66, 0.80, noise2(xz * 0.21 + 3.7)) * (1.0 - smoothstep(0.3, 0.75, px * 0.21));
 		float repair = smoothstep(0.70, 0.76, noise2(floor(xz * 0.25) * 0.37 + 11.0)) * smoothstep(0.62, 0.70, noise2(xz * 0.045));
-		ALBEDO = base * (1.0 + agg - stain * 0.14 - repair * 0.10);
+		ALBEDO = (angers_street || angers_track) ? angers_drive_surface(base,xz,px) : base * (1.0 + agg - stain * 0.14 - repair * 0.10);
 	} else if (id == M_PAVING) {
 		vec2 tile = xz * vec2(1.6, 2.4);
 		tile.x += step(0.5, fract(floor(tile.y) * 0.5)) * 0.5;
@@ -287,30 +313,31 @@ void fragment() {
 	vec3 flat_n = NORMAL;
 	if (tex) NORMAL = pbr_tex_normal(t_nts, tT, tB, wn, VIEW_MATRIX);
 	// Sol végétal lissé : masque de tuile filtré + contour irrégulier (bruit métrique), sur le sol nu seulement.
-	bool tint_ground = id == M_VEG || (id == M_PLAIN && !(angers_street && facade_seed == 11.0));
+	bool tint_ground = id == M_VEG || (id == M_PLAIN && (!angers_street || facade_seed == 0.0));
 	if (veg_inv_size > 0.0 && vertical < 0.5 && v_h < 0.6 && tint_ground) {
 		float m = texture(veg_mask, v_local * veg_inv_size).r;
 		float edge = (noise2(xz * 0.6) - 0.5) * 0.25 + (noise2(xz * 0.13) - 0.5) * 0.2;
 		float k = smoothstep(0.38, 0.62, m + edge);
+		if (angers_street && original_id == M_VEG) k *= .26;
 		// pelouse de l'orthophoto teintée par l'occupation du sol (sous-bois sombre, prairie, culture) : pas de
 		// rupture de teinte entre tuiles avec et sans masque
 		vec3 vc = land_rgb.r >= 0.0 && land_rgb.g > land_rgb.r ? mix(veg_color, land_rgb, 0.85) : veg_color;
 		vec3 grass = vc * (1.0 + oct3(xz, vec3(0.28, 0.16, 0.14) * detail, px));
+		if (angers_street && !tex && pbr_tex_quality > 0 && k > .02) {
+			int grass_layer = mat_layer[int(M_VEG)];
+			vec3 tint, detail_normal, properties;
+			pbr_tex_sample(grass_layer, tuv, tgx, tgy, tint, detail_normal, properties);
+			grass *= tint;
+			NORMAL = normalize(mix(NORMAL,pbr_tex_normal(detail_normal,tT,tB,wn,VIEW_MATRIX),k*.60));
+		}
 		ALBEDO = mix(ALBEDO, grass, k);
 	}
-	// Ground colour in the Angers city frame, sampled before dynamic weather.
-	if (aerial_uv.z > 0.0 && vertical < 0.5 && v_h < 0.6 && tint_ground) {
-		vec3 photo = texture(aerial, aerial_uv.xy + v_local * aerial_uv.zw).rgb;
-		ALBEDO = mix(ALBEDO, photo * albedo_scale, 0.64);
-	}
-	// Retain the slate/tile relief and roughness while matching a portion of the
-	// local IGN roof colour. A canopy overhanging a building must not dye it green.
-	if (angers_street && id == M_SOLID && wn.y > 0.28 && UV.y < 0.0) {
-		vec3 cover = texture(aerial, aerial_uv.xy + v_local * aerial_uv.zw).rgb;
-		float leaf = smoothstep(0.015,0.10,cover.g - max(cover.r,cover.b));
-		float exposed = smoothstep(0.075,0.24,dot(cover,vec3(0.21,0.72,0.07)));
-		vec3 detail_ratio = ALBEDO / max(base, vec3(0.035));
-		ALBEDO = mix(ALBEDO, cover * albedo_scale * clamp(detail_ratio,vec3(0.65),vec3(1.45)), 0.32*exposed*(1.0-leaf));
+	// The classified lawn mask contributes shape only. All colour and relief
+	// come from the ground material and the lighting at the current time.
+	if (angers_street && id == M_PLAIN && vertical < .5 && v_h < .6 && facade_seed == 11.) {
+		float chips = smoothstep(.63,.78,pbr_tnoise(xz*41.))*(1.-smoothstep(.02,.07,px));
+		ALBEDO *= 1. - chips*.36 - .10*pbr_tnoise(xz*2.7);
+		ROUGHNESS = .78;
 	}
 	if (id == M_LIGHT) {  // lampadaires, feux : lumineux, surtout la nuit
 		EMISSION = base * (0.25 + 3.2 * night);
@@ -437,6 +464,29 @@ void fragment() {
 	if (angers_track) {
 		track_surface(id, v_world, dpx, dpy, track_quad, dFdx(track_quad), dFdy(track_quad),
 			px, flat_n, VIEW_MATRIX, ALBEDO, ROUGHNESS, METALLIC, SPECULAR, AO, NORMAL);
+		if (wn.y > .75 && UV.x == -11.) {
+			vec4 cover = coverage_on_track(angers_city_xz(xz));
+			if (max(cover.r,cover.b) < .01) cover = vec4(0.);
+
+			vec3 new_base = mix(vec3(.298,.314,.329),vec3(.373,.388,.408),clamp(cover.g/max(cover.r,.01),0.,1.)) * albedo_scale;
+			vec3 asphalt_tint = vec3(1.), asphalt_normal = vec3(0.,0.,1.);
+			float asphalt_rough = .88;
+			if (cover.r > .01 && pbr_tex_quality > 0) {
+				vec4 scan = angers_asphalt_scan(tuv,tgx,tgy);
+				asphalt_tint = vec3(scan.b * 2.);
+				asphalt_normal = angers_asphalt_normal(scan);
+				asphalt_rough = clamp(scan.a*.55 + .40,.70,.97);
+			}
+			vec3 road_col = angers_drive_surface(new_base,xz,px) * asphalt_tint;
+			ALBEDO = mix(ALBEDO, road_col, cover.r);
+			ALBEDO = mix(ALBEDO, vec3(.87,.86,.81)*(1.-.25*pbr_tnoise(xz*32.)),cover.a);
+			ALBEDO = mix(ALBEDO,vec3(.72,.67,.55)*albedo_scale*(1.+d3),cover.b);
+			NORMAL = normalize(mix(NORMAL,pbr_tex_normal(asphalt_normal,tT,tB,wn,VIEW_MATRIX),cover.r));
+			ROUGHNESS = mix(ROUGHNESS, asphalt_rough, max(cover.r,cover.b));
+			AO = mix(AO, .96, max(cover.r,cover.b));
+			METALLIC = mix(METALLIC, 0., cover.r);
+			if (cover.r > .5) id = M_ASPHALT;
+		}
 	}
 	// météo (P4) : chaussée mouillée, flaques, neige ; ni lumineux, ni vitrines, ni façades (faces verticales exclues)
 	if (wet + snow > 0.001 && id != M_LIGHT && id != M_SHOP) {

@@ -3,6 +3,7 @@ extends SceneTree
 const ROOT := "res://data/angers_map_3d"
 const NETWORKS := ["res://data/free/angers.json", "res://data/networks/angers_a.json", "res://data/networks/angers_b.json", "res://data/networks/angers_c.json"]
 var failed := false
+var keep_shared := false
 
 func _init() -> void:
 	Engine.set_meta("angers_map_authoring", true)
@@ -10,6 +11,9 @@ func _init() -> void:
 
 func _store(resource: Resource, path: String, shared := false) -> void:
 	if resource == null: return
+	if shared and keep_shared and ResourceLoader.exists(path):
+		resource.take_over_path(path)
+		return
 	if ResourceSaver.save(resource, path, ResourceSaver.FLAG_COMPRESS) != OK:
 		push_error("Écriture impossible " + path); failed = true
 	elif shared: resource.take_over_path(path)
@@ -99,6 +103,11 @@ func _run() -> void:
 	if mode == "vegetation":
 		_vegetation_prototypes()
 		quit(1 if failed else 0)
+		return
+	keep_shared = mode == "tracks"
+	if mode in ["all", "tracks"] and DisplayServer.get_name() == "headless":
+		printerr("Rail bake requires a graphics renderer to preserve grass instances.")
+		quit(1)
 		return
 	_prototypes()
 	for file: String in NETWORKS:

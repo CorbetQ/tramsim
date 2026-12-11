@@ -182,7 +182,7 @@ func _ensure_track_sector(id: String) -> void:
 		var base_found := false
 		for child in holder.get_children():
 			if child is MeshInstance3D and (not base_found or str(child.name).begins_with("rail_ri")):
-				child.material_override = Materials.angers_rail()
+				child.material_override = Materials.angers_rail(CityScene.AngersStreetSurfaces.city_frame(city))
 				base_found = true
 		sectors[id].add_child(holder)
 	else:
@@ -379,11 +379,23 @@ func _track(parent: Node3D, id: String) -> void:
 		return false
 	var near := TrackView.NearSink.new(func(): var ng := _Geo.new(); ng.all_faces = true; return ng)
 	var tufts = [] if geometric and not DayNight.low_quality else null   # gazon détaillé (P4) : PC seulement
-	TrackView.build(g, pts, o, nature, fallback, paved, float(info.get("gauge_mm", 1435)) / 1000.0, no_skirt if not works.is_empty() else Callable(), ground_at if city != null and city.has_terrain else Callable(), near, tufts)
-	if tufts != null and not tufts.is_empty(): _track_grass(parent, tufts)
+	var is_angers := city != null and str(net.meta.get("source_id","")) == "angers" and GameEdition.id() == "angers"
+	var pavement := Callable()
+	if is_angers:
+		pavement = func(p: Vector3) -> bool:
+			if no_skirt.call(p): return false
+			var xz := Vector2((p.x - city.position.x) / city.scale.x, p.z - city.position.z)
+			return CityScene.AngersStreetSurfaces.paved_at(xz)
+	TrackView.build(g, pts, o, nature, fallback, paved, float(info.get("gauge_mm", 1435)) / 1000.0, no_skirt if not works.is_empty() else Callable(), ground_at if city != null and city.has_terrain else Callable(), near, tufts, pavement)
+	if tufts != null and not tufts.is_empty():
+		if pavement.is_valid():
+			tufts = tufts.filter(func(t: Transform3D) -> bool: return not pavement.call(t.origin))
+		_track_grass(parent, tufts)
 	if geometric: _structures(g, id)
-	var rail_material := Materials.angers_rail() if str(net.meta.get("source_id","")) == "angers" and not Engine.has_meta("angers_map_authoring") else Materials.building()
-	_add_geo(parent, g, rail_material)
+	var live_rail := is_angers and not Engine.has_meta("angers_map_authoring")
+	var rail_material := Materials.angers_rail(CityScene.AngersStreetSurfaces.city_frame(city)) if live_rail else Materials.building()
+	var base := _add_geo(parent, g, rail_material)
+	if is_angers: base.name = "Plateforme"
 	for ng in near.cells.values():   # profil Ri60 (LOD proche, refonte P1)
 		var mn := _add_geo(parent, ng, rail_material)
 		mn.name = "rail_ri60"; mn.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

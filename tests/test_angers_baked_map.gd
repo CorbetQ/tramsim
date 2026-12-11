@@ -22,17 +22,15 @@ func _run() -> void:
 	root.add_child(city)
 	if not city.open("angers", index.origin_lat_lon) or not city.baked_map:
 		failures.append("runtime city loading")
-	var blocks := {}
 	for key: Vector2i in city.table:
-		var block := CityScene._ortho_block(key)
-		var local_tile := key - block * 4
-		if not Rect2i(0, 0, 4, 4).has_point(local_tile): failures.append("ortho lookup " + str(key))
-		if not blocks.has(block):
-			var image := CityScene._load_block(key)
-			if image == null or image.get_size() != Vector2(3208, 3208):
-				failures.append("ortho image " + str(block))
-			blocks[block] = true
 		if not ResourceLoader.exists(Map.tile_path(key)): failures.append(str(key))
+	# Fixed geographic references protect the sparse atlas and permit distinct
+	# mission coordinate origins without changing the location of crossings.
+	var surfaces := CityScene.AngersStreetSurfaces
+	if not surfaces.paved_at(Vector2(-3738.0, -3794.0)):
+		failures.append("Belle-Beille surface registration")
+	if surfaces.paved_at(Vector2(-9000.0, -9000.0)):
+		failures.append("street atlas outside its coverage")
 	if city.table.size() != int(index.city_tiles): failures.append("urban tile count")
 	city.free()
 	for item in failures: printerr("Missing map resource: ", item)

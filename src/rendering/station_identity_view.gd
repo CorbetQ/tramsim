@@ -233,7 +233,7 @@ func build_platform(pf: Dictionary) -> bool:
 			_foch_tactile = ShaderMaterial.new()
 			_foch_tactile.shader = preload("res://src/rendering/shaders/foch_tactile.gdshader")
 		FochQuays.edges(self, owner, top, poly, facing, details)
-	var atelier_surface: bool = GameEdition.id() == "angers" and facing == Vector2.ZERO and profile.roof_family == "irigo_modular"
+	var atelier_surface: bool = GameEdition.id() == "angers" and facing == Vector2.ZERO
 	if atelier_surface:
 		if _atelier_paving == null: _atelier_paving = AngersQuays2027.paving()
 		var t: Vector2 = footprint_frame.t
@@ -248,7 +248,12 @@ func build_platform(pf: Dictionary) -> bool:
 	for i in poly.size():
 		var j := (i + 1) % poly.size()
 		var a := top[i]; var b := top[j]; var mid := (a + b) * .5
-		details.quad(a - Vector3(0, h, 0), b - Vector3(0, h, 0), b, a, Color("#b1b0a7"))
+		var apron_a := a - Vector3.UP * h
+		var apron_b := b - Vector3.UP * h
+		if GameEdition.id() == "angers":
+			apron_a.y = minf(a.y - .04, view.ground_at(a) - .035)
+			apron_b.y = minf(b.y - .04, view.ground_at(b) - .035)
+		details.quad(apron_a, apron_b, b, a, Color("#b1b0a7"))
 		if facing != Vector2.ZERO or atelier_surface:
 			if view.city: view.city.add_keepout(poly[i], poly[j], .6)
 			continue
@@ -431,7 +436,14 @@ func _surface(owner: Node3D, model: Dictionary) -> void:
 	var g := LineView._Geo.new()
 	for tri in model.get("triangles", []):
 		_drape(g, _point(tri[0]), _point(tri[1]), _point(tri[2]), Color("#b7b6ab"))
-	if g.v.size() > 0: _mesh(owner, g, _paving, 320.0)
+	if g.v.is_empty(): return
+	if GameEdition.id() != "angers":
+		_mesh(owner, g, _paving, 320.0)
+		return
+	if _atelier_paving == null: _atelier_paving = AngersQuays2027.paving()
+	for i in g.v.size():
+		g.uv[i] = Vector2(g.v[i].x, g.v[i].z) / 3.8
+	_mesh(owner, g, _atelier_paving, 320.0)
 
 func _drape(g: LineView._Geo, a: Vector2, b: Vector2, c: Vector2, color_: Color) -> void:
 	var longest := maxf(a.distance_squared_to(b), maxf(b.distance_squared_to(c), c.distance_squared_to(a)))
@@ -443,10 +455,11 @@ func _drape(g: LineView._Geo, a: Vector2, b: Vector2, c: Vector2, color_: Color)
 		else:
 			var q := (c + a) * .5; _drape(g, a, b, q, color_); _drape(g, q, b, c, color_)
 		return
+	var lift := .045 if GameEdition.id() == "angers" else .12
 	# GEOS constrained triangles are clockwise; Godot ground faces need the opposite winding.
 	if (b - a).cross(c - a) < 0.0:
 		var swap := b; b = c; c = swap
-	g.tri(_v(a, view.ground_at(_v(a, 0)) + .12), _v(b, view.ground_at(_v(b, 0)) + .12), _v(c, view.ground_at(_v(c, 0)) + .12), color_)
+	g.tri(_v(a, view.ground_at(_v(a, 0)) + lift), _v(b, view.ground_at(_v(b, 0)) + lift), _v(c, view.ground_at(_v(c, 0)) + lift), color_)
 
 func _fence(g: LineView._Geo, a: Vector3, b: Vector3, color_: Color) -> void:
 	var n := maxi(1, ceili(a.distance_to(b) / 2.0))

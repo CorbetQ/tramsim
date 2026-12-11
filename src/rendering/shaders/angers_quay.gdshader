@@ -22,7 +22,18 @@ void fragment() {
 	vec3 b = cross(dp_y,surface_up)*du.y+cross(surface_up,dp_x)*dv.y;
 	float inv = inversesqrt(max(max(dot(t,t),dot(b,b)),1e-14));
 	NORMAL = normalize(surface_up + 0.33*(t*normal_map.x+b*normal_map.y)*inv);
-	ROUGHNESS = .87; SPECULAR = .36;
+	// Half-bond concrete flags, with a soft dark joint and separate roughness.
+	vec2 slabs = UV * vec2(3.8 / .66, 3.8 / .44);
+	slabs.x += mod(floor(slabs.y), 2.) * .5;
+	vec2 joint_dist = abs(fract(slabs) - .5);
+	vec2 pixel = max(fwidth(slabs), vec2(.001));
+	float seam = max(smoothstep(.486 - pixel.x, .496, joint_dist.x),
+	                 smoothstep(.482 - pixel.y, .494, joint_dist.y));
+	seam *= 1. - smoothstep(.11,.38,max(pixel.x,pixel.y));
+	float tint = fract(sin(dot(floor(slabs),vec2(13.13,77.32))) * 3597.79) - .5;
+	base *= 1. + tint*.095*(1.-smoothstep(.15,.55,max(pixel.x,pixel.y))) - seam*.30;
+	ROUGHNESS = .85 + seam*.09;
+	SPECULAR = .33;
 	if (wet + snow > .001) pbr_weather(base,ROUGHNESS,SPECULAR,NORMAL,1.,.76,1.,world_pos.xz,up,TIME);
 	ALBEDO = pbr_albedo(base,OUTPUT_IS_SRGB);
 }

@@ -145,8 +145,8 @@ static func surface(id: String, opts: Dictionary = {}) -> ShaderMaterial:
 static func set_profile(p: String) -> void:
 	if not TEX_PROFILES.has(p): p = "fallback"
 	profile = p
-	for key in ["building","angers_rail"]:
-		if Materials._cache.has(key): _apply_textures(Materials._cache[key])
+	if Materials._cache.has("building"): _apply_textures(Materials._cache.building)
+	for rail in Materials.angers_rail_materials.values(): _apply_textures(rail)
 	for m in _surf.values(): _apply_textures(m)
 
 ## Tableaux et paramètres de texture du profil courant (communs à pbr_world et pbr_surface).

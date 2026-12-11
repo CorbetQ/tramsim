@@ -38,6 +38,7 @@ const GROOVE := Color("#26282b")
 const BLADE := Color(0.894, 0.910, 0.918, A_METAL)      # #e4e8ea
 const JOINT := Color("#1d1e20")
 const GUARD_R_M := 50.0       # contre-rail en deçà de ce rayon
+const STREET_FINISH_U := -11.0  # tag for the shared pavement surface in pbr_world
 const SLAB_M := 6.0           # pas des joints de dalle béton
 ## Identifiants de matériau du shader pbr_world (CityScene._Arrays.mat_id : alpha des couleurs de sommets).
 const A_ASPHALT := 0.28
@@ -88,12 +89,14 @@ static func miter_normals(pts: Array[Vector3]) -> PackedVector3Array:
 	return n
 
 ## Ruban continu : quads par segment partageant leurs sommets ; `cols` = une couleur par segment.
-static func ribbon(g, pts: Array[Vector3], nrm: PackedVector3Array, w: float, y: float, cols: Array, offset: float = 0.0) -> void:
+static func ribbon(g, pts: Array[Vector3], nrm: PackedVector3Array, w: float, y: float, cols: Array, offset: float = 0.0, finish_uv := -1.0) -> void:
 	var up := Vector3(0, y, 0)
 	var hw := w * 0.5
 	for i in range(pts.size() - 1):
 		var a := pts[i] + nrm[i] * offset + up; var b := pts[i + 1] + nrm[i + 1] * offset + up
 		g.quad(a - nrm[i] * hw, a + nrm[i] * hw, b + nrm[i + 1] * hw, b - nrm[i + 1] * hw, cols[i])
+		if finish_uv != -1.0:
+			for j in range(g.uv.size() - 6, g.uv.size()): g.uv[j].x = finish_uv
 
 const SMOOTH_WIN := 12.0      # m : demi-fenêtre du vote majoritaire le long de la voie
 const MIN_RUN := 30.0         # m : longueur minimale d'un tronçon de même nature (sinon fondu dans le voisin)
@@ -155,7 +158,7 @@ static func smooth_kinds(kinds: Array, lens: Array) -> Array:
 ## Plateforme d'une voie (axe `pts`, décalage `o` vers la droite) : lit texturé par tronçon (nature lissée), bordures
 ## de plateforme côté extérieur (gazon) ou caniveau (enrobé, pavés, béton), rails à gorge, contre-rails en courbe
 ## serrée, appareils de voie aux extrémités partagées avec une autre voie.
-static func build(g, axis: Array, o: float, nature_fn: Callable, fallback: Color, paved: Color, gauge_m: float = 1.435, no_skirt: Callable = Callable(), ground: Callable = Callable(), near = null, tufts = null) -> void:
+static func build(g, axis: Array, o: float, nature_fn: Callable, fallback: Color, paved: Color, gauge_m: float = 1.435, no_skirt: Callable = Callable(), ground: Callable = Callable(), near = null, tufts = null, paved_crossing: Callable = Callable()) -> void:
 	var pts := densify(axis)
 	if pts.size() < 2: return
 	var nrm := miter_normals(pts)
@@ -177,21 +180,50 @@ static func build(g, axis: Array, o: float, nature_fn: Callable, fallback: Color
 			_:
 				var base := paved if int(k) != BED_UNKNOWN else fallback
 				bed.append(_mat(base, A_SETTS) if setts and int(k) != BED_UNKNOWN else _mat(base.lerp(CONCRETE, 0.55), A_CONCRETE))
-	ribbon(g, pts, nrm, 3.5, BED_TOP_M, bed, o)
-	# bordures (gazon : bordure béton surélevée) ou caniveau (chaussée) sur le(s) côté(s) extérieur(s)
+	var integrated := paved_crossing.is_valid()
+	ribbon(g, pts, nrm, 3.5, BED_TOP_M, bed, o, STREET_FINISH_U if integrated else -1.0)
 	var edge_cols: Array = []
 	for i in kinds.size(): edge_cols.append(_mat(CURB, A_GRANITE) if grassy[i] else GUTTER)
 	for side in [-1.0, 1.0]:
 		if o != 0.0 and signf(o) != side: continue
-		ribbon(g, pts, nrm, 0.22, BED_TOP_M + 0.035, edge_cols, o + side * 1.64)
+		if integrated:
+			_shoulder(g, pts, nrm, o, side, grassy, paved_crossing)
+		else:
+			ribbon(g, pts, nrm, 0.22, BED_TOP_M + 0.035, edge_cols, o + side * 1.64)
 		_skirt(g, pts, nrm, o + side * 1.75, side, kinds, grassy, no_skirt, ground)
+	var before_joints: int = g.uv.size() if integrated else 0
 	_slab_joints(g, pts, nrm, o, kinds, grassy, setts)
+	if integrated:
+		for i in range(before_joints, g.uv.size()): g.uv[i].x = STREET_FINISH_U
 	var curv := curvature(pts)
 	var hw := gauge_m * 0.5
 	for side in [-1.0, 1.0]:
 		_rail(g, pts, nrm, o + side * hw, side, grassy, curv, bed, near)
 	_switch_ends(g, pts, nrm, o, gauge_m, grassy)
 	if tufts != null: grass_tufts(tufts, pts, nrm, o, gauge_m, grassy)
+
+## Close the edge at the top of the platform. Along roads the shoulder is
+## nearly flush. A grass curb tapers down when the recorded pavement crosses.
+static func _shoulder(g, pts: Array[Vector3], nrm: PackedVector3Array, offset: float,
+		side: float, grassy: Array, paved_crossing: Callable) -> void:
+	for i in grassy.size():
+		var length_ := pts[i].distance_to(pts[i + 1])
+		var steps := maxi(1, ceili(length_ / 1.0)) if grassy[i] else 1
+		for j in steps:
+			var u := float(j) / steps
+			var v := float(j + 1) / steps
+			var na := nrm[i].lerp(nrm[i + 1], u) * side
+			var nb := nrm[i].lerp(nrm[i + 1], v) * side
+			var bulk := 1.75 + offset * side
+			var a := pts[i].lerp(pts[i + 1], u) + na * bulk
+			var b := pts[i].lerp(pts[i + 1], v) + nb * bulk
+			var ha := .035 if grassy[i] and not paved_crossing.call(a) else .002
+			var hb := .035 if grassy[i] and not paved_crossing.call(b) else .002
+			a.y += BED_TOP_M + ha
+			b.y += BED_TOP_M + hb
+			var color := _mat(CURB, A_GRANITE) if grassy[i] else GUTTER
+			g.quad(a, b, b - nb * .16, a - na * .16, color)
+			for k in range(g.uv.size() - 6, g.uv.size()): g.uv[k].x = STREET_FINISH_U
 
 ## Voie gazonnée détaillée (lot P4) : touffes d'herbe (maillage « graminées » de Vegetation, rabattu à 12-16 cm) entre
 ## les rails et sur les accotements, hors longrines ; transformations ajoutées à `out` (instanciées par cellule de

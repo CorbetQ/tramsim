@@ -255,8 +255,13 @@ Orthophotographie IGN, couche ORTHOIMAGERY.ORTHOPHOTOS de la Géoplateforme, ext
 
 ### Angers 2027 · imagerie locale et ciel
 
-Les 49 blocs d’orthophotographie du terrain proviennent du service IGN Géoplateforme, couche ORTHOIMAGERY.ORTHOPHOTOS, consulté le 10 décembre 2026, sous Licence Ouverte Etalab 2.0. Les images sont rééchantillonnées sur une grille de 50 cm et embarquées avec le jeu. [Géoplateforme IGN](https://data.geopf.fr/wms-r/wms?SERVICE=WMS&REQUEST=GetCapabilities)
+Les 49 blocs d’orthophotographie du terrain proviennent du service IGN Géoplateforme, couche ORTHOIMAGERY.ORTHOPHOTOS, consulté le 10 décembre 2026, sous Licence Ouverte Etalab 2.0. Les images sont rééchantillonnées sur une grille de 50 cm et conservées dans les sources de production de la carte. [Géoplateforme IGN](https://data.geopf.fr/wms-r/wms?SERVICE=WMS&REQUEST=GetCapabilities)
 
 Le masque de nuages est dérivé de la photographie panoramique « Kloofendal 48d Partly Cloudy » de Poly Haven (CC0). [Source photographique](https://polyhaven.com/a/kloofendal_48d_partly_cloudy)
 
 Les huit intérieurs photographiques visibles derrière les vitrages sont attribués individuellement dans [les crédits de l’atlas](assets/textures/angers_2027/interieurs.sources.md).
+
+
+Les emprises des parkings de surface proviennent de la couche « Parkings de plus de 500 m² » de la Géoplateforme IGN, consultée le 11 décembre 2026. Le fichier `data/scenes/angers_parkings.json` conserve les identifiants de la source et les contours retenus autour des voies après reprojection. [Couche WFS](https://data.geopf.fr/wfs?SERVICE=WFS&VERSION=2.0.0&REQUEST=DescribeFeatureType&TYPENAMES=PARKING.SUP.500%3Aparkings_sup500m2)
+
+Enrobé des chaussées d’Angers, cartes de couleur, de normale et de rugosité du scan CC0 *Asphalt 04*, réassemblées en une texture. [Poly Haven](https://polyhaven.com/a/asphalt_04)

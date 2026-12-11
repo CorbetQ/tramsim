@@ -168,31 +168,22 @@ func _open_baked_horizon() -> void:
 	horizon.material_override = material
 	add_child(horizon)
 
-## The WMS image is north-up in the city's original geographic frame.
-static func _ortho_block(key: Vector2i) -> Vector2i:
-	return Vector2i(floori(key.x / 4.0), floori(key.y / 4.0))
+const AngersStreetSurfaces := preload("res://src/rendering/angers_street_surfaces.gd")
 
-static func _load_block(key: Vector2i) -> Texture2D:
-	var block := _ortho_block(key)
-	var path := "res://assets/textures/angers_2027/ortho/ortho_%d_%d.jpg" % [block.x, block.y]
-	return ResourceLoader.load(path, "Texture2D") if ResourceLoader.exists(path) else null
-
-func _bind_aerial(tile: Node3D, key: Vector2i, block_texture: Texture2D = null) -> void:
+func _bind_city_materials(tile: Node3D) -> void:
 	if not baked_map: return
-	if block_texture == null: block_texture = _load_block(key)
-	var origin := AERIAL_ORIGIN
-	var span := AERIAL_SPAN
-	if block_texture != null:
-		origin = Vector2(_ortho_block(key)) * 1600.0 - Vector2(2, 2)
-		span = Vector2(1604, 1604)
-	var origin_uv := (Vector2(key) * tile_m - origin) / span
+	var variants := {}
 	for child in tile.get_children():
 		if not child is MeshInstance3D: continue
-		var material := child.material_override as ShaderMaterial
-		if material == null or material.get_shader_parameter("land_on") != 1.0: continue
-		material.set_shader_parameter("aerial", block_texture if block_texture != null else _aerial)
-		material.set_shader_parameter("aerial_uv", Vector4(origin_uv.x, origin_uv.y, 1.0/span.x, 1.0/span.y))
-		if _interiors != null: material.set_shader_parameter("angers_interiors", _interiors)
+		var original := child.material_override as ShaderMaterial
+		if original == null or original.get_shader_parameter("land_on") != 1.0: continue
+		if not variants.has(original):
+			var material := original.duplicate() as ShaderMaterial
+			AngersStreetSurfaces.apply(material, true)
+			material.set_shader_parameter("angers_to_city", AngersStreetSurfaces.city_frame(self))
+			if _interiors != null: material.set_shader_parameter("angers_interiors", _interiors)
+			variants[original] = material
+		child.material_override = variants[original]
 
 func _mark_horizon_tile(key: Vector2i, present: bool) -> void:
 	if _horizon_cells == null: return
@@ -535,7 +526,7 @@ func update(center_net: Vector3, budget_tiles: int = 1) -> void:
 		built[k] = _build_tile(k)
 		add_child(built[k])
 		_publish_halos(built[k])
-		_bind_aerial(built[k], k)
+		_bind_city_materials(built[k])
 		_mark_horizon_tile(k, true)
 		_record_activation(Time.get_ticks_usec() - started)
 	if _horizon_dirty:
@@ -684,7 +675,6 @@ static func _stream_snapshot(value: Variant) -> Variant:
 	return value
 
 static func _load_baked_tile(job: Dictionary) -> void:
-	job.aerial = _load_block(job.key)
 	job.packed = ResourceLoader.load(AngersMap.tile_path(job.key), "PackedScene")
 
 static func _build_lod_tile(job: Dictionary) -> void:
@@ -720,7 +710,7 @@ func _poll_lod_tile() -> void:
 			node = packed.instantiate()
 		else: node = _lod_job.node
 		built[k] = node; add_child(node)
-		_bind_aerial(built[k], k, _lod_job.get("aerial"))
+		_bind_city_materials(built[k])
 		_mark_horizon_tile(k, true)
 		_publish_halos(node)
 		if node.has_meta("mapped_water"): _water_tiles[k] = node.get_meta("mapped_water")

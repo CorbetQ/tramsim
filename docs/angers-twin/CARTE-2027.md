@@ -14,11 +14,20 @@ L’extrait urbain et le terrain portent la date du 19 novembre 2026. La métado
 
 Le graphe physique inclut le quai d’arrivée 3BBCA de Belle-Beille Campus, issu du nœud OpenStreetMap 8635234620. Cette correction d’arrêt conserve la géométrie des 326 secteurs et actualise l’empreinte du graphe dans le registre géographique.
 
+## Revêtements du corridor
+
+La voirie et les voies partagent les mêmes revêtements aux traversées. La carte de raccords croise les axes BD TOPO avec les matériaux du maillage de terrain. Elle prolonge la chaussée et les marquages disponibles à travers la réservation ferroviaire, sans recouvrir les rails. Les bordures de la plateforme gazonnée s’abaissent aux traversées et les semis d’herbe y sont retirés lors de la cuisson. Le relevé détaillé du carrefour sud de Farcy reste prioritaire.
+
+Les emprises publiques de stationnement de plus de 500 m² proches des voies proviennent de la Géoplateforme IGN. Elles donnent leur forme aux aires stationnées, dont le sol reste éclairé dans le jeu. Les orthophotos servent au relevé des contours, du couvert végétal et de la teinte des toits. Seul l’horizon conserve une contribution photographique diffuse. Le dossier des 49 orthophotos détaillées reste disponible pour la production et les comparaisons.
+
+Les scènes des quais ont été recompilées avec un soubassement raccordé à l’altitude du terrain, des dalles avec joints et une finition spécifique des emprises piétonnes relevées. Les quais et abris spécifiques restent issus de leurs relevés. Les rampes, l’ameublement secondaire et les revêtements exacts varient selon les données disponibles.
+
 ## Recompiler la carte avec Godot 4.6.3
 
 Depuis la racine du dépôt, après import du projet, exécuter dans un environnement graphique (OpenGL suffit). L’éditeur utilise le rendu pour relire les textures de sol assemblées.
 
 ```bash
+python tools/import/angers_corridor_surfaces.py
 godot --path . --rendering-method gl_compatibility -s tools/edition/bake_angers_map.gd -- all
 godot --path . --rendering-method gl_compatibility -s tools/edition/bake_angers_stations.gd
 python tools/edition/map_inventory.py
