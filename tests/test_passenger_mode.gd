@@ -102,8 +102,11 @@ func run() -> void:
 		for i in 12:await process_frame
 		await RenderingServer.frame_post_draw
 		root.get_texture().get_image().save_png("res://.cache/next/passenger-rain.png")
-	for train in mode.ai.trams.duplicate():train.remove()
+	mode.leave()
 	mode.queue_free();await process_frame;await CityScene.drain_background_jobs(self)
+	# The fast headless scenario advances many simulation ticks in one engine
+	# frame. Stopped Ogg streams are released by the asynchronous mixer.
+	await create_timer(.12).timeout
 	StockHD.reset_cache()
 	print("TOTAL_ECHECS|",fails);quit(1 if fails else 0)
 

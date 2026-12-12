@@ -317,6 +317,16 @@ func _train() -> AiTram:
 			if t.train_id==walker.train_id:return t
 	return null
 
+func _release_onboard_audio() -> void:
+	if is_instance_valid(onboard_audio):
+		onboard_audio.stop_all()
+		onboard_audio.queue_free()
+	onboard_audio = null
+
+func leave() -> void:
+	_release_onboard_audio()
+	super.leave()
+
 func _near_door() -> Dictionary:
 	var best := {}
 	var nearest := 2.7
@@ -354,8 +364,8 @@ func interact() -> void:
 		walker.yaw=look.y;walker.pitch=clampf(look.x,-1.2,1.2)
 		TramInterior.attach(rig,t.phys.profile)
 		TramInterior.show(rig,true)
-		if is_instance_valid(onboard_audio):onboard_audio.queue_free()
-		# Own the 3D anchor inside the audio node so alighting releases all voices.
+		_release_onboard_audio()
+		# Start a passenger listener only while the matching train is occupied.
 		onboard_audio=TramAudio.new(view,null,rig.family,t.phys.profile.variant_id)
 		onboard_audio.source_modules.assign(rig.modules)
 		onboard_audio.set_listener_mode("passenger")
@@ -378,8 +388,7 @@ func interact() -> void:
 		walker.position=_candidate.outside;walker.position.y=_walking_floor(walker.position)+PassengerController.EYE
 		var look := view.cam.global_basis.get_euler();walker.yaw=look.y;walker.pitch=clampf(look.x,-1.2,1.2)
 		TramInterior.show(_candidate.rig,false)
-		if is_instance_valid(onboard_audio):onboard_audio.queue_free()
-		onboard_audio=null
+		_release_onboard_audio()
 		walker.train_id="";walker.seated=false
 		if passenger_dispatch:
 			var alighted: AiTram = _candidate.train
@@ -420,8 +429,7 @@ func _process(dt: float) -> void:
 	var t := _train()
 	if walker.train_id!="" and t==null:
 		walker.train_id="";walker.seated=false;walker.position.y=_walking_floor(walker.position)+PassengerController.EYE
-		if is_instance_valid(onboard_audio):onboard_audio.queue_free()
-		onboard_audio=null
+		_release_onboard_audio()
 	if ai!=null:
 		for tram_ai in ai.trams:weather.apply_to(tram_ai)
 		if t!=null:t.wait_s=0
