@@ -64,6 +64,10 @@ jobs:
             timeout 240 "$RUNNER_TEMP/Godot_v4.6.3-stable_linux.x86_64" --headless --audio-driver Dummy --path "$stage" --script "$GITHUB_WORKSPACE/tests/$suite.gd" 2>&1 | tee "$log"
             if grep -Eq 'SCRIPT ERROR|Parse Error|^ERROR:|^ECHEC' "$log"; then exit 1; fi
           done
+          log="$reports/test_farcy_2027_stock_performance.log"
+          timeout 90 "$RUNNER_TEMP/Godot_v4.6.3-stable_linux.x86_64" --headless --audio-driver Dummy --path "$stage" \
+            --script "$GITHUB_WORKSPACE/tests/test_farcy_2027_stock.gd" -- --performance 2>&1 | tee "$log"
+          if grep -Eq 'SCRIPT ERROR|Parse Error|^ERROR:|^ECHEC' "$log"; then exit 1; fi
           log="$reports/test_angers_rail_io.log"
           LIBGL_ALWAYS_SOFTWARE=1 timeout 90 xvfb-run -a "$RUNNER_TEMP/Godot_v4.6.3-stable_linux.x86_64" \
             --audio-driver Dummy --rendering-method gl_compatibility --path "$stage" \

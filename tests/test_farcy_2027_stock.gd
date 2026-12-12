@@ -27,6 +27,7 @@ func _initialize() -> void:
 	call_deferred("run")
 
 func run() -> void:
+	if OS.get_cmdline_user_args().has("--performance"): VisualEffects.prepare_content("performance")
 	root.size = Vector2i(1280,720)
 	var ids := ["angers__citadis_302", "angers__citadis_x05", "angers__concept_citadis_405"]
 	for id in ids:

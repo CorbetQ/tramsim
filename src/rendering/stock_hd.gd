@@ -358,7 +358,11 @@ class HD:
 			var t := 0
 			for h in per: t += StockHD.triangles(h)
 			if li == 0: tris0 = t
-			heavy.append(StockHD.mobile() and t > int(StockHD._budgets().get(StockHD.LOD_NAMES[li], {}).get("mobile_tris", 1 << 30)))
+			# On Windows the Farcy near mesh already uses the lighter LOD1 file.
+			# Keep its two authored intermediate LODs so the chase camera does
+			# not jump directly from the detailed train to the distant impostor.
+			var limit := "pc_tris" if e.get("farcy", false) and PbrMaterials.profile == "performance" and li > 0 else "mobile_tris"
+			heavy.append(StockHD.mobile() and t > int(StockHD._budgets().get(StockHD.LOD_NAMES[li], {}).get(limit, 1 << 30)))
 			if li <= 1: _collect_anim(per, rig)
 			_collect_em(per)
 		rig.triangles = tris0
