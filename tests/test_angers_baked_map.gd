@@ -29,6 +29,8 @@ func _run() -> void:
 	var surfaces := CityScene.AngersStreetSurfaces
 	if not surfaces.paved_at(Vector2(-532.0, -5374.4)):
 		failures.append("Hauts de Saint-Aubin crossing registration")
+	if not surfaces.paved_at(Vector2(-1107.03, -5687.16)) or surfaces.paved_at(Vector2(-1113.5, -5700.5)):
+		failures.append("Raymond-Perron asphalt apron and concrete stabling strips")
 	if surfaces.paved_at(Vector2(-3738.0, -3794.0)):
 		failures.append("non-crossing roadway beside Belle-Beille Campus")
 	for point in [Vector2(-3553.0, -3744.0), Vector2(-3554.7, -3740.9), Vector2(-3555.4, -3737.0)]:

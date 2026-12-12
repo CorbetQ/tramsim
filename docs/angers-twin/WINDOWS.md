@@ -27,8 +27,9 @@ Les crédits du jeu figurent dans `CREDITS.md` et la provenance du moteur dans
 
 Pour vérifier la simulation déterministe depuis PowerShell, exécuter dans le
 dossier du jeu la commande suivante. La sortie contient l’empreinte du rejeu de
-formation et des départs de jour et de nuit à Belle-Beille Campus. Le test
-utilise les données du paquet et laisse les sauvegardes intactes.
+formation, des départs de jour et de nuit à Belle-Beille Campus et de la mise
+sous tension au dépôt Raymond-Perron. Le test utilise les données du paquet et
+laisse les sauvegardes intactes.
 
 ```powershell
 .\TramSimAngers2027.exe --headless --log-file replay.log --script res://src/diagnostics/angers_service_replay.gd

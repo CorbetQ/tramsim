@@ -52,7 +52,7 @@ jobs:
           mkdir -p "$stage/tests/fixtures"
           cp tests/mission_test_driver.gd "$stage/tests/"
           cp tests/fixtures/schema_test.json "$stage/tests/fixtures/"
-          suites=(test_angers_dispatch_2027 test_angers_2027_services test_angers_2027_audio
+          suites=(test_angers_dispatch_2027 test_angers_2027_services test_angers_raymond_perron test_angers_2027_audio
                  test_farcy_2027_stock test_desktop_controls test_desktop_qualification test_angers_baked_map
                  test_track_hd test_angers_parallel_beds test_angers_quays_2027)
           for suite in "${suites[@]}"; do
@@ -184,7 +184,7 @@ jobs:
 
           Ouvrez le fichier, puis lancez **TramSim Angers 2027** depuis le menu Démarrer. La carte, les rames, les textures et les sons sont inclus et le jeu fonctionne hors ligne.
 
-          Dans l’accueil, choisissez **Jour** ou **Nuit** sous **Belle-Beille Campus → Le Quai** pour desservir sept stations de la ligne B en Citadis 305.
+          Depuis l’accueil, choisissez **Dépôt Raymond-Perron** pour effectuer la préparation, le service sur la ligne A et le remisage en Citadis 305. Le service **Belle-Beille Campus → Le Quai** reste disponible de jour et de nuit.
 
           Les installateurs de préversion sont sans signature Authenticode. L’exécutable du jeu porte la signature officielle de l’éditeur de Godot. L’installation, le lancement, la réparation et la désinstallation ont été testés sur les deux architectures.
           EOF

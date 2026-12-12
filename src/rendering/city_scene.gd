@@ -91,6 +91,7 @@ var _camera_boxes: Array = []    # obstacles caméra de la tuile : [0, emprise, 
 var _portal_cut := TrackView.KeepOut.new()
 var _hangar_footprints: Array[PackedVector2Array] = []
 var _ornament_footprints: Array[PackedVector2Array] = []
+var _indoor_footprints: Array[PackedVector2Array] = []
 const K_CHURCH := 1
 const K_CATHEDRAL := 2
 const K_CASTLE := 3
@@ -660,7 +661,7 @@ func _start_lod_tile(k: Vector2i) -> void:
 		# Metadata/files already cached at city selection; worker has its own mutable caches.
 		var meta: Dictionary = CityDataStore.document("res://data/scenes/%s.json" % city)
 		_lod_job = {"key": k, "city": city, "origin": meta.origin, "initialize": true, "profile": {}}
-		for field in ["position", "scale", "_x_scale", "_keepout", "_portal_cut", "_hangar_footprints", "_ornament_footprints", "_track_pts", "_track_dirs", "_decks", "_deck_cells", "_road_level_cells", "_track_nat", "lite"]:
+		for field in ["position", "scale", "_x_scale", "_keepout", "_portal_cut", "_hangar_footprints", "_ornament_footprints", "_indoor_footprints", "_track_pts", "_track_dirs", "_decks", "_deck_cells", "_road_level_cells", "_track_nat", "lite"]:
 			_lod_job.profile[field] = _stream_snapshot(get(field))
 	else: _lod_job = {"key": k, "initialize": false}
 	_lod_job.generation = _stream_generation
@@ -1237,11 +1238,12 @@ func _ground_material(k: Vector2i, veg: Image, ground: Color) -> ShaderMaterial:
 	return tm
 
 ## Le hangar détaillé remplace son extrusion de décor, afin de garder ses entrées ouvertes.
-func replace_hangar(footprint_net: PackedVector2Array, remove_inferred_ornaments := false) -> void:
+func replace_hangar(footprint_net: PackedVector2Array, remove_inferred_ornaments := false, keep_ground_clear := false) -> void:
 	var polygon := PackedVector2Array()
 	for p in footprint_net: polygon.append(Vector2((p.x - position.x) / _x_scale, p.y - position.z))
 	_hangar_footprints.append(polygon)
 	if remove_inferred_ornaments: _ornament_footprints.append(polygon)
+	if keep_ground_clear: _indoor_footprints.append(polygon)
 
 ## Detailed station landmarks retain camera occlusion when their generic extrusion is removed.
 ## Depot halls are deliberately not registered as closed prisms: their rail portals remain open.
@@ -2903,6 +2905,8 @@ func _add_tree(kind: int, pos: Vector3, rng: RandomNumberGenerator, scale: float
 	if _street_keepout.blocked(local_,0.3):return
 	if _in_water(local_): return
 	var w := _tile_origin + local_
+	for footprint in _indoor_footprints:
+		if Geometry2D.is_point_in_polygon(w,footprint): return
 	var sc := scale if exact else rng.randf_range(0.85, 1.3) * scale
 	var crown: float = CROWN_R[kind] * sc
 	if _keepout != null:

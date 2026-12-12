@@ -37,6 +37,9 @@ func run() -> void:
 		check(main.find_child("card_free",true,false)==null and main.find_child("card_catalogue",true,false)==null,"free driving and catalogue no longer duplicate primary actions")
 		var catalogue := main.find_child("catalogue_secondary",true,false) as Button
 		check(catalogue!=null and catalogue.size.y>=48,"catalogue and livery editor remain accessible as a secondary action")
+		var depot_duty := main.find_child("launch_angers_2027_raymond_perron", true, false) as Button
+		check(depot_duty != null and depot_duty.is_visible_in_tree() and depot_duty.size.y >= 48,
+			"Raymond-Perron can be launched directly from the Angers home")
 		if catalogue:
 			catalogue.grab_focus()
 			check(not main._menu_key(KEY_ENTER,event(KEY_ENTER)),"Enter is delivered to the focused control instead of starting driving")
@@ -68,6 +71,7 @@ func run() -> void:
 	main.menu_city="Angers";main.menu_page="home";main._build_menu();await settle()
 	check(main.find_child("card_mission",true,false)!=null and main.find_child("card_free",true,false)!=null,"France retains the original mission and free cards")
 	check(main.find_child("card_catalogue",true,false)!=null,"France retains the original catalogue card")
+	check(main.find_child("launch_angers_2027_raymond_perron", true, false) == null, "Raymond-Perron stays scoped to the Angers edition")
 	main._menu_key(KEY_1,event(KEY_1));await settle()
 	check(main.menu_page=="setup" and not main.free_mode and main._menu.picker!=null,"France key 1 opens mission setup with a city picker")
 	main._menu_key(KEY_2,event(KEY_2));await settle()
@@ -128,6 +132,26 @@ func run() -> void:
 			main._doors()
 			check(main.session.doors_open and main.session._station_here().name == "Belle-Beille Campus",
 				"real platform door controls from the new launch " + str(variant[0]))
+	main.menu_page = "home"; main._build_menu(); await settle()
+	main.benchmark_simulation = true
+	var duty := main.find_child("launch_angers_2027_raymond_perron", true, false) as Button
+	check(duty != null, "Raymond-Perron mission is available without a qualification")
+	if duty:
+		duty.pressed.emit()
+		var until := Time.get_ticks_msec() + 60000
+		while main.session == null and Time.get_ticks_msec() < until: await process_frame
+		var depot: MissionSession = main.session
+		check(depot != null and main.scenario.id == "angers_2027_raymond_perron" and main.vehicle.variant_id == "angers__citadis_x05"
+			and not main.external_cam and main.intro == null, "depot launches directly into the correct 305 cab")
+		if depot != null:
+			check(depot.depot_phase() == "prepare" and not depot.pantograph_up and not depot.power_ok and main.notch < 0,
+				"depot starts cold and braked")
+			depot.tick(0.1, main.notch)
+			main._drive_command("pantograph")
+			check(depot.pantograph_up and not depot.power_ok, "the driver's pantograph control starts proving contact")
+			for i in 12: depot.tick(0.1, main.notch)
+			check(depot.depot_phase() == "exit" and depot.power_ok and depot.phys.speed < 0.1,
+				"traction is available after proving while the brake holds the tram")
 	main.queue_free();await settle();await CityScene.drain_background_jobs(self)
 	StockHD.reset_cache()
 	Engine.remove_meta("tramsim_benchmark");Engine.remove_meta("tramsim_benchmark_city")

@@ -35,6 +35,7 @@ var served := false                  # arrêt courant desservi
 var door_cycle_done := false
 var _departure_time := -1.0
 var pantograph_up := true
+var _driver_brake_applied := false
 var power_ok := true
 var power_mode := "overhead"
 var power_transition_left := 0.0
@@ -287,6 +288,7 @@ func _dist_cb(_e: String, _o: float, to_edge: String, to_offset: float) -> float
 func tick(dt: float, notch: float, emergency: bool = false) -> void:
 	if finished or blocked or dt <= 0.0:
 		return
+	_driver_brake_applied = notch < -0.01 or emergency
 	time_s += dt
 	if traffic.enabled and traffic.lanes.size() > 0:
 		traffic.step(dt, edge_id, offset, phys.profile.length_m, _dist_cb)
@@ -330,6 +332,9 @@ func tick(dt: float, notch: float, emergency: bool = false) -> void:
 		return
 	if d > 0.0 and _crossing_passed(sm, d): return
 	if power_ok and pantograph_up: achieved["powered"] = true
+	if _depot_roundtrip() and not achieved.has("left_depot") and str(net.edge_info[edge_id].get("service", "")).is_empty():
+		achieved["left_depot"] = true
+		event.emit("depot", "Sortie du dépôt · service en ligne autorisé")
 	if interlocking != null:
 		interlocking.update(self)
 		if interlocking.error == "Sortie d'itinéraire": _fail("Sortie de l'itinéraire tracé"); return
@@ -391,11 +396,59 @@ func set_power_mode(mode: String) -> String:
 	if phys.speed >= 0.1: return "Arrêtez la rame avant de changer d’alimentation"
 	if not mode in available_power_modes(): return "Alimentation incompatible avec ce matériel"
 	if power_transition_left > 0.0: return "Commutation en cours"
+	if _depot_roundtrip() and mode == "overhead" and not pantograph_up and not achieved.has("powered"):
+		if not doors_locked() or not _driver_brake_applied:
+			return "Serrez le frein et vérifiez le verrouillage des portes"
 	if power_mode == mode and pantograph_up == (mode == "overhead"): return ""
 	power_mode = mode; pantograph_up = mode == "overhead"
 	power_transition_left = POWER_SWITCH_SECONDS
 	power_ok = false; phys.power_available = false
 	event.emit("power", "Commutation vers " + power_label(mode))
+	return ""
+
+func _depot_roundtrip() -> bool:
+	return str(mission.get("type", "")) == "depot_roundtrip"
+
+func _at_depot_parking_stop() -> bool:
+	return interlocking != null and interlocking.legs_done > 0 and not target.is_empty() \
+		and edge_id == str(target.edge) and direction == int(target.dir) \
+		and absf(offset - float(target.offset)) <= float(target.tolerance) and absf(phys.speed) < 0.1
+
+## Stable states for the instructions and the optional in-cab controls.
+func depot_phase() -> String:
+	if not _depot_roundtrip(): return ""
+	if achieved.has("target"): return "secured"
+	if not achieved.has("powered"): return "prepare"
+	if _at_depot_parking_stop(): return "park"
+	if interlocking != null and interlocking.legs_done > 0: return "return"
+	return "line" if achieved.has("left_depot") else "exit"
+
+## Identifies scheduled commutations at dual-equipped platforms in either direction.
+func depot_power_change(horizon: float = 350.0) -> Dictionary:
+	if not _depot_roundtrip() or interlocking == null or finished: return {}
+	for change in mission.get("power_changes", []):
+		if int(change.leg) != interlocking.legs_done or str(change.mode) == power_mode: continue
+		var station: Dictionary = net.stations[int(change.station)]
+		var distance := station_distance(station, horizon)
+		if distance < 0.0 or distance > horizon: continue
+		return {"station": str(station.name), "mode": str(change.mode), "distance": distance,
+			"available": str(change.mode) in supplies_under_collector()}
+	return {}
+
+## The tram stays in overhead mode with its collector disengaged after securing.
+func lower_pantograph() -> String:
+	if not _depot_roundtrip() or not _at_depot_parking_stop() or finished:
+		return "Abaissez le pantographe sur la voie de remisage, rame immobilisée"
+	if not doors_locked() or phys.passengers != 0 or not _driver_brake_applied:
+		return "Serrez le frein, fermez les portes et vérifiez que la rame est vide"
+	if power_transition_left > 0.0: return "Commutation en cours"
+	if not pantograph_up and power_mode == "overhead": return ""
+	power_mode = "overhead"
+	pantograph_up = false
+	power_transition_left = POWER_SWITCH_SECONDS
+	power_ok = false
+	phys.power_available = false
+	event.emit("power", "Abaissement du pantographe")
 	return ""
 
 ## Free-track imports label the contact rail and the overhead wire by distance.
@@ -600,6 +653,9 @@ func _check_target() -> void:
 	if target.is_empty() or finished or next_station < stops.size(): return
 	var d := dist_to_point(str(target.edge), float(target.offset), 300.0)
 	if d != INF and absf(d) <= float(target.get("tolerance", 20.0)) and phys.speed < 0.1 and not doors_open:
+		if _depot_roundtrip():
+			if not _at_depot_parking_stop() or pantograph_up or power_mode != "overhead" or power_transition_left > 0.0: return
+			if phys.passengers != 0 or not doors_locked() or not _driver_brake_applied: return
 		achieved["target"] = true
 		finished = true
 		event.emit("target", "Rame immobilisée : " + str(target.get("name", "fin de mission")))
@@ -625,6 +681,8 @@ func reverse() -> String:
 	if not doors_locked(): return "Fermez et verrouillez les portes avant de changer de cabine"
 	if interlocking == null: return "Changement de cabine non prévu par la mission"
 	if not interlocking.can_reverse(self): return "Changement de cabine refusé : rejoignez le point de retournement"
+	if _depot_roundtrip() and (phys.passengers > 0 or not achieved.has("alighted") or next_station < stops.size()):
+		return "Terminez la descente des voyageurs à Avrillé-Ardenne avant le changement de cabine"
 	_swap_cab()
 	if not interlocking.after_reverse(self): _fail("Aucun itinéraire de retour disponible")
 	return ""
@@ -654,18 +712,23 @@ func _objectives() -> Array:
 	var kind := str(mission.get("type", ""))
 	var bad := false
 	for st in scorer.stops: bad = bad or int(st.result) != MissionScorer.Result.OK
-	if kind == "depot_exit":
+	if kind in ["depot_exit", "depot_roundtrip"]:
 		out.append({"id": "power", "text": "Mettre sous tension : lever le pantographe", "done": achieved.has("powered"), "failed": false})
-	if kind in ["depot_return", "turnback"]:
+	if kind == "depot_roundtrip":
+		out.append({"id": "exit", "text": "Rejoindre la ligne A depuis le dépôt", "done": achieved.has("left_depot"), "failed": false})
+	if kind in ["depot_return", "depot_roundtrip", "turnback"]:
 		var terminus := ""
 		for st in stops: if bool(st.get("alight_all", false)): terminus = str(st.name)
 		out.append({"id": "alight", "text": "Faire descendre tous les voyageurs à " + terminus, "done": achieved.has("alighted"), "failed": false})
-	if kind == "turnback":
+	if kind in ["depot_roundtrip", "turnback"]:
 		out.append({"id": "reverse", "text": "Changer de cabine au point de retournement", "done": interlocking != null and interlocking.legs_done > 0, "failed": false})
 	if not stops.is_empty():
-		out.append({"id": "stops", "text": "Desservir les arrêts à l’heure (%d/%d)" % [mini(next_station, stops.size()), stops.size()], "done": next_station >= stops.size(), "failed": bad})
+		var instruction := "Desservir tous les arrêts" if kind == "depot_roundtrip" else "Desservir les arrêts à l’heure"
+		out.append({"id": "stops", "text": "%s (%d/%d)" % [instruction, mini(next_station, stops.size()), stops.size()], "done": next_station >= stops.size(), "failed": bad})
 	if kind == "depot_return":
 		out.append({"id": "depot", "text": "Rentrer au dépôt et s’immobiliser : " + str(target.get("name", "")), "done": achieved.has("target"), "failed": false})
+	elif kind == "depot_roundtrip":
+		out.append({"id": "depot", "text": "Remiser la rame et abaisser le pantographe", "done": achieved.has("target"), "failed": false})
 	if events != null:
 		var skipped := events.skipped_stops()
 		if not skipped.is_empty():

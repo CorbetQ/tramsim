@@ -7,9 +7,9 @@ extends Control
 const KEYS := [
 	["Z / W / ↑", "Traction (cran suivant)"], ["S / ↓", "Freinage (cran suivant)"], ["X", "Neutre"],
 	["Espace", "Freinage d'urgence"], ["O", "Ouvrir / fermer les portes"], ["K", "Cloche"],
-	["P", "Alimentation LAC / APS (à l’arrêt)"], ["C", "Caméra cabine / extérieure"], ["M", "Plan du réseau"],
+	["P", "Alimentation / pantographe (à l’arrêt)"], ["C", "Caméra cabine / extérieure"], ["M", "Plan du réseau"],
 	["A", "Plan du réseau"], ["Tab", "Aiguillage suivant (panneau ouvert)"], ["1 – 3", "Choisir la branche"],
-	["V", "Changer de sens (mode libre)"], ["L", "Pilote automatique (mode libre)"], ["R", "Remise sur voie (mode libre)"], ["T", "Trafic automobile (mode libre)"],
+	["V", "Changer de cabine au point autorisé"], ["L", "Pilote automatique (mode libre)"], ["R", "Remise sur voie (mode libre)"], ["T", "Trafic automobile (mode libre)"],
 	["B", "Sablage"], ["H", "Phares (pleins feux / auto)"], ["J", "Éclairage voyageurs"], ["E", "Essuie-glace (marche / auto pluie)"], ["N", "Rétroviseurs"],
 	["I", "HUD minimal en cabine"], ["Clic / toucher", "Commandes du pupitre (cabine HD)"],
 	["Échap", "Pause / fermer"], ["F1", "Cette aide"], ["F11", "Plein écran"], ["Molette / pincer", "Zoom caméra"],
@@ -67,6 +67,7 @@ var _departure_context: Dictionary = {}
 # interface de conduite
 var hud_speed: Speedometer
 var hud_info: Label             # prochain arrêt
+var hud_trip_label: Label
 var _speed_advice: Dictionary = {}
 var hud_grade: Label
 var hud_sub: Label              # distance / départ
@@ -474,6 +475,15 @@ func _build_home() -> void:
 				launch.pressed.connect(_launch_lesson.bind(service))
 				times.add_child(launch)
 			left.add_child(duty)
+		var depot := MissionCatalog.angers_depot_roundtrip()
+		if not depot.is_empty():
+			var launch := UiTheme.button("Dépôt Raymond-Perron", "tram", "normal", Vector2(0, 48))
+			launch.name = "launch_" + str(depot.id)
+			launch.accessibility_name = "Service au dépôt Raymond-Perron en Citadis 305"
+			launch.tooltip_text = "Préparation de la rame, sortie sur la ligne A et remisage"
+			launch.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+			launch.pressed.connect(_launch_lesson.bind(depot))
+			left.add_child(launch)
 	var cards := [
 		["mission", "Mission", "Service horaire réel ou mission scénarisée (aléas).   ·   1", func(): _open_setup(false)],
 		["free", "Mode libre", "Le réseau complet : aiguillages, changements de sens, trafic.   ·   2", func(): _open_setup(true)],
@@ -553,7 +563,7 @@ func _launch_lesson(lesson: Dictionary) -> void:
 	net_path = str(lesson.network)
 	vehicle = VehicleLibrary.for_fleet(StockCatalog.find(str(lesson.recommended_variant)), {"source_id":"angers"})
 	_remember_run(menu_city)
-	_start(true)
+	_start(lesson.get("type") != "depot_roundtrip")
 
 ## Légende du fond : nom de la ville et pastilles des lignes.
 func _city_caption(city: String) -> Control:
@@ -1434,11 +1444,14 @@ func _build_hud() -> void:
 	var badge := UiTheme.line_badge(str(scenario.get("line", net.meta.get("line", ""))) if not free_mode else str(net.meta.get("city", "")).substr(0, 3), lc, UiTheme.SIZE_H2)
 	badge.size_flags_vertical = Control.SIZE_SHRINK_CENTER; r1.add_child(badge)
 	var sv := VBoxContainer.new(); sv.add_theme_constant_override("separation", -2); sv.size_flags_horizontal = Control.SIZE_EXPAND_FILL; r1.add_child(sv)
-	sv.add_child(UiTheme.label_("PROCHAIN ARRÊT", UiTheme.SIZE_CAPTION, UiTheme.MUTED, true))
+	hud_trip_label = UiTheme.label_("PROCHAIN ARRÊT", UiTheme.SIZE_CAPTION, UiTheme.MUTED, true)
+	sv.add_child(hud_trip_label)
 	hud_info = UiTheme.label_("—", UiTheme.SIZE_BODY if compact else UiTheme.SIZE_H2, UiTheme.TEXT, true)
 	hud_info.clip_text = true; hud_info.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS; hud_info.custom_minimum_size = Vector2(170 if compact else 300, 0)
 	sv.add_child(hud_info)
 	hud_sub = UiTheme.label_("", UiTheme.SIZE_SMALL, UiTheme.MUTED); hud_sub.clip_text = true; sv.add_child(hud_sub)
+	if scenario.get("type") == "depot_roundtrip":
+		hud_sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	var lr := HBoxContainer.new(); lr.add_theme_constant_override("separation", 6); tv.add_child(lr); lr.visible = not compact
 	for spec in [["doors", "doors", "Portes"], ["panto", "pantograph", "Panto"], ["power", "power", "Alim."], ["emerg", "emergency", "Urgence"]]:
 		lr.add_child(_lamp(spec[0], spec[1], spec[2]))
@@ -1528,6 +1541,8 @@ func _build_hud() -> void:
 	var specs := [["Portes", "doors", "O", _doors], ["Cloche", "bell", "K", _horn], ["Caméra", "camera", "C", _camera], ["Plan", "map", "M", _toggle_plan], ["Alimentation", "power", "P", _power_picker]]
 	if free_mode:
 		specs += [["Pilote auto", "autopilot", "L", _toggle_autopilot], ["Changer de sens", "reverse", "V", _reverse], ["Remise sur voie", "rerail", "R", _rerail], ["Trafic", "traffic", "T", _traffic]]
+	elif scenario.get("type") == "depot_roundtrip":
+		specs.append(["Cabine", "reverse", "V", _reverse])
 	for spec in specs:
 		var b := UiTheme.tool_button(spec[0], spec[1], "" if compact else spec[2], 72.0 if compact else 88.0); b.pressed.connect(spec[3])
 		b.add_theme_stylebox_override("normal", UiTheme.box(Color(UiTheme.SURFACE, 0.82), 14, 8, UiTheme.BORDER, 1))
@@ -1719,6 +1734,15 @@ func _power_picker() -> void:
 	view.cab_pulse("pantograph")
 	if session.phys.speed >= 0.1:
 		_log("Arrêtez la rame avant de changer d’alimentation", "warn"); return
+	var phase := session.depot_phase()
+	if phase == "prepare":
+		var error := session.set_power_mode("overhead")
+		if not error.is_empty(): _log(error, "warn", "power")
+		return
+	if phase == "park":
+		var error := session.lower_pantograph()
+		if not error.is_empty(): _log(error, "warn", "power")
+		return
 	var choice := TouchChoice.new(); choice.choice_title = "Alimentation"
 	var modes := session.available_power_modes()
 	for mode in modes: choice.add_item(MissionSession.power_label(mode))
@@ -2021,10 +2045,19 @@ func _process(dt: float) -> void:
 	if is_instance_valid(tram_audio): tram_audio.update(session, notch, emergency, external_cam, paused, dt, 0.0 if weather.preset == "snow" else weather.rain, session.ai)
 	if plan_panel and Engine.get_process_frames() % 15 == 0: plan_panel.canvas.queue_redraw()
 	_tick_toasts(dt)
+	var depot_phase := session.depot_phase()
+	var depot_power_off := depot_phase in ["prepare", "park", "secured"]
 	if is_instance_valid(power_button):
 		var caption := power_button.get_child(0).get_child(1) as Label
-		caption.text = MissionSession.power_label(session.power_mode) + ("…" if session.power_transition_left > 0.0 else "")
-		power_button.tooltip_text = "Alimentation : " + caption.text + " (à l’arrêt)"
+		if depot_phase == "prepare":
+			caption.text = "Panto…" if session.power_transition_left > 0.0 else "Lever panto"
+			power_button.tooltip_text = "Lever le pantographe"
+		elif depot_phase == "park":
+			caption.text = "Abaisser"
+			power_button.tooltip_text = "Abaisser le pantographe pour remiser la rame"
+		else:
+			caption.text = MissionSession.power_label(session.power_mode) + ("…" if session.power_transition_left > 0.0 else "")
+			power_button.tooltip_text = "Alimentation : " + caption.text + " (à l’arrêt)"
 	var lim := session.speed_limit() * 3.6
 	hud_speed.set_values(session.phys.speed * 3.6, lim, session.phys.profile.max_speed_ms * 3.6, session.overspeed)
 	if lever and lever.value != notch: lever.set_value(notch)
@@ -2037,7 +2070,8 @@ func _process(dt: float) -> void:
 	if not _speed_advice.is_empty() and session.phys.speed > float(_speed_advice.limit) + 0.5:
 		alerts.append("RALENTIR : %d km/h dans %d m" % [roundi(float(_speed_advice.limit) * 3.6), roundi(_speed_advice.distance)])
 	if session.overspeed: alerts.append("SURVITESSE")
-	if not session.power_ok: alerts.append("COMMUTATION EN COURS" if session.power_transition_left > 0.0 else "COUPURE — MODE " + MissionSession.power_label(session.power_mode))
+	if not session.power_ok and not depot_power_off:
+		alerts.append("COMMUTATION EN COURS" if session.power_transition_left > 0.0 else "COUPURE — MODE " + MissionSession.power_label(session.power_mode))
 	if emergency: alerts.append("FREINAGE D'URGENCE")
 	if free and free.incident != "": alerts.append("INCIDENT : " + free.incident + " — remise sur voie (R)")
 	hud_alert.text = "  ·  ".join(alerts)
@@ -2046,7 +2080,9 @@ func _process(dt: float) -> void:
 	# voyants
 	_set_lamp("doors", 1 if session.doors_locked() else 2, "Portes ouvertes" if session.doors_open else ("Verrouillage" if session.door_lock_left > 0.0 else "Portes"))
 	_set_lamp("panto", 1 if session.pantograph_up else 0, "Panto")
-	_set_lamp("power", 1 if session.power_ok else 3, MissionSession.power_label(session.power_mode) if session.power_ok else ("Commutation" if session.power_transition_left > 0.0 else "Coupure"))
+	var power_lamp := 1 if session.power_ok else (0 if depot_power_off else 3)
+	var power_text := MissionSession.power_label(session.power_mode) if session.power_ok else ("Commutation" if session.power_transition_left > 0.0 else "Coupure")
+	_set_lamp("power", power_lamp, "Hors tension" if depot_power_off and not session.power_ok and session.power_transition_left <= 0.0 else power_text)
 	_set_lamp("emerg", 3 if emergency else 0, "Urgence")
 	_hud_t -= dt
 	if _hud_t > 0.0 and not session.finished: return
@@ -2086,6 +2122,7 @@ func _process(dt: float) -> void:
 	elif free_mode:
 		hud_sched.text = "mode libre" + ("" if session.direction > 0 or net.meta.get("geometry_kind", "") == "physical" else " · contre-sens")
 		hud_sched.add_theme_color_override("font_color", UiTheme.MUTED)
+	if not depot_phase.is_empty(): _update_depot_hud(depot_phase)
 	if hud_switch:
 		var up := NetworkPlan.upcoming(free, 2500.0)
 		if up.is_empty():
@@ -2105,6 +2142,44 @@ func _process(dt: float) -> void:
 		_save_profile()
 		_show_debrief(d)
 
+func _update_depot_hud(phase: String) -> void:
+	hud_trip_label.text = "DÉPÔT RAYMOND-PERRON"
+	hud_sched.text = ""
+	match phase:
+		"prepare":
+			hud_info.text = "Préparation de la rame"
+			hud_sub.text = "Mise sous tension…" if session.power_transition_left > 0.0 else "Maintenez le frein et levez le pantographe."
+		"exit":
+			hud_info.text = "Sortie du dépôt"
+			hud_sub.text = "Suivez les signaux et la limite de manœuvre."
+		"line":
+			if session.next_station >= session.stops.size():
+				hud_info.text = "Point de retournement"
+				hud_sub.text = "Changez de cabine pour le retour." if session.interlocking.can_reverse(session) else "Arrêtez la rame au repère de retournement."
+		"return":
+			hud_info.text = "Retour au dépôt"
+			hud_sub.text = "Rejoignez la voie de remisage à vide."
+			var distance := session.dist_to_point(str(session.target.edge), float(session.target.offset), 1500.0)
+			if is_finite(distance) and distance >= 0.0:
+				hud_sched.text = "Repère de remisage · %d m" % roundi(distance)
+				hud_sched.add_theme_color_override("font_color", UiTheme.MUTED)
+		"park":
+			hud_info.text = "Remisage"
+			hud_sub.text = "Serrez le frein et abaissez le pantographe."
+		"secured":
+			hud_info.text = "Rame remisée"
+			hud_sub.text = "Portes verrouillées · pantographe abaissé"
+	var change := session.depot_power_change()
+	if change.is_empty(): return
+	var mode := MissionSession.power_label(str(change.mode))
+	var distance := roundi(float(change.distance))
+	if distance > 0:
+		hud_sched.text = "%s · arrêt pour %s dans %d m" % [change.station, mode, distance]
+	else:
+		hud_sub.text = "Rame à l’arrêt, sélectionnez %s." % mode if change.available else "Avancez à quai jusqu’à la zone %s." % mode
+		hud_sched.text = "Commutation · " + mode
+	hud_sched.add_theme_color_override("font_color", UiTheme.WARNING)
+
 ## Écrans et voyants de la cabine HD (vitesse, cran, prochain arrêt, signal).
 func _cab_dist(st: Dictionary) -> float:
 	var d := session.station_distance(st) if not st.is_empty() else -1.0
@@ -2113,6 +2188,18 @@ func _cab_dist(st: Dictionary) -> float:
 var _cab_signal: Array = ["—", Color(0.1, 0.9, 0.3)]
 func _feed_cab() -> void:
 	var st := _next_stop()
+	var stop_name := str(st.get("name", "—"))
+	var stop_distance := _cab_dist(st)
+	var phase := session.depot_phase()
+	if phase == "prepare":
+		stop_name = "Préparation"
+		stop_distance = -1.0
+	elif phase == "line" and session.next_station >= session.stops.size():
+		stop_name = "Retournement"
+		stop_distance = -1.0
+	elif phase in ["return", "park", "secured"]:
+		stop_name = "Raymond-Perron"
+		stop_distance = -1.0
 	if Engine.get_process_frames() % 10 == 0:
 		var sg: Dictionary = SignalPanel.compute(session, 1200.0).get("signal", {})
 		if sg.is_empty(): _cab_signal = ["Voie libre", Color(0.1, 0.9, 0.3)]
@@ -2120,7 +2207,7 @@ func _feed_cab() -> void:
 			var stop := str(sg.aspect) == "stop"
 			_cab_signal = ["%s · %s" % ["ARRÊT" if stop else "Voie libre", SignalPanel.fmt_m(float(sg.distance))], Color(0.95, 0.1, 0.1) if stop else Color(0.1, 0.9, 0.3)]
 	view.cab_data = {"notch": notch, "speed_kmh": session.phys.speed * 3.6, "limit_kmh": session.speed_limit() * 3.6,
-		"next_stop": str(st.get("name", "—")), "distance_m": _cab_dist(st),
+		"next_stop": stop_name, "distance_m": stop_distance,
 		"signal": _cab_signal[0], "signal_color": _cab_signal[1],
 		"lamps": {"doors": session.doors_open, "panto": session.pantograph_up, "power": session.power_ok, "emergency": emergency,
 			"sand": session.phys.sanding, "headlights": view.headlights_full}}
@@ -2136,6 +2223,12 @@ func _show_debrief(d: Dictionary) -> void:
 	for i in 4: stats.append([names[i], str(counts[i]), cols[i] if counts[i] > 0 else UiTheme.TEXT])
 	var sc := TouchScroll.new(); sc.custom_minimum_size = Vector2(0, 220); sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	var lst := VBoxContainer.new(); lst.size_flags_horizontal = Control.SIZE_EXPAND_FILL; sc.add_child(lst)
+	if scenario.get("type") == "depot_roundtrip":
+		for objective in d.get("objectives", []):
+			var label := UiTheme.label_(str(objective.text), UiTheme.SIZE_SMALL,
+				UiTheme.SUCCESS if objective.done and not objective.failed else UiTheme.MUTED)
+			label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			lst.add_child(label)
 	for s in d.stops:
 		var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 10); lst.add_child(h)
 		var dot := ColorRect.new(); dot.color = cols[clampi(int(s.result), 0, 3)]; dot.custom_minimum_size = Vector2(10, 10)

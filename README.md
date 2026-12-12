@@ -12,6 +12,8 @@ Télécharger `TramSimAngers2027-x64.msi` pour Intel ou AMD, ou `TramSimAngers20
 
 Depuis l’accueil, choisir **Jour** ou **Nuit** sous **Belle-Beille Campus → Le Quai**. Ce service de la ligne B démarre directement en cabine du Citadis 305 et dessert sept stations.
 
+L’entrée **Dépôt Raymond-Perron** ouvre un service complet en Citadis 305. Levez le pantographe sur la voie de remisage, rejoignez la ligne A et desservez Avrillé-Ardenne. Faites descendre les voyageurs, changez de cabine au repère de retournement, puis rentrez à vide et abaissez le pantographe une fois la rame immobilisée sur sa voie.
+
 Dans **Carrière**, la formation commence à Élysée en Citadis 305. Elle mène à Farcy puis au Quai. Six scénarios couvrent la prise de service, la pointe, la pluie, une dernière desserte, une porte retenue et un service partiel. Les services commerciaux desservent les lignes A, B et C dans les deux sens. Le mode libre donne accès au réseau physique et au dépôt Raymond-Perron.
 
 Les flèches haut et bas commandent le manipulateur, **X** sélectionne le neutre, **Espace** le freinage d’urgence et **O** les portes. **P** commande l’alimentation, **H** les phares, **J** l’éclairage voyageurs, **E** l’essuie-glace, **C** la caméra et **M** le plan. Le menu permet de réaffecter le clavier, les boutons d’une manette et un axe de manipulateur USB.

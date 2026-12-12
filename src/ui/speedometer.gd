@@ -17,8 +17,14 @@ func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 func set_values(v: float, lim: float, vmax: float, over: bool) -> void:
-	speed_kmh = maxf(v, 0.0); limit_kmh = lim; overspeed = over
-	max_kmh = maxf(40.0, ceilf(maxf(vmax, lim) / 10.0) * 10.0)
+	var new_speed := maxf(v, 0.0)
+	var new_max := maxf(40.0, ceilf(maxf(vmax, lim) / 10.0) * 10.0)
+	if roundi(new_speed) != roundi(speed_kmh) or lim != limit_kmh or new_max != max_kmh or over != overspeed:
+		queue_redraw()
+	speed_kmh = new_speed
+	limit_kmh = lim
+	max_kmh = new_max
+	overspeed = over
 
 func _process(dt: float) -> void:
 	var t := speed_kmh

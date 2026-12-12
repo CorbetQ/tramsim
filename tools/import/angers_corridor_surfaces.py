@@ -169,11 +169,14 @@ def repair(scenes, corridor, track_core, surfaces):
     return result
 
 
-def mapped_crossings():
+def mapped_surfaces():
     survey = json.loads((ROOT / "data/scenes/angers_mapped_crossings.json").read_text())
     city = json.loads((ROOT / "data/scenes/angers.json").read_text())
     if survey["origin_lat_lon"] != city["origin"]:
-        raise ValueError("Mapped crossings must use the Angers city frame")
+        raise ValueError("Mapped surfaces must use the Angers city frame")
+    depot_apron = shapely.Polygon(survey["depot_apron_xz_m"])
+    if depot_apron.is_empty or not depot_apron.is_valid:
+        raise ValueError("Invalid Raymond-Perron depot apron")
     areas, paint = [], []
     for crossing in survey["crossings"]:
         area = shapely.Polygon(crossing["walkway_xz_m"])
@@ -193,7 +196,7 @@ def mapped_crossings():
                     left + (end_left - left) * first, right + (end_right - right) * first,
                     right + (end_right - right) * last, left + (end_left - left) * last,
                 ]))
-    return shapely.union_all(areas), shapely.union_all(paint)
+    return shapely.union_all(areas), shapely.union_all(paint), depot_apron
 
 
 def parking_footprints(corridor, source):
@@ -313,11 +316,13 @@ def main():
                                             (key[0] + 1) * TILE, (key[1] + 1) * TILE).buffer(15))}
     surfaces, markings = source_surfaces(ROOT / "data/scenes/angers_ground.bin", selection)
     patches = repair(selection, corridor, track_core, surfaces)
-    footways, surveyed_paint = mapped_crossings()
+    footways, surveyed_paint, depot_apron = mapped_surfaces()
     patches[18] = patches[18].difference(footways)
     patches[1] = patches[1].difference(footways)
     patches[14] = patches[14].union(footways)
-    patches[20] = parking_surfaces(corridor, patches)
+    patches[20] = parking_surfaces(corridor, patches).union(
+        depot_apron.difference(shapely.union_all(list(patches.values())))
+    )
     paint = markings.intersection(patches[1].union(patches[18]))
     pack(patches, paint.union(surveyed_paint))
 

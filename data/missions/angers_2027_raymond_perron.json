@@ -1,0 +1,68 @@
+{
+  "schema": 1,
+  "mission": {
+    "id": "angers_2027_raymond_perron",
+    "type": "depot_roundtrip",
+    "card_type": "depot",
+    "title": "Service au dépôt Raymond-Perron",
+    "description": "Préparez le Citadis 305 au dépôt. Assurez une desserte de Terra Botanica à Avrillé-Ardenne, changez de cabine puis rentrez à vide et sécurisez la rame.",
+    "line": "A",
+    "difficulty": 2,
+    "duration_min": 20,
+    "start_station": "Dépôt Raymond-Perron",
+    "conditions": ["depot"],
+    "network": "res://data/free/angers.json",
+    "start": {"edge": "osm:917129931:0", "offset": 139.394, "dir": 1},
+    "stops": [
+      {"station": 18, "free_time": true},
+      {"station": 19, "free_time": true},
+      {"station": 20, "free_time": true},
+      {"station": 21, "free_time": true},
+      {"station": 22, "free_time": true},
+      {"station": 23, "free_time": true},
+      {"station": 24, "free_time": true, "alight_all": true}
+    ],
+    "waypoints": [
+      {"edge": "osm:677703901:3", "offset": 261.213, "dir": 1},
+      {"edge": "osm:677703901:3", "offset": 870.528, "dir": 1},
+      {"edge": "osm:677703901:3", "offset": 1362.591, "dir": 1},
+      {"edge": "osm:244841099:0", "offset": 0.0, "dir": 1},
+      {"edge": "osm:34146626:0", "offset": 241.390, "dir": 1},
+      {"edge": "osm:244840494:0", "offset": 0.001, "dir": 1},
+      {"edge": "osm:1064855091:0", "offset": 0.0, "dir": 1},
+      {"edge": "osm:1064855091:0", "offset": 52.0, "dir": 1, "reverse": true},
+      {"edge": "osm:244840495:0", "offset": 0.0, "dir": 1},
+      {"edge": "osm:244957586:1", "offset": 1483.270, "dir": 1},
+      {"edge": "osm:917129931:0", "offset": 139.394, "dir": -1}
+    ],
+    "departures": [155, 260, 355, 435, 535, 620, 725],
+    "power_changes": [
+      {"leg": 0, "station": 21, "mode": "aps"},
+      {"leg": 0, "station": 23, "mode": "overhead"},
+      {"leg": 1, "station": 26, "mode": "aps"},
+      {"leg": 1, "station": 28, "mode": "overhead"}
+    ],
+    "target": {
+      "edge": "osm:917129931:0",
+      "offset": 139.394,
+      "dir": -1,
+      "tolerance": 8.0,
+      "name": "Voie de remisage Raymond-Perron"
+    },
+    "start_hour": 5.75,
+    "passengers": 0,
+    "weather": "clear",
+    "recommended_variant": "angers__citadis_x05",
+    "guided": true,
+    "start_in_cab": true,
+    "pantograph_down": true,
+    "service_tracks": true,
+    "constraints": [
+      "15 km/h sur les voies de service",
+      "Commuter à l’arrêt entre LAC et APS à Acacias et à Bascule",
+      "Faire descendre tous les voyageurs à Avrillé-Ardenne",
+      "Changer de cabine au repère de retournement",
+      "Au remisage, immobiliser la rame puis abaisser le pantographe"
+    ]
+  }
+}

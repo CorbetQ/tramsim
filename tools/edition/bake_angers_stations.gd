@@ -47,6 +47,7 @@ func _bake() -> void:
 	site.build_sites()
 	var only := OS.get_cmdline_user_args()
 	var known: Array = site._profiles.map(func(p: Dictionary) -> String: return str(p.id))
+	known.append("depot")
 	for requested in only:
 		if requested not in known:
 			printerr("Unknown station: ", requested)
@@ -62,7 +63,7 @@ func _bake() -> void:
 		var owner: Node3D = site.owners[id]
 		if not _save(owner,id): printerr("Saving failed: ",id); quit(1); return
 		entries[id] = [profile.lat,profile.lon]
-	if not only.is_empty():
+	if not only.is_empty() and not "depot" in only:
 		print("BAKED_ANGERS_STATIONS ", entries.keys())
 		view.queue_free()
 		await process_frame
@@ -71,9 +72,20 @@ func _bake() -> void:
 	var yard := Node3D.new()
 	yard.name = "RaymondPerron"
 	site.add_child(yard)
+	var depot_lights := PackedVector3Array()
 	for child in site.get_children():
-		if str(child.name).begins_with("depot_") or str(child.name) == "Raymond_Perron_yard": child.reparent(yard)
+		if str(child.name).begins_with("depot_") or str(child.name) == "Raymond_Perron_yard":
+			var lights: PackedVector3Array = child.get_meta("depot_lights",PackedVector3Array())
+			for p in lights: depot_lights.append(child.transform * p)
+			child.reparent(yard)
+	yard.set_meta("depot_lights",depot_lights)
 	if not _save(yard,"depot"): printerr("Depot save failed"); quit(1); return
+	if not only.is_empty():
+		print("BAKED_ANGERS_STATIONS ", entries.keys(), " and depot")
+		view.queue_free()
+		await process_frame
+		quit(0)
+		return
 	entries["depot"] = [site.data.depot.lat,site.data.depot.lon]
 	var f := FileAccess.open(INDEX,FileAccess.WRITE)
 	if f == null: quit(1); return

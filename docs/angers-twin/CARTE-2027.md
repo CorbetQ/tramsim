@@ -24,6 +24,10 @@ Les scènes des quais ont été recompilées avec un soubassement raccordé à l
 
 Les bordures préfabriquées du tronçon Belle-Beille Campus – Le Quai ont un nez chanfreiné, une face texturée et des joints continus sur la tranche. Le modèle suit les emprises des quais et place les bandes podotactiles en retrait du côté des voies. Les mêmes bordures équipent les autres quais compatibles avec ce mobilier, y compris sur les lignes A et C.
 
+## Dépôt Raymond-Perron
+
+L’atelier reprend les emprises BD TOPO et les ouvertures desservies par les voies OSM. Les baies turquoise, le bardage métallique, les poteaux verts et la verrière à oculus ouvert s’appuient sur les [photographies du CAUE de Maine-et-Loire](https://www.caue-observatoire.fr/ouvrage/centre-technique-des-transports/). Le contour de l’esplanade de service est tracé sur la BD ORTHO® IGN. Les implantations de l’éclairage et du repère de remisage sont interprétées pour le jeu. Le repère est aligné sur l’arrêt de la mission.
+
 ## Textures des voies et des aiguillages
 
 Sur les sections à double voie, les lits de voie se rejoignent en fonction de l’entraxe et du dévers. Les bordures décoratives et le ruban gris sous les liaisons d’aiguillage ont été retirés. Les empreintes de chaussée atteignant réellement les voies sont calculées avec une couverture sous-pixel pour suivre les rives du revêtement. À Monplaisir, deux cellules de matériau ont été corrigées à partir de l’orthophoto IGN pour restituer la plateforme gazonnée au croisement.

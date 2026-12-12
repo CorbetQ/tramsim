@@ -20,7 +20,27 @@ func _packing() -> void:
 		if scene == null: continue
 		var node := scene.instantiate() as Node3D
 		_check(not node.find_children("*", "GeometryInstance3D", true, false).is_empty(), "cache vide " + id)
+		if id == "depot": _check_depot(node)
 		node.free()
+
+func _check_depot(root_: Node3D) -> void:
+	var lights: PackedVector3Array = root_.get_meta("depot_lights", PackedVector3Array())
+	var marker := root_.get_node_or_null("Raymond_Perron_yard/RepereRemisage") as Label3D
+	var glass := root_.find_children("VerriereOculus","MeshInstance3D",true,false)
+	_check(lights.size() > 10, "Raymond-Perron : éclairage précalculé")
+	_check(glass.size() == 1, "Raymond-Perron : verrière précalculée")
+	_check(marker != null, "Raymond-Perron : repère de remisage")
+	if marker == null: return
+	var net := NetworkLoader.new()
+	_check(net.load_file("res://data/free/angers.json").is_empty(), "Raymond-Perron : graphe de référence")
+	var depot: Dictionary = net.meta.depots[0]
+	var stop: Vector2 = net.point_on(depot.edge, depot.offset).p
+	var center := Vector2(marker.position.x,marker.position.z)
+	_check(center.distance_to(stop) < 3.30, "Raymond-Perron : repère aligné sur l’arrêt")
+	var box := TrackView.KeepOut.new()
+	for id in depot.tracks: box.add_polyline(net.edge_info[id].pts, 2.45)
+	var half_width := Vector2(marker.basis.x.x,marker.basis.x.z)*.67
+	_check(not box.blocked(center+half_width) and not box.blocked(center-half_width), "Raymond-Perron : dégagement des voies")
 
 func _check_farcy_gardens(site: StationIdentityView, station: Node3D) -> void:
 	var garden := station.get_node_or_null("JardinsFarcy")

@@ -7,6 +7,7 @@ const HarasFrontage := preload("res://src/rendering/haras_frontage.gd")
 const FarcyGardens := preload("res://src/rendering/angers_farcy_gardens.gd")
 const AngersPlanting := preload("res://src/rendering/angers_planting.gd")
 const AngersQuays2027 := preload("res://src/rendering/angers_quays_2027.gd")
+const AngersDepot2027 := preload("res://src/rendering/angers_depot_2027.gd")
 var _atelier_paving: ShaderMaterial
 var _atelier_kerb: ShaderMaterial
 
@@ -730,19 +731,19 @@ func build_depot_building(_parent: Node3D, _depot: Dictionary, building: Diction
 		if view.city:
 			var polygon := PackedVector2Array()
 			for p in building.pts: polygon.append(Vector2(p[0],p[1]))
-			view.city.replace_hangar(polygon)
+			view.city.replace_hangar(polygon, false, true)
 		return true
 	var token := "depot_" + str(building.source_id)
 	if owners.has(token): return true
 	var owner := Node3D.new(); owner.name = token; add_child(owner); owners[token] = owner
 	var poly := PackedVector2Array()
 	for p in building.pts: poly.append(Vector2(p[0], p[1]))
-	if view.city: view.city.replace_hangar(poly)
+	if view.city: view.city.replace_hangar(poly, false, true)
 	var base := float(building.base_y); var h := float(building.height_m)
 	var main_hall := str(building.source_id) == "batiment.44301671"
 	var g := LineView._Geo.new(); var detail := LineView._Geo.new()
 	var f := _frame(poly); var c: Vector2 = f.c
-	var white := Color("#d4d7cc"); var glass_ := Color("#465d55"); var red := Color("#b94c39")
+	var white := Color("#d4d7cc"); var red := Color("#b94c39")
 	if main_hall:
 		for tri in data.depot.workshop_roof_triangles:
 			g.tri(_v(_point(tri[0]), base + h), _v(_point(tri[1]), base + h), _v(_point(tri[2]), base + h), white)
@@ -752,27 +753,10 @@ func build_depot_building(_parent: Node3D, _depot: Dictionary, building: Diction
 			var a := void_[i]; var b := void_[(i + 1) % void_.size()]
 			g.quad(_v(a, base + 6.1), _v(b, base + 6.1), _v(b, base + h), _v(a, base + h), red)
 			_beam(detail, _v(a, base + 6.15), _v(b, base + 6.15), .15, .3, white)
-		var frame_ := _frame(void_); var ct: Vector2 = frame_.c
-		var tris := Geometry2D.triangulate_polygon(void_)
-		for i in range(0, tris.size(), 3): g.tri(_v(void_[tris[i]], base + 5.8), _v(void_[tris[i + 1]], base + 5.8), _v(void_[tris[i + 2]], base + 5.8), glass_)
-		for k in 15:
-			var t: Vector2 = frame_.t; var n: Vector2 = frame_.n
-			var q := ct + t * (k - 7) * 3.3
-			var a := q - n * 26; var b := q + n * 26
-			# Only build roof trusses within the measured inner opening.
-			for j in 30:
-				var pa := a.lerp(b, float(j) / 30); var pb := a.lerp(b, float(j + 1) / 30)
-				if Geometry2D.is_point_in_polygon(pa, void_) and Geometry2D.is_point_in_polygon(pb, void_):
-					_beam(detail, _v(pa, base + 6.8), _v(pb, base + 6.8), .10, .15, Color("#a5b4ac"))
-		var oval := PackedVector2Array(); var oval_center := Vector2.ZERO
-		for ll in data.depot.get("oval_skylight", []):
-			var q := _point(ll); oval.append(q); oval_center += q
-		if oval.size() > 2:
-			oval_center /= oval.size()
-			for i in oval.size():
-				var a := oval[i]; var b := oval[(i + 1) % oval.size()]
-				g.tri(_v(a, base + 7.1), _v(b, base + 7.1), _v(oval_center, base + 8.0), Color("#6b7a7c"))
-				_beam(detail, _v(a, base + 7.15), _v(b, base + 7.15), .18, .16, white)
+		var oval := PackedVector2Array()
+		for ll in data.depot.get("oval_skylight", []): oval.append(_point(ll))
+		AngersDepot2027.roof_opening(self,owner,detail,void_,oval,base+6.46)
+		AngersDepot2027.hall_details(self,owner,detail,poly,void_,base,h)
 
 	else:
 		var tris := Geometry2D.triangulate_polygon(poly)
@@ -781,15 +765,7 @@ func build_depot_building(_parent: Node3D, _depot: Dictionary, building: Diction
 	var portals := TrackView.KeepOut.new()
 	for id in building.portal_tracks:
 		if view.net.edge_info.has(id): portals.add_polyline(view.net.edge_info[id].pts, 1.9)
-	for i in poly.size():
-		var a := poly[i]; var b := poly[(i + 1) % poly.size()]; var count_ := maxi(1, ceili(a.distance_to(b) / 1.5))
-		for j in count_:
-			var p := a.lerp(b, float(j) / count_); var q := a.lerp(b, float(j + 1) / count_)
-			var bottom := base + 4.7 if portals.blocked(p.lerp(q, .5)) else base + .6
-			g.quad(_v(p, bottom), _v(q, bottom), _v(q, base + h - .4), _v(p, base + h - .4), glass_)
-			if j % 2 == 0: _beam(detail, _v(p, bottom), _v(p, base + h - .4), .15, .15, white)
-			if bottom < base + 1.0: _beam(detail, _v(p, base + .3), _v(q, base + .3), .24, .60, Color("#9eaa9b"))
-		_beam(detail, _v(a, base + h), _v(b, base + h), .55, .40, white)
+	AngersDepot2027.facade(self,g,detail,poly,portals,base,h,main_hall)
 	if not main_hall:
 		var t: Vector2 = f.t; var n: Vector2 = f.n; var basis := Basis(_v(n, 0), Vector3.UP, _v(t, 0))
 		for j in 18:
@@ -832,6 +808,7 @@ func _depot_context() -> void:
 			if not bool(e.get("buffer_stop", false)): continue
 			var p: Vector3 = view.pos3(id, view.net.graph.edges[id].length)
 			g.box(p + Vector3.UP * .65, Vector3(2.0, .18, .16), Color("#a94c3c"))
+	AngersDepot2027.stabling(self,owner,g)
 	_mesh(owner, g, _metal, 600.0)
 
 func _copper_pavilion(owner: Node3D, profile: Dictionary, _center: Vector2) -> void:

@@ -55,8 +55,8 @@
     },
     {
       "path": "data/scenes/angers_mapped_crossings.json",
-      "bytes": 572,
-      "sha256": "382858d3081b33a02f95a701c08d704ea096baa2eea0b37bf8806b86abb3306a"
+      "bytes": 1008,
+      "sha256": "42a3ef702ccd61c2243ec0bcc535773d427acce97541c8ef469d0c0e93e80c89"
     },
     {
       "path": "data/scenes/angers_terrain.json",
@@ -912,8 +912,8 @@
     },
     {
       "path": "data/angers_map_3d/city/-3_-15.scn",
-      "bytes": 322276,
-      "sha256": "7e02a4b9b4adc38487b2701e439f4caadadadb7e906390963dbed6da3db25da4"
+      "bytes": 321358,
+      "sha256": "fb7ef30a6ab511b41b7fefb6696736cfe049c00b0aae83612d71484780310c8a"
     },
     {
       "path": "data/angers_map_3d/city/-3_-16.scn",

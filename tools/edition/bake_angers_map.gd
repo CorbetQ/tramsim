@@ -47,14 +47,21 @@ func _vegetation_prototypes() -> void:
 		if Vegetation.has_impostor(kind):
 			_store(Vegetation.impostor_mesh(kind), ROOT + "/shared/tree_far_%d.res" % kind, true)
 
-func _bake_city(view: LineView, limit: int) -> void:
+func _bake_city(view: LineView, limit: int, selected: PackedStringArray) -> void:
 	var city := view.city
 	var coords := city.table.duplicate()
 	for k in city.terrain.keys: coords[k] = true
 	var keys := coords.keys()
 	keys.sort()
 	var count := 0
+	for choice in selected:
+		var axes := choice.split(",")
+		if axes.size() != 2 or not axes[0].is_valid_int() or not axes[1].is_valid_int() or not coords.has(Vector2i(int(axes[0]),int(axes[1]))):
+			printerr("Unknown city tile: ", choice)
+			failed = true
+			return
 	for k in keys:
+		if not selected.is_empty() and not "%d,%d" % [k.x,k.y] in selected: continue
 		var tile := city._build_tile(k)
 		if city._water_tiles.has(k): tile.set_meta("mapped_water",city._water_tiles[k])
 		_pack(tile, ROOT+"/city/%d_%d.scn" % [k.x,k.y])
@@ -62,6 +69,9 @@ func _bake_city(view: LineView, limit: int) -> void:
 		count += 1
 		if count % 25 == 0: print("VILLE|",count,"/",keys.size())
 		if failed or (limit > 0 and count >= limit): return
+	if not selected.is_empty():
+		print("VILLE_TERMINEE|",count)
+		return
 	# Lower-resolution terrain stays resident behind the detailed urban tiles.
 	# Its colour and elevation use the stored IGN land-cover and DEM samples.
 	var terrain := city.terrain
@@ -98,7 +108,7 @@ func _run() -> void:
 	if mode not in ["all","city","tracks","pilot","vegetation"]: quit(2); return
 	# A tracks bake can target the explicit network/sector IDs touched by one survey.
 	var requested := args.slice(1)
-	if mode != "tracks" and not requested.is_empty(): quit(2); return
+	if mode not in ["tracks","city"] and not requested.is_empty(): quit(2); return
 	for folder in ["shared","city","rail"]:
 		DirAccess.make_dir_recursive_absolute(ROOT+"/"+folder)
 	DayNight.low_quality = false
@@ -107,7 +117,7 @@ func _run() -> void:
 		_vegetation_prototypes()
 		quit(1 if failed else 0)
 		return
-	keep_shared = mode == "tracks"
+	keep_shared = mode == "tracks" or (mode == "city" and not requested.is_empty())
 	if mode in ["all", "tracks"] and DisplayServer.get_name() == "headless":
 		printerr("Rail bake requires a graphics renderer to preserve grass instances.")
 		quit(1)
@@ -120,7 +130,9 @@ func _run() -> void:
 		root.add_child(view)
 		view.stream_tracks = true
 		view.build(net, str(net.meta.edges[0].id), VehicleLibrary.default_for(net.meta))
-		if file == NETWORKS[0] and mode != "tracks": _bake_city(view,1 if mode == "pilot" else 0)
+		if file == NETWORKS[0] and mode != "tracks":
+			_bake_city(view,1 if mode == "pilot" else 0,requested)
+			requested.clear()
 		if mode in ["all","tracks"]: _bake_rail(view, requested, args.size() > 1)
 		view.free()
 		if failed or mode in ["pilot","city"]: break

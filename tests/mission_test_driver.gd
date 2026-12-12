@@ -6,8 +6,11 @@ static func drive(s: MissionSession, opts: Dictionary = {}) -> void:
 	var dt := 0.1
 	var door_t := 0.0
 	var max_t := float(opts.get("max_t", 4000.0))
+	var stop_when: Callable = opts.get("stop_when", Callable())
+	var additional_stop: Callable = opts.get("additional_stop", Callable())
 	var powered_once := false
 	while not s.finished and s.time_s < max_t:
+		if stop_when.is_valid() and stop_when.call(s): break
 		var v := s.phys.speed
 		var goal := INF
 		var stop_dist := INF
@@ -23,6 +26,7 @@ static func drive(s: MissionSession, opts: Dictionary = {}) -> void:
 			var dtg := s.dist_to_point(str(s.target.edge), float(s.target.offset), 3000.0)
 			if dtg != INF: goal = dtg
 		var il := s.interlocking
+		if additional_stop.is_valid(): goal = minf(goal, float(additional_stop.call(s)))
 		if il.awaiting_reverse() and (st.is_empty() or s.served or stop_dist == INF):
 			var dr := s.dist_to_point(str(il.leg_end.edge), float(il.leg_end.offset), 3000.0)
 			if dr != INF: goal = minf(goal, dr)

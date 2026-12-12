@@ -36,6 +36,8 @@ ouvrir TramSimAngers2027.exe.
 
 Depuis l’accueil, choisir Jour ou Nuit sous Belle-Beille Campus → Le Quai
 pour parcourir les sept stations de la ligne B en Citadis 305.
+Choisir Dépôt Raymond-Perron pour préparer une rame, sortir sur la ligne A
+et revenir au dépôt pour le remisage.
 
 Les sauvegardes se trouvent dans %APPDATA%\\TramSimAngers2027.
 Les crédits et la provenance du moteur sont dans CREDITS.md et RUNTIME-PROVENANCE.json.

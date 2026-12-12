@@ -84,6 +84,8 @@ func _scan() -> void:
 		for station in view.station_identity.owners.values():
 			var points: PackedVector3Array = station.get_meta("quay_lights", PackedVector3Array())
 			for p in points: sources.append((station as Node3D).global_transform * p)
+			var depot_lights: PackedVector3Array = station.get_meta("depot_lights", PackedVector3Array())
+			for p in depot_lights: sources.append((station as Node3D).global_transform * p)
 	_shelter_n = StationShelters.lights.size()
 
 func _process(dt: float) -> void:
