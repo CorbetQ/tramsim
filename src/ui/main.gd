@@ -1450,8 +1450,6 @@ func _build_hud() -> void:
 	hud_info.clip_text = true; hud_info.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS; hud_info.custom_minimum_size = Vector2(170 if compact else 300, 0)
 	sv.add_child(hud_info)
 	hud_sub = UiTheme.label_("", UiTheme.SIZE_SMALL, UiTheme.MUTED); hud_sub.clip_text = true; sv.add_child(hud_sub)
-	if scenario.get("type") == "depot_roundtrip":
-		hud_sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	var lr := HBoxContainer.new(); lr.add_theme_constant_override("separation", 6); tv.add_child(lr); lr.visible = not compact
 	for spec in [["doors", "doors", "Portes"], ["panto", "pantograph", "Panto"], ["power", "power", "Alim."], ["emerg", "emergency", "Urgence"]]:
 		lr.add_child(_lamp(spec[0], spec[1], spec[2]))
@@ -2148,17 +2146,17 @@ func _update_depot_hud(phase: String) -> void:
 	match phase:
 		"prepare":
 			hud_info.text = "Préparation de la rame"
-			hud_sub.text = "Mise sous tension…" if session.power_transition_left > 0.0 else "Maintenez le frein et levez le pantographe."
+			hud_sub.text = "Mise sous tension…" if session.power_transition_left > 0.0 else "Frein serré, levez le pantographe."
 		"exit":
 			hud_info.text = "Sortie du dépôt"
-			hud_sub.text = "Suivez les signaux et la limite de manœuvre."
+			hud_sub.text = "Suivez les signaux de manœuvre."
 		"line":
 			if session.next_station >= session.stops.size():
 				hud_info.text = "Point de retournement"
-				hud_sub.text = "Changez de cabine pour le retour." if session.interlocking.can_reverse(session) else "Arrêtez la rame au repère de retournement."
+				hud_sub.text = "Changez de cabine pour le retour." if session.interlocking.can_reverse(session) else "Arrêtez-vous au repère de retournement."
 		"return":
 			hud_info.text = "Retour au dépôt"
-			hud_sub.text = "Rejoignez la voie de remisage à vide."
+			hud_sub.text = "Rentrez à vide vers le remisage."
 			var distance := session.dist_to_point(str(session.target.edge), float(session.target.offset), 1500.0)
 			if is_finite(distance) and distance >= 0.0:
 				hud_sched.text = "Repère de remisage · %d m" % roundi(distance)

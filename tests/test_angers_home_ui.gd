@@ -146,6 +146,9 @@ func run() -> void:
 		if depot != null:
 			check(depot.depot_phase() == "prepare" and not depot.pantograph_up and not depot.power_ok and main.notch < 0,
 				"depot starts cold and braked")
+			await create_timer(0.35).timeout
+			check(main.hud_sub.is_visible_in_tree() and main.hud_sub.size.y >= main.hud_sub.get_line_height()
+				and "levez le pantographe" in main.hud_sub.text, "the preparation instruction is visible")
 			depot.tick(0.1, main.notch)
 			main._drive_command("pantograph")
 			check(depot.pantograph_up and not depot.power_ok, "the driver's pantograph control starts proving contact")
