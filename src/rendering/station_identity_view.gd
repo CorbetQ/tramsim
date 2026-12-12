@@ -94,6 +94,9 @@ func _exit_tree() -> void:
 ## scenes near the player. Threaded IO never blocks the driving frame.
 func update_baked(center: Vector3, warm: bool = false) -> void:
 	if not _baked: return
+	# Dummy rendering cannot allocate MultiMesh RIDs concurrently. Match the
+	# synchronous rail loading used by the headless simulation tests.
+	warm = warm or DisplayServer.get_name() == "headless"
 	var eye := Vector2(center.x,center.z)
 	var near_range := maxf(650.0,view.view_distance+180.0)
 	var retire_range := near_range+280.0
