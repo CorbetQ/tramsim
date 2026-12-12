@@ -4,7 +4,13 @@ Simulateur de conduite du réseau Irigo pour PC Windows 11, en x86-64 et ARM64. 
 
 ![Citadis 305 en station à Farcy dans le moteur Godot](docs/angers-twin/visual/2027/305_jour.webp)
 
+## Installer sur Windows 11
+
+Télécharger `TramSimAngers2027-x64.msi` pour Intel ou AMD, ou `TramSimAngers2027-arm64.msi` pour Snapdragon. Ouvrir le fichier, puis lancer **TramSim Angers 2027** depuis le menu Démarrer. Les cartes, les rames, les textures et les sons sont inclus. [Préversions GitHub](https://github.com/CorbetQ/tramsim/releases?q=TramSim+Angers+2027) · [Guide d’installation](docs/angers-twin/WINDOWS.md)
+
 ## Prendre les commandes
+
+Depuis l’accueil, choisir **Jour** ou **Nuit** sous **Belle-Beille Campus → Le Quai**. Ce service de la ligne B démarre directement en cabine du Citadis 305 et dessert sept stations.
 
 Dans **Carrière**, la formation commence à Élysée en Citadis 305. Elle mène à Farcy puis au Quai. Six scénarios couvrent la prise de service, la pointe, la pluie, une dernière desserte, une porte retenue et un service partiel. Les services commerciaux desservent les lignes A, B et C dans les deux sens. Le mode libre donne accès au réseau physique et au dépôt Raymond-Perron.
 
@@ -20,8 +26,8 @@ Le terrain, les bâtiments et les voies sont livrés sous forme de scènes 3D pr
 
 [Fabrication de la carte](docs/angers-twin/CARTE-2027.md) · [Inventaire des ressources](data/angers_map_3d/index.json) · [Géodésie et précisions des sources](docs/angers-twin/GEODATA.md)
 
-## Lancer et construire
+## Construire depuis les sources
 
-Ouvrir le projet avec **Godot 4.6.3**, importer les ressources puis utiliser **F6** sur la scène principale ou **F5** à partir de l’éditeur. Pour un PC Windows, extraire le ZIP de son architecture dans un dossier et lancer le jeu, ou utiliser le MSI correspondant. Le profil de sauvegarde 2027 est distinct de celui des précédentes éditions.
+Ouvrir le projet avec **Godot 4.6.3**, importer les ressources puis utiliser **F5**. Le profil de sauvegarde 2027 est distinct de celui des précédentes éditions.
 
 [Compilation, installateurs et mesures de performances](docs/angers-twin/BUILD-2027.md) · [Historique du projet France](https://github.com/CorbetQ/tramsim/blob/cfefebc786/README.md) · [Crédits des données](CREDITS.md)

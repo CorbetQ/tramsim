@@ -6,6 +6,7 @@ extends RefCounted
 
 const AngersCareer := preload("res://src/modes/angers_career.gd")
 const DIR := "res://data/missions/"
+const ANGERS_CAMPUS_QUAI := "res://data/missions/angers_2027_campus_quai.json"
 const TYPES := ["service", "night", "crowd", "depot_exit", "depot_return", "turnback", "deviation", "flood", "leaves", "pantograph_fault", "power_cut", "obstacle"]
 
 static var _cache: Dictionary = {}
@@ -24,12 +25,26 @@ static func _load(city_id: String) -> Dictionary:
 static func for_city(city_id: String) -> Array:
 	var out: Array = []
 	if not GameEdition.allows_city(city_id): return out
-	if city_id == "angers" and GameEdition.restricted(): out.append_array(AngersCareer.lessons())
+	if city_id == "angers" and GameEdition.restricted():
+		out.append_array(angers_campus_quai())
+		out.append_array(AngersCareer.lessons())
 	for m in _load(city_id).get("missions", []):
 		var it: Dictionary = m.duplicate(true)
 		it["city"] = city_id
 		out.append(it)
 	return out
+
+## Two times of day use the same traced route, timing and rolling stock.
+static func angers_campus_quai() -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	var content: Variant = CityDataStore.document(ANGERS_CAMPUS_QUAI)
+	if not content is Dictionary or not content.get("route") is Dictionary: return result
+	for variant in content.get("services", []):
+		var service: Dictionary = content.route.duplicate(true)
+		service.merge(variant.duplicate(true), true)
+		service.city = "angers"
+		result.append(service)
+	return result
 
 ## Session prête : réseau complet chargé, itinéraire tracé, événements configurés.
 static func create_session(mission: Dictionary, vehicle: VehicleProfile, prepared: NetworkLoader = null) -> MissionSession:

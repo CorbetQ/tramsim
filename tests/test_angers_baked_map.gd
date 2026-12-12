@@ -31,6 +31,11 @@ func _run() -> void:
 		failures.append("Hauts de Saint-Aubin crossing registration")
 	if surfaces.paved_at(Vector2(-3738.0, -3794.0)):
 		failures.append("non-crossing roadway beside Belle-Beille Campus")
+	for point in [Vector2(-3553.0, -3744.0), Vector2(-3554.7, -3740.9), Vector2(-3555.4, -3737.0)]:
+		if not surfaces.paved_at(point):
+			failures.append("Notre-Dame-du-Lac pedestrian crossing " + str(point))
+	if surfaces.paved_at(Vector2(-3559.0, -3741.0)):
+		failures.append("Notre-Dame-du-Lac grass outside of pedestrian crossing")
 	if city.track_nature_at(Vector3(2044.0, 0.0, -4948.0)) != TrackView.BED_GRASS:
 		failures.append("Monplaisir turf continuity")
 	if surfaces.paved_at(Vector2(-9000.0, -9000.0)):

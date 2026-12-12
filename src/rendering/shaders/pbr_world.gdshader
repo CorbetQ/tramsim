@@ -162,16 +162,16 @@ void fragment() {
 	if (angers_street && vertical < .5 && v_h < .2) {
 		vec2 city_xz = angers_city_xz(xz);
 		bool road_terrain = (facade_seed >= 8. && facade_seed <= 10.);
-		bool open_terrain = id == M_PLAIN && facade_seed == 0. && distance(UV, city_xz) < .65;
-		if (road_terrain || open_terrain) on_street = angers_street_coverage(city_xz);
-		if (on_street.r > .5) {
+		bool mapped_uv = distance(UV, city_xz) < .65;
+		bool open_terrain = (id == M_PLAIN || id == M_VEG) && facade_seed == 0. && mapped_uv;
+		// RoadView seeds 1 and 18 keep their base asphalt and receive surveyed paint.
+		bool mapped_road = id == M_ASPHALT && (facade_seed == 1. || facade_seed == 18.) && mapped_uv;
+		if (road_terrain || open_terrain || mapped_road) on_street = angers_street_coverage(city_xz);
+		if (on_street.r > .5 && !mapped_road) {
 			id = M_ASPHALT;
 			float category = on_street.g / max(on_street.r,.01);
 			base = mix(vec3(.298,.314,.329),vec3(.373,.388,.408),step(.5,category));
 			base = mix(base,vec3(.351,.353,.349),step(.12,category)*(1.-step(.5,category))) * albedo_scale;
-		} else if (on_street.b > .5) {
-			id = M_PLAIN;
-			base = vec3(.72,.67,.55) * albedo_scale;
 		}
 	}
 	int mi = clamp(int(id), 0, 15);
@@ -460,11 +460,13 @@ void fragment() {
 			ROUGHNESS = mix(ROUGHNESS,mix(0.58,0.10,pane),win*detail_k);
 		}
 	}
+	float walk_coverage = on_street.b;
+	float road_paint = id == M_ASPHALT ? on_street.a : 0.;
 	// Only the two track meshes use the non-indexed quad convention.
 	if (angers_track) {
 		track_surface(id, v_world, dpx, dpy, track_quad, dFdx(track_quad), dFdy(track_quad),
 			px, UV, flat_n, VIEW_MATRIX, ALBEDO, ROUGHNESS, METALLIC, SPECULAR, AO, NORMAL);
-		if (wn.y > .75 && (UV.x == -11. || UV.x == -12.)) {
+		if (wn.y > .75 && abs(UV.x + 11.5) < .51) {
 			vec4 cover = coverage_on_track(angers_city_xz(xz));
 			if (max(cover.r,cover.b) < .01) cover = vec4(0.);
 
@@ -479,14 +481,37 @@ void fragment() {
 			}
 			vec3 road_col = angers_drive_surface(new_base,xz,px) * asphalt_tint;
 			ALBEDO = mix(ALBEDO, road_col, cover.r);
-			ALBEDO = mix(ALBEDO, vec3(.87,.86,.81)*(1.-.25*pbr_tnoise(xz*32.)),cover.a);
-			ALBEDO = mix(ALBEDO,vec3(.72,.67,.55)*albedo_scale*(1.+d3),cover.b);
 			NORMAL = normalize(mix(NORMAL,pbr_tex_normal(asphalt_normal,tT,tB,wn,VIEW_MATRIX),cover.r));
-			ROUGHNESS = mix(ROUGHNESS, asphalt_rough, max(cover.r,cover.b));
-			AO = mix(AO, .96, max(cover.r,cover.b));
+			ROUGHNESS = mix(ROUGHNESS, asphalt_rough, cover.r);
+			AO = mix(AO, .96, cover.r);
 			METALLIC = mix(METALLIC, 0., cover.r);
 			if (cover.r > .5) id = M_ASPHALT;
+			walk_coverage = cover.b;
+			road_paint = cover.a;
 		}
+	}
+	if (road_paint > .01) {
+		vec3 painted = vec3(.87,.86,.81) * (1.-.25*pbr_tnoise(xz*32.));
+		ALBEDO = mix(ALBEDO,painted,road_paint);
+	}
+	// The same aggregate and finish cover the city shoulders and the rail bed.
+	if (walk_coverage > .01) {
+		vec3 footway = vec3(.64,.62,.575) * albedo_scale * (0.95 + .10*pbr_tnoise(xz*.83));
+		vec3 footway_normal = flat_n;
+		float footway_roughness = .92;
+		float micro = 1. - smoothstep(.02,.10,px);
+		if (pbr_tex_quality > 0 && micro > .0) {
+			vec4 stone = angers_rail_detail(tuv,tgx,tgy,vec2(0.,0.),.67);
+			footway *= 1. + (stone.b*2.-1.) * .62 * micro;
+			footway_normal = pbr_tex_normal(angers_asphalt_normal(mix(vec4(.5),stone,micro)),tT,tB,wn,VIEW_MATRIX);
+			footway_roughness = mix(footway_roughness,stone.a,.35*micro);
+		}
+		ALBEDO = mix(ALBEDO,footway,walk_coverage);
+		NORMAL = normalize(mix(NORMAL,footway_normal,walk_coverage));
+		ROUGHNESS = mix(ROUGHNESS,footway_roughness,walk_coverage);
+		AO = mix(AO,.96,walk_coverage);
+		METALLIC = mix(METALLIC,0.,walk_coverage);
+		if (walk_coverage > .5) id = M_CONCRETE;
 	}
 	// météo (P4) : chaussée mouillée, flaques, neige ; ni lumineux, ni vitrines, ni façades (faces verticales exclues)
 	if (wet + snow > 0.001 && id != M_LIGHT && id != M_SHOP) {

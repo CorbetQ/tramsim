@@ -15,6 +15,7 @@ uniform sampler2D cloud_layer : filter_linear_mipmap, repeat_enable;
 uniform bool use_cloud_layer = false;
 uniform float cloud_cover = 0.45;
 uniform float night = 0.0;
+uniform float star_visibility = 1.0;
 uniform float energy = 1.0;
 
 float h21(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -62,7 +63,7 @@ void sky() {
 	// étoiles : deux champs (brillantes rares, faibles nombreuses), teinte et scintillement par étoile, éteintes près
 	// de l'horizon (pollution lumineuse) ; halo orangé de la ville à l'horizon la nuit ; ceinture de Vénus au crépuscule
 	if (night > 0.0 && y > 0.0) {
-		float vis = night * smoothstep(0.05, 0.35, y) * (1.0 - cloud_cover * 0.6);
+		float vis = star_visibility * night * smoothstep(0.05, 0.35, y) * (1.0 - cloud_cover * 0.6);
 		for (int k = 0; k < 2; k++) {
 			float sc = k == 0 ? 60.0 : 150.0;
 			vec2 sp = dir.xz / (y + 0.3) * sc;

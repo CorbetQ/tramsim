@@ -8,6 +8,7 @@ const FarcyGardens := preload("res://src/rendering/angers_farcy_gardens.gd")
 const AngersPlanting := preload("res://src/rendering/angers_planting.gd")
 const AngersQuays2027 := preload("res://src/rendering/angers_quays_2027.gd")
 var _atelier_paving: ShaderMaterial
+var _atelier_kerb: ShaderMaterial
 
 const FochArcades := preload("res://src/rendering/foch_arcades.gd")
 const FochQuays := preload("res://src/rendering/foch_quays.gd")
@@ -234,6 +235,7 @@ func build_platform(pf: Dictionary) -> bool:
 			_foch_tactile.shader = preload("res://src/rendering/shaders/foch_tactile.gdshader")
 		FochQuays.edges(self, owner, top, poly, facing, details)
 	var atelier_surface: bool = GameEdition.id() == "angers" and facing == Vector2.ZERO
+	var boarded := PackedByteArray()
 	if atelier_surface:
 		if _atelier_paving == null: _atelier_paving = AngersQuays2027.paving()
 		var t: Vector2 = footprint_frame.t
@@ -242,7 +244,7 @@ func build_platform(pf: Dictionary) -> bool:
 			var local := Vector2(g.v[i].x,g.v[i].z)-c
 			g.uv[i] = Vector2(local.dot(t),local.dot(n))/3.8
 		var direction := AngersQuays2027.toward_track(self,profile,int(pf.osm_way),c,t)
-		if direction != Vector2.ZERO: AngersQuays2027.edges(self,owner,poly,top,direction,c,details)
+		if direction != Vector2.ZERO: boarded = AngersQuays2027.edges(self,owner,poly,top,direction,c,details)
 		else: atelier_surface = false
 	var edge_points: PackedVector2Array = view.net.edge_info.get(str(pf.edge), {}).get("pts", PackedVector2Array())
 	for i in poly.size():
@@ -253,7 +255,16 @@ func build_platform(pf: Dictionary) -> bool:
 		if GameEdition.id() == "angers":
 			apron_a.y = minf(a.y - .04, view.ground_at(a) - .035)
 			apron_b.y = minf(b.y - .04, view.ground_at(b) - .035)
-		details.quad(apron_a, apron_b, b, a, Color("#b1b0a7"))
+		if i < boarded.size() and boarded[i] != 0:
+			# The textured coping forms the upper face. Retain the plain
+			# foundation only where it is visible below it.
+			var bottom_a := a - Vector3.UP * AngersQuays2027.KERB_DEPTH
+			var bottom_b := b - Vector3.UP * AngersQuays2027.KERB_DEPTH
+			apron_a.y = minf(apron_a.y, bottom_a.y)
+			apron_b.y = minf(apron_b.y, bottom_b.y)
+			details.quad(apron_a, apron_b, bottom_b, bottom_a, Color("#b1b0a7"))
+		else:
+			details.quad(apron_a, apron_b, b, a, Color("#b1b0a7"))
 		if facing != Vector2.ZERO or atelier_surface:
 			if view.city: view.city.add_keepout(poly[i], poly[j], .6)
 			continue

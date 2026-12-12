@@ -16,11 +16,13 @@ Le graphe physique inclut le quai d’arrivée 3BBCA de Belle-Beille Campus, iss
 
 ## Revêtements du corridor
 
-La voirie et les voies partagent les mêmes revêtements aux traversées. La carte de raccords croise les axes BD TOPO avec les matériaux du maillage de terrain. Elle prolonge la chaussée et les marquages disponibles à travers la réservation ferroviaire, sans recouvrir les rails. Les bordures de la plateforme gazonnée s’abaissent aux traversées et les semis d’herbe y sont retirés lors de la cuisson. Le relevé détaillé du carrefour sud de Farcy reste prioritaire.
+La voirie et les voies partagent les mêmes revêtements aux traversées. La carte de raccords croise les axes BD TOPO avec les matériaux du maillage de terrain. Elle prolonge la chaussée et les marquages disponibles à travers la réservation ferroviaire, sans recouvrir les rails. Les bordures de la plateforme gazonnée s’abaissent aux traversées et les semis d’herbe y sont retirés lors de la cuisson. Avenue Notre-Dame-du-Lac, la traversée piétonne à l’est de Belle-Beille Campus suit une emprise mesurée sur la BD ORTHO® IGN. Le relevé détaillé du carrefour sud de Farcy reste prioritaire.
 
 Les emprises publiques de stationnement de plus de 500 m² proches des voies proviennent de la Géoplateforme IGN. Elles donnent leur forme aux aires stationnées, dont le sol reste éclairé dans le jeu. Les orthophotos servent au relevé des contours, du couvert végétal et de la teinte des toits. Seul l’horizon conserve une contribution photographique diffuse. Le dossier des 49 orthophotos détaillées reste disponible pour la production et les comparaisons.
 
 Les scènes des quais ont été recompilées avec un soubassement raccordé à l’altitude du terrain, des dalles avec joints et une finition spécifique des emprises piétonnes relevées. Les quais et abris spécifiques restent issus de leurs relevés. Les rampes, l’ameublement secondaire et les revêtements exacts varient selon les données disponibles.
+
+Les bordures préfabriquées du tronçon Belle-Beille Campus – Le Quai ont un nez chanfreiné, une face texturée et des joints continus sur la tranche. Le modèle suit les emprises des quais et place les bandes podotactiles en retrait du côté des voies. Les mêmes bordures équipent les autres quais compatibles avec ce mobilier, y compris sur les lignes A et C.
 
 ## Textures des voies et des aiguillages
 

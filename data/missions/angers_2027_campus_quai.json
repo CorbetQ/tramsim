@@ -1,0 +1,53 @@
+{
+  "schema": 1,
+  "route": {
+    "type": "service",
+    "line": "B",
+    "difficulty": 1,
+    "duration_min": 12,
+    "start_station": "Belle-Beille Campus",
+    "network": "res://data/free/angers.json",
+    "start": {"edge": "osm:1317450812:0", "offset": 0.0, "dir": -1},
+    "stops": [
+      {"station": 65},
+      {"station": 67},
+      {"station": 68},
+      {"station": 69},
+      {"station": 70},
+      {"station": 71},
+      {"station": 72, "alight_all": true, "free_time": true}
+    ],
+    "waypoints": [
+      {"edge": "osm:1317450812:0", "offset": 0.0, "dir": 0},
+      {"edge": "osm:917120757:0", "offset": 44.376, "dir": 0},
+      {"edge": "osm:998204618:0", "offset": 44.108, "dir": 0},
+      {"edge": "osm:883426178:1", "offset": 359.635, "dir": 0},
+      {"edge": "osm:973053799:0", "offset": 505.481, "dir": 0},
+      {"edge": "osm:890151133:0", "offset": 220.094, "dir": 0},
+      {"edge": "osm:890151137:0", "offset": 31.283, "dir": 0}
+    ],
+    "departures": [55, 152, 265, 345, 439, 549, 725],
+    "passengers": 0,
+    "weather": "clear",
+    "recommended_variant": "angers__citadis_x05",
+    "guided": true,
+    "start_in_cab": true,
+    "strict": true,
+    "description": "Desservez les sept stations de Belle-Beille Campus à Le Quai avec le Citadis 305. À Le Quai, videz la rame avant de fermer les portes.",
+    "constraints": ["Ouverture des portes côté quai", "Respect des horaires et de la signalisation", "Descente de tous les voyageurs à Le Quai"]
+  },
+  "services": [
+    {
+      "id": "angers_2027_campus_quai",
+      "title": "Belle-Beille Campus → Le Quai · jour",
+      "start_hour": 9.0
+    },
+    {
+      "id": "angers_2027_campus_quai_nuit",
+      "title": "Belle-Beille Campus → Le Quai · nuit",
+      "card_type": "night",
+      "conditions": ["night"],
+      "start_hour": 22.5
+    }
+  ]
+}

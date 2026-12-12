@@ -60,7 +60,8 @@ static func create(p: MissionSession, city: String, hour_: float, max_trams: int
 func _load_lines(city: String) -> void:
 	var by_line := {}
 	for m in MissionCatalog.for_city(city):
-		if m.has("qualification") or str(m.get("type", "")) != "service" or m.get("waypoints", []).is_empty(): continue
+		if m.has("qualification") or m.get("guided", false): continue
+		if str(m.get("type", "")) != "service" or m.get("waypoints", []).is_empty(): continue
 		var l := str(m.line)
 		if not by_line.has(l): by_line[l] = []
 		by_line[l].append(m)

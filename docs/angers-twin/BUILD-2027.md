@@ -1,6 +1,6 @@
 # Construire TramSim Angers 2027 pour Windows 11
 
-Le projet produit deux distributions portables et deux installateurs pour PC Intel/AMD x86-64 et Snapdragon ARM64. Les cartes et les trois véhicules sont dans le PCK local. Chaque édition 2027 possède son dossier de sauvegarde et son identité Windows Installer.
+Le projet produit un installateur autonome par architecture Windows 11. Le PCK inclut les cartes et les trois véhicules. L’édition 2027 possède son propre dossier de sauvegarde et sa propre identité Windows Installer. Les ZIP portables sont disponibles comme artefacts de test pour contrôler le même contenu avant l’installation.
 
 Avec Python 3.11+ et l’éditeur Godot **4.6.3 stable officiel**, depuis la racine du dépôt, choisir un dossier de sortie neuf.
 
@@ -10,7 +10,9 @@ python tools/edition/windows_2027.py --godot /chemin/vers/godot --output build/a
 
 Le script prépare un arbre Angers isolé, l’importe une fois, exporte les deux PCK, vérifie les ressources et ouvre le menu depuis un dossier vide. Il télécharge les deux exécutables Godot officiels dont les SHA-512 sont épingés dans le dépôt. Le premier build nécessite donc une connexion. Le jeu extrait du ZIP fonctionne hors ligne. Les archives, sommes SHA-256 et journaux se trouvent dans `dist/` et `reports/` sous le dossier de sortie.
 
-Le workflow **TramSim Angers 2027 Windows** recompile les MSI avec WiX 5 sur deux runners Windows natifs. Il teste la signature de l’exécutable, l’installation, le démarrage, la réparation et la désinstallation. Les rapports et installateurs sont disponibles comme artefacts dans Actions.
+Le workflow **TramSim Angers 2027 Windows** compile les MSI avec WiX 5 sur deux runners Windows natifs. Il teste la signature de l’exécutable, l’installation, le démarrage, la réparation et la désinstallation. Les rapports et installateurs sont disponibles comme artefacts dans Actions.
+
+Pour publier depuis `feature/tramsim-angers-2027`, activer l’option `publish_installers` au lancement manuel du workflow ou ajouter `[publish angers installers]` au message du dernier commit poussé. Une fois les deux validations natives passées, le workflow vérifie les empreintes des MSI et publie les deux fichiers ensemble dans une préversion GitHub. Les rapports de qualification et les ZIP restent dans Actions.
 
 Un poste Linux équipé de `wixl`, `msibuild`, `msiinfo` et `msiextract` (msitools 0.106) peut aussi construire un MSI depuis le même auteur WiX. Cette voie extrait le cabinet et recalcule les empreintes des fichiers pour comparer son contenu au portable.
 

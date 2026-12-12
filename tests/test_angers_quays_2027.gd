@@ -84,6 +84,7 @@ func _run() -> void:
 				_check(near_mesh.size() == 2 and far_mesh.size() == 2,"lots opaques et verre")
 				_check(near_mesh[0].visibility_range_end == far_mesh[0].visibility_range_begin,"raccord LOD")
 			_check(owner.find_children("BandePodotactile*","MeshInstance3D",false,false).size() == site._platforms[id].size(),"bande côté voie "+id)
+			_check(owner.find_children("BordureQuai*","MeshInstance3D",false,false).size() == site._platforms[id].size(),"bordure de quai "+id)
 		site.free()
 		var baked := StationIdentityView.new()
 		root.add_child(baked)
@@ -95,6 +96,11 @@ func _run() -> void:
 			baked.update_baked(Vector3(center.x,0,center.y),true)
 			var instance: Node3D = baked.owners[id]
 			if id == "farcy": _check_farcy_gardens(baked, instance)
+			var kerbs := instance.find_children("BordureQuai*","MeshInstance3D",false,false)
+			_check(kerbs.size() == baked._platforms[id].size(), "bordures précalculées " + id)
+			for kerb: MeshInstance3D in kerbs:
+				_check(kerb.mesh != null and kerb.mesh.get_aabb().size.y > .16, "face verticale " + id)
+				_check(kerb.material_override.get_shader_parameter("precast_edge") == true, "matériau de bordure " + id)
 			var canopy: Dictionary = baked.by_name[StationIdentityView.key(str(instance.get_meta("station_name")))].canopies[0]
 			var model := instance.get_node("AbriIrigo_%d" % int(canopy.platform_way)) as Node3D
 			var lights: PackedVector3Array = instance.get_meta("quay_lights", PackedVector3Array())

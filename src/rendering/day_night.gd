@@ -42,6 +42,8 @@ func setup(parent: Node3D) -> void:
 	if _angers_lighting:
 		sky_mat.set_shader_parameter("cloud_layer", load("res://assets/textures/angers_2027/cloud_layer.webp"))
 		sky_mat.set_shader_parameter("use_cloud_layer", true)
+		# Dans le halo urbain, seules les étoiles les plus lumineuses restent nettes.
+		sky_mat.set_shader_parameter("star_visibility", 0.28)
 	var sky := Sky.new(); sky.sky_material = sky_mat
 	sky.process_mode = Sky.PROCESS_MODE_REALTIME if not low_quality else Sky.PROCESS_MODE_AUTOMATIC
 	sky.radiance_size = Sky.RADIANCE_SIZE_32 if low_quality else Sky.RADIANCE_SIZE_256

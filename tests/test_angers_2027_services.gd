@@ -2,6 +2,7 @@ extends SceneTree
 const Career := preload("res://src/modes/angers_career.gd")
 const Checkpoint := preload("res://src/modes/station_checkpoint.gd")
 const Pilot := preload("res://tests/mission_test_driver.gd")
+const CAMPUS_STOPS := ["Belle-Beille Campus", "Beaussier", "La Barre", "Patton", "Élysée", "Farcy", "Le Quai"]
 var failures := 0
 
 func check(ok: bool, message: String) -> void:
@@ -37,6 +38,36 @@ func check_depot_clearance(net: NetworkLoader, depot: Dictionary, vehicle: Dicti
 	check(minimum_rail > half_width * 2.0 + 0.2, "entraxe sur toute la rame au dépôt : %.2f m" % minimum_rail)
 	check(minimum_structure > half_width + 0.2, "distance de l’axe aux bâtiments et quais relevés : %.2f m" % minimum_structure)
 
+func check_campus_service(m: Dictionary, s: MissionSession) -> void:
+	check(s.phys.profile.variant_id == "angers__citadis_x05", "Citadis 305 affecté au service " + str(m.id))
+	check(s.stops.map(func(st): return st.name) == CAMPUS_STOPS, "ordre des sept stations " + str(m.id))
+	var sides := {}
+	for station in s.stops:
+		for leg in s.interlocking.path:
+			if leg[0] == station.edge:
+				sides[station.name] = s.net.boarding_side(station, int(leg[1]))
+				break
+	check(sides.size() == CAMPUS_STOPS.size(), "les sept quais sont sur l’itinéraire réservé")
+	var campus_side := str(sides.get(CAMPUS_STOPS[0], ""))
+	var opposite := "left" if campus_side == "right" else "right"
+	check(campus_side in ["left", "right"] and not s.set_doors(true, opposite).is_empty() and not s.doors_open,
+		"côté opposé au quai refusé à Belle-Beille Campus")
+	var released := {}
+	s.event.connect(func(event_kind: String, _message: String):
+		if event_kind == "departure": released[s.stops[s.next_station].name] = s.door_side)
+	var traffic := AiTrams.create(s, "angers", float(m.start_hour))
+	check(traffic.lines.B.legs[0].stops.size() > CAMPUS_STOPS.size(), "l’IA conserve la ligne B entière")
+	var weather := WeatherState.new()
+	weather.configure(str(m.weather))
+	Pilot.drive(s, {"max_t": 1000.0, "weather": weather})
+	var result := s.debrief()
+	check(s.finished and result.success and result.stops.map(func(st): return st.name) == CAMPUS_STOPS,
+		"service intégral, arrêts et horaires validés " + str(m.id))
+	check(released == sides, "cycle de portes du côté des sept quais " + str(m.id))
+	check(s.achieved.has("alighted") and s.phys.passengers == 0 and s.doors_locked() and s.phys.speed < 0.1,
+		"terminus Le Quai : voyageurs descendus et rame immobilisée " + str(m.id))
+	print("CAMPUS_SERVICE|", m.id, "|", snappedf(s.time_s, 0.1), "|", result.get("score", 0), "|", result.stops)
+
 func _init() -> void:
 	OS.set_environment("TRAMSIM_EDITION","angers")
 	var tasks := Career.lessons()
@@ -52,6 +83,9 @@ func _init() -> void:
 	Career.record(history,tasks[1].id)
 	check(Career.earned(history).size() == 2, "cumul des qualifications réussies")
 	var catalog := MissionCatalog.for_city("angers")
+	var campus := MissionCatalog.angers_campus_quai()
+	check(campus.size() == 2, "service Campus – Le Quai de jour et de nuit")
+	var campus_ids := campus.map(func(m): return m.id)
 	for m in tasks:
 		check(catalog.any(func(entry): return entry.id == m.id), "catalogue " + str(m.id))
 		var v := VehicleLibrary.for_fleet(StockCatalog.find(m.recommended_variant), {"source_id":"angers"})
@@ -84,7 +118,9 @@ func _init() -> void:
 		var stock := VehicleLibrary.for_fleet(StockCatalog.find("angers__citadis_x05"), {"source_id":"angers"})
 		var s := MissionCatalog.create_session(m,stock)
 		check(s.interlocking.error.is_empty(), "itinéraire commercial " + str(m.id))
-		if s.interlocking.error.is_empty():
+		if s.interlocking.error.is_empty() and m.id in campus_ids:
+			check_campus_service(m, s)
+		elif s.interlocking.error.is_empty():
 			Pilot.drive(s, {"max_t":4800.0})
 			var result := s.debrief()
 			print("TRIP ", m.id, " ", s.next_station, "/", s.stops.size(), " ", s.stops[-1].name, " ", result.reason, " succès=", result.success)

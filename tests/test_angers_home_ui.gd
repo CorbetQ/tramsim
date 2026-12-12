@@ -111,6 +111,23 @@ func run() -> void:
 				until = Time.get_ticks_msec()+60000
 				while main.session == null and Time.get_ticks_msec()<until: await process_frame
 				check(main.session != null and main.session.doors_open and main.session.stops[main.session.next_station].name == "Élysée", "resume restores the driving session at the open platform doors")
+	main.save.settings.tutorial_done = true
+	main.save.settings.time_mode = 4
+	for variant in [["angers_2027_campus_quai", 9.0], ["angers_2027_campus_quai_nuit", 22.5]]:
+		main.menu_page = "home"; main._build_menu(); await settle()
+		var direct := main.find_child("launch_" + str(variant[0]), true, false) as Button
+		check(direct != null and not direct.disabled, "Campus dispatch available from home " + str(variant[0]))
+		if direct == null: continue
+		direct.pressed.emit()
+		var until := Time.get_ticks_msec() + 60000
+		while main.session == null and Time.get_ticks_msec() < until: await process_frame
+		check(main.session != null and main.scenario.id == variant[0] and main.vehicle.variant_id == "angers__citadis_x05"
+			and not main.external_cam and is_equal_approx(main.hour0, float(variant[1])) and main._time_speed() == 1.0,
+			"correct 305 cab, route and time from home " + str(variant[0]))
+		if main.session != null:
+			main._doors()
+			check(main.session.doors_open and main.session._station_here().name == "Belle-Beille Campus",
+				"real platform door controls from the new launch " + str(variant[0]))
 	main.queue_free();await settle();await CityScene.drain_background_jobs(self)
 	StockHD.reset_cache()
 	Engine.remove_meta("tramsim_benchmark");Engine.remove_meta("tramsim_benchmark_city")

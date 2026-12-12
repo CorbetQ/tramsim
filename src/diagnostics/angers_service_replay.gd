@@ -6,6 +6,7 @@ extends SceneTree
 const DT := 1.0 / 60.0
 const SAMPLES := [0, 179, 239, 305, 599, 1079, 1440, 2339]
 const VEHICLE := "angers__citadis_x05"
+const CAMPUS_SERVICES := ["angers_2027_campus_quai", "angers_2027_campus_quai_nuit"]
 
 func _initialize() -> void:
 	run.call_deferred()
@@ -19,10 +20,42 @@ func _sample(s: MissionSession, frame: int) -> Dictionary:
 		"next_stop": s.next_station,
 	}
 
+func _campus_starts(catalogue: Array, entry: Dictionary, failures: PackedStringArray) -> Array:
+	var records: Array = []
+	for id in CAMPUS_SERVICES:
+		var index := catalogue.find_custom(func(m): return m.id == id)
+		if index < 0:
+			failures.append(id + ":catalogue")
+			continue
+		var mission: Dictionary = catalogue[index]
+		var s := MissionCatalog.create_session(mission, VehicleLibrary.for_fleet(entry))
+		if s == null or not s.interlocking.error.is_empty() or s.stops.size() != 7:
+			failures.append(id + ":itinerary")
+			continue
+		var side := s.net.boarding_side(s.stops[0], s.direction)
+		var open_error := s.set_doors(true, side)
+		if not open_error.is_empty() or not s.doors_open or s.door_side != side:
+			failures.append(id + ":platform_doors")
+		s.tick(DT, 0.5)
+		if s.phys.speed > 0.01 or s.doors_locked():
+			failures.append(id + ":door_interlock")
+		var doors_open := _sample(s, 1)
+		var close_error := s.set_doors(false)
+		if not close_error.is_empty() or s.doors_open or s.doors_locked():
+			failures.append(id + ":door_proving")
+		for frame in range(1, 150): s.tick(DT, -0.75)
+		if not s.doors_locked() or s.finished:
+			failures.append(id + ":departure")
+		records.append({"id": id, "hour": mission.start_hour, "schedule": s.schedule,
+			"stations": s.stops.map(func(st): return st.name),
+			"doors_open": doors_open, "doors_proved": _sample(s, 150)})
+	return records
+
 func run() -> void:
 	var failures := PackedStringArray()
 	var mission: Dictionary = {}
-	for m in MissionCatalog.for_city("angers"):
+	var catalogue := MissionCatalog.for_city("angers")
+	for m in catalogue:
 		if m.id == "angers_2027_formation":
 			mission = m
 			break
@@ -65,8 +98,9 @@ func run() -> void:
 		if not point.power_ok: failures.append("contact")
 		break
 	if power_samples.size() != 2 or power_samples[0].powered: failures.append("transition")
+	var campus := _campus_starts(catalogue, entry, failures)
 	var payload := {"version": 1, "time_step_hz": 60, "vehicle": VEHICLE,
-		"schedule": s.schedule, "drive": samples, "supply": power_samples}
+		"schedule": s.schedule, "drive": samples, "supply": power_samples, "campus": campus}
 	var record := JSON.stringify(payload)
 	var digest := record.sha256_text()
 	for arg in OS.get_cmdline_user_args():

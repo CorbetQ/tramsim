@@ -96,6 +96,9 @@ func _run() -> void:
 	var args := OS.get_cmdline_user_args()
 	var mode := str(args[0]) if not args.is_empty() else "all"
 	if mode not in ["all","city","tracks","pilot","vegetation"]: quit(2); return
+	# A tracks bake can target the explicit network/sector IDs touched by one survey.
+	var requested := args.slice(1)
+	if mode != "tracks" and not requested.is_empty(): quit(2); return
 	for folder in ["shared","city","rail"]:
 		DirAccess.make_dir_recursive_absolute(ROOT+"/"+folder)
 	DayNight.low_quality = false
@@ -118,15 +121,24 @@ func _run() -> void:
 		view.stream_tracks = true
 		view.build(net, str(net.meta.edges[0].id), VehicleLibrary.default_for(net.meta))
 		if file == NETWORKS[0] and mode != "tracks": _bake_city(view,1 if mode == "pilot" else 0)
-		if mode in ["all","tracks"]: _bake_rail(view)
+		if mode in ["all","tracks"]: _bake_rail(view, requested, args.size() > 1)
 		view.free()
 		if failed or mode in ["pilot","city"]: break
+	if not requested.is_empty():
+		printerr("Unknown rail sectors: ", requested)
+		failed = true
 	quit(1 if failed else 0)
 
-func _bake_rail(view: LineView) -> void:
-	var folder := ROOT+"/rail/"+str(view.net.meta.id).validate_filename()
+func _bake_rail(view: LineView, requested: PackedStringArray, selective: bool) -> void:
+	var network := str(view.net.meta.id)
+	var folder := ROOT+"/rail/"+network.validate_filename()
 	DirAccess.make_dir_recursive_absolute(folder)
+	var count := 0
 	for id: String in view.net.graph.edges:
+		if selective:
+			var match_i := requested.find(network + "/" + id)
+			if match_i == -1: continue
+			requested.remove_at(match_i)
 		view._ensure_track_sector(id)
 		var track: Node3D = view._track_nodes[id]
 		for child in view.sectors[id].get_children():
@@ -136,4 +148,5 @@ func _bake_rail(view: LineView) -> void:
 		_pack(track,folder+"/"+id.validate_filename()+".scn")
 		view._track_nodes.erase(id)
 		track.free()
-	print("RAILS|",view.net.meta.id,"|",view.net.graph.edges.size())
+		count += 1
+	print("RAILS|",network,"|",count)

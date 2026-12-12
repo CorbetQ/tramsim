@@ -457,6 +457,23 @@ func _build_home() -> void:
 		var rb := _card_button("play", "Reprendre la dernière partie", str(r.get("label", "")) + "   ·   R")
 		rb.name = "resume"; rb.add_theme_stylebox_override("normal", UiTheme.box(Color(UiTheme.ACCENT, 0.22), 18, 18, Color(UiTheme.ACCENT, 0.6), 1))
 		rb.pressed.connect(_resume); left.add_child(rb)
+	if GameEdition.restricted():
+		var services := MissionCatalog.angers_campus_quai()
+		if not services.is_empty():
+			var duty := VBoxContainer.new()
+			duty.add_child(UiTheme.label_("Belle-Beille Campus → Le Quai", UiTheme.SIZE_BODY, UiTheme.TEXT, true))
+			duty.add_child(UiTheme.label_("Ligne B · Citadis 305 · 7 stations", UiTheme.SIZE_SMALL, UiTheme.MUTED))
+			var times := HFlowContainer.new()
+			times.add_theme_constant_override("h_separation", 8)
+			duty.add_child(times)
+			for service in services:
+				var night: bool = service.get("card_type", "") == "night"
+				var launch := UiTheme.button("Nuit" if night else "Jour", "play", "normal" if night else "primary", Vector2(0, 48))
+				launch.name = "launch_" + str(service.id)
+				launch.accessibility_name = str(service.title)
+				launch.pressed.connect(_launch_lesson.bind(service))
+				times.add_child(launch)
+			left.add_child(duty)
 	var cards := [
 		["mission", "Mission", "Service horaire réel ou mission scénarisée (aléas).   ·   1", func(): _open_setup(false)],
 		["free", "Mode libre", "Le réseau complet : aiguillages, changements de sens, trafic.   ·   2", func(): _open_setup(true)],
@@ -1252,6 +1269,7 @@ func _start_prepared(with_intro: bool = false) -> void:
 	if is_instance_valid(home_bg): home_bg.queue_free()
 	home_bg = null
 	with_intro = with_intro and bool(save.settings.get("intro", true))
+	if scenario.get("start_in_cab", false): external_cam = false
 	get_tree().quit_on_go_back = false
 	_clear()
 	_result_saved = false
@@ -1328,7 +1346,7 @@ func _start_prepared(with_intro: bool = false) -> void:
 		view.city.activation_budget_usec = 1000 if OS.has_feature("mobile") else 2000
 		view.city.enable_async_lod()
 		if with_intro: view.city.radius = minf(_intro_radius, 450.0)
-	view.update_from(session, true)
+	view.update_from(session, external_cam if scenario.get("start_in_cab", false) else true)
 	# Near detail streams during the aerial move; large-area geography is already resident.
 	if view.city:
 		view.city.update(view.cam.global_position, 0)
@@ -1364,7 +1382,10 @@ func _begin_intro() -> void:
 		if c.is_in_group("driving_hud"): (c as CanvasItem).visible = false
 	var st := _next_stop()
 	var city := str(net.meta.get("city", menu_city))
-	var caps := PackedStringArray([city, ("Réseau de tramway" if free_mode else "Ligne %s — %s" % [net.meta.get("line", ""), net.meta.get("long_name", "")]),
+	var line := "Ligne %s — %s" % [net.meta.get("line", ""), net.meta.get("long_name", "")]
+	if free_mode: line = "Réseau de tramway"
+	elif scenario.has("line"): line = "Ligne %s" % scenario.line
+	var caps := PackedStringArray([city, line,
 		str(start_station.get("name", "")) if free_mode and not start_station.is_empty() else str(st.get("name", ""))])
 	intro = IntroCamera.new(); view.add_child(intro)
 	intro.finished.connect(_end_intro)
@@ -1392,6 +1413,11 @@ func _icon_btn(icon_name: String, tip: String, cb: Callable, kind: String = "nor
 	return b
 
 func _line_meta_color() -> Color:
+	var line := str(scenario.get("line", ""))
+	if not free_mode and not line.is_empty():
+		for entry in NetworkRegistry.entries():
+			if str(entry.line) == line and str(entry.city) == menu_city:
+				return _line_color(str(entry.path))
 	return UiTheme.color_of(net.meta.get("color", ""), UiTheme.INFO)
 
 func _build_hud() -> void:
@@ -1864,7 +1890,7 @@ func _start_hour() -> float:
 	return 9.0
 
 func _time_speed() -> float:
-	if scenario.has("qualification"): return 1.0
+	if scenario.has("qualification") or scenario.get("guided", false): return 1.0
 	return 60.0 if int(save.settings.get("time_mode", 0)) == 4 else 1.0
 
 func current_hour() -> float:
@@ -2044,7 +2070,10 @@ func _process(dt: float) -> void:
 	sub.append("%d voyageurs" % session.phys.passengers)
 	hud_sub.text = AngersCareer.guided_hint(session) if scenario.get("guided", false) else "  ·  ".join(sub)
 	hud_sched.text = ""
-	if not free_mode and not session.finished and session.next_station < session.schedule.size():
+	if not session.finished and st.get("alight_all", false) and st.get("free_time", false):
+		hud_sched.text = "terminus · descente voyageurs"
+		hud_sched.add_theme_color_override("font_color", UiTheme.MUTED)
+	elif not free_mode and not session.finished and session.next_station < session.schedule.size():
 		var due: float = session.schedule[session.next_station]
 		var rest := due - session.time_s
 		var at := _fmt_clock(hour0 + due * _time_speed() / 3600.0).substr(0, 5)

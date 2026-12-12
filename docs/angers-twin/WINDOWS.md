@@ -1,29 +1,34 @@
 # Installer TramSim Angers 2027 sous Windows
 
-| Processeur | Version portable | Installateur |
-| --- | --- | --- |
-| Snapdragon / ARM64 | `TramSimAngers2027-windows-arm64.zip` | `TramSimAngers2027-arm64.msi` |
-| Intel ou AMD x64 | `TramSimAngers2027-windows-x64.zip` | `TramSimAngers2027-x64.msi` |
+Chaque installateur contient le jeu complet, les cartes, les rames, les textures
+et les sons. Après le téléchargement, le jeu fonctionne hors ligne.
 
-**Version portable.** Extraire tout le ZIP dans un même dossier, puis ouvrir
-`TramSimAngers2027.exe`. Il charge `TramSimAngers2027.pck` depuis ce dossier.
+| Type de PC sous Windows 11 | Unique fichier à télécharger |
+| --- | --- |
+| Intel ou AMD x64 | `TramSimAngers2027-x64.msi` |
+| Snapdragon ou autre processeur ARM64 | `TramSimAngers2027-arm64.msi` |
 
-**Installateur MSI.** Le raccourci apparaît dans le menu Démarrer. Le dossier
-par défaut est `%LOCALAPPDATA%\Programs\TramSimAngers2027\arm64` ou `x64`.
-Les éditions Angers 2027, Angers et France peuvent être installées ensemble. Les sauvegardes
-d’Angers sont conservées dans `%APPDATA%\TramSimAngers2027` après désinstallation.
+1. Choisir le fichier correspondant au **type du système** dans **Paramètres → Système → Informations système**. [Préversions GitHub](https://github.com/CorbetQ/tramsim/releases?q=TramSim+Angers+2027)
+2. Ouvrir le fichier `.msi` téléchargé pour installer le jeu dans le compte Windows courant.
+3. Lancer **TramSim Angers 2027** depuis le menu Démarrer.
 
-La version portable et le MSI embarquent le moteur Godot officiel signé.
-Windows peut donc afficher le nom de son éditeur dans les propriétés de
-l’exécutable. Les MSI de développement sont distribués avec leur empreinte SHA-256.
+Les éditions Angers 2027, Angers et France peuvent être installées ensemble. Les
+sauvegardes Angers 2027 sont conservées dans `%APPDATA%\TramSimAngers2027` après
+désinstallation. Le dossier d’installation par défaut est
+`%LOCALAPPDATA%\Programs\TramSimAngers2027\x64` ou `arm64`.
+
+Les installateurs de préversion sont sans signature Authenticode. L’exécutable
+installé conserve la signature officielle de l’éditeur de Godot.
 
 Les crédits du jeu figurent dans `CREDITS.md` et la provenance du moteur dans
 `RUNTIME-PROVENANCE.json`.
 
+## Contrôles techniques
+
 Pour vérifier la simulation déterministe depuis PowerShell, exécuter dans le
-dossier du jeu la commande suivante. La sortie contient la signature du rejeu
-de conduite en formation. Le test utilise les données du paquet et laisse les
-sauvegardes intactes.
+dossier du jeu la commande suivante. La sortie contient l’empreinte du rejeu de
+formation et des départs de jour et de nuit à Belle-Beille Campus. Le test
+utilise les données du paquet et laisse les sauvegardes intactes.
 
 ```powershell
 .\TramSimAngers2027.exe --headless --log-file replay.log --script res://src/diagnostics/angers_service_replay.gd

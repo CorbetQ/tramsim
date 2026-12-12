@@ -38,7 +38,7 @@ def inventory():
             raise ValueError(f"{folder}: missing {expected-actual}, extra {actual-expected}")
         rail[network["id"]] = len(actual)
     source_files = networks + ["data/scenes/angers" + ext for ext in
-                              [".json", ".bin", "_terrain.json", "_ground.bin"]]
+                              [".json", ".bin", "_terrain.json", "_ground.bin", "_mapped_crossings.json"]]
     files = describe(p for p in MAP.rglob("*") if p.suffix in {".res", ".scn"})
     if not (MAP / "horizon.scn").is_file():
         raise ValueError("Missing baked terrain horizon")

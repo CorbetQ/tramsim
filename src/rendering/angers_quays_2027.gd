@@ -6,14 +6,14 @@ const DISTANT_SHELTER = preload("res://data/station_models/angers_2027/angers_ab
 const TACTILE = preload("res://src/rendering/shaders/foch_tactile.gdshader")
 const QUAY = preload("res://src/rendering/shaders/angers_quay.gdshader")
 const NETWORK_POSTER := preload("res://assets/textures/angers_2027/plan_reseau.webp")
-const CURB := Color("#bfbcb1")
-const JOINT := Color("#696961")
+const KERB_DEPTH := .16
 
-static func paving() -> ShaderMaterial:
+static func paving(precast_edge := false) -> ShaderMaterial:
 	var mat := ShaderMaterial.new()
 	mat.shader = QUAY
 	mat.set_shader_parameter("stone", preload("res://assets/textures/angers_2027/quai.webp"))
 	mat.set_shader_parameter("stone_normal", preload("res://assets/textures/angers_2027/quai_normal.webp"))
+	mat.set_shader_parameter("precast_edge", precast_edge)
 	return mat
 
 static func toward_track(site: StationIdentityView, profile: Dictionary, way: int, center: Vector2, axis: Vector2) -> Vector2:
@@ -57,11 +57,32 @@ static func _junction(first: Vector2, second: Vector2) -> Vector2:
 	var bisector := (first + second).normalized()
 	return bisector / maxf(.5, bisector.dot(first))
 
-static func edges(site: StationIdentityView, owner: Node3D, poly: PackedVector2Array, top: PackedVector3Array, facing: Vector2, center: Vector2, details: LineView._Geo) -> void:
+static func _kerb(geo: LineView._Geo, a: Vector3, b: Vector3, inside_a: Vector3, inside_b: Vector3, start: float, length_: float) -> void:
+	# Precast blocks have a narrow bevel at the exposed nose. Keep the
+	# rail-facing face on the mapped outline; chamfer only towards the quay.
+	var shape := [Vector2(0, -KERB_DEPTH), Vector2(0, .002),
+		Vector2(.012, .012), Vector2(.245, .009)]
+	var distance_ := 0.0
+	for i in range(shape.size() - 1):
+		var from: Vector2 = shape[i]
+		var to: Vector2 = shape[i+1]
+		var next := distance_ + from.distance_to(to)
+		geo.quad(a+inside_a*from.x+Vector3.UP*from.y, b+inside_b*from.x+Vector3.UP*from.y,
+			b+inside_b*to.x+Vector3.UP*to.y, a+inside_a*to.x+Vector3.UP*to.y, Color.WHITE)
+		var uv := [Vector2(start,distance_),Vector2(start+length_,distance_),
+			Vector2(start+length_,next),Vector2(start,distance_),Vector2(start+length_,next),Vector2(start,next)]
+		for j in 6: geo.uv[geo.uv.size()-6+j] = uv[j]
+		distance_ = next
+
+static func edges(site: StationIdentityView, owner: Node3D, poly: PackedVector2Array, top: PackedVector3Array, facing: Vector2, center: Vector2, details: LineView._Geo) -> PackedByteArray:
 	var strip := LineView._Geo.new()
+	var kerb := LineView._Geo.new()
+	var boarded := PackedByteArray()
+	boarded.resize(poly.size())
 	var grey := Color("#585e60")
 	var metal := Color("#969b9a")
 	var norms := PackedVector2Array()
+	var chainage := 0.0
 	for i in poly.size(): norms.append(_normal(poly, i, center))
 	for i in top.size():
 		var j := (i+1) % top.size()
@@ -69,25 +90,24 @@ static func edges(site: StationIdentityView, owner: Node3D, poly: PackedVector2A
 		var a := top[i]
 		var b := top[j]
 		var length_ := poly[i].distance_to(poly[j])
+		var start := chainage
+		chainage += length_
 		if inward.dot(facing) > -.72 or length_ < .4: continue
+		boarded[i] = 1
 		var prev := posmod(i-1, poly.size())
 		var na := _junction(inward, norms[prev]) if norms[prev].dot(facing) < -.72 else inward
 		var nb := _junction(inward, norms[j]) if norms[j].dot(facing) < -.72 else inward
 		var inside_a := Vector3(na.x,0,na.y)
 		var inside_b := Vector3(nb.x,0,nb.y)
-		var up := Vector3.UP * .009
-		details.quad(a+up,b+up,b+inside_b*.245+up,a+inside_a*.245+up,CURB)
+		_kerb(kerb, a, b, inside_a, inside_b, start, length_)
 		var p := a+inside_a*.36+Vector3.UP*.014
 		var q := b+inside_b*.36+Vector3.UP*.014
-		var start := strip.uv.size()
+		var first_uv := strip.uv.size()
 		strip.quad(p,q,q+inside_b*.42,p+inside_a*.42,Color.WHITE)
 		var uvs := PackedVector2Array([Vector2.ZERO,Vector2(length_,0),Vector2(length_,.42),Vector2.ZERO,Vector2(length_,.42),Vector2(0,.42)])
-		for k in 6: strip.uv[start+k] = uvs[k]
+		for k in 6: strip.uv[first_uv+k] = uvs[k]
 		var along := (b-a).normalized()
 		var across := Vector3(inward.x,0,inward.y)
-		for index in range(1, ceili(length_/.86)):
-			var line := a + (b-a)*(index*.86/length_) + Vector3.UP*.011
-			details.quad(line,line+along*.010,line+along*.010+across*.244,line+across*.244,JOINT)
 		for index in range(1, floori(length_/7.0)+1):
 			var grate := a + (b-a)*((index-.45)*7.0/length_) + across*1.35 + Vector3.UP*.012
 			var x := along*.20
@@ -96,12 +116,20 @@ static func edges(site: StationIdentityView, owner: Node3D, poly: PackedVector2A
 			for k in 8:
 				var bar := grate + along*(k*.048-.172) + Vector3.UP*.002
 				details.quad(bar-z,bar+along*.013-z,bar+along*.013+z,bar+z,metal)
-	if strip.v.is_empty(): return
+	if strip.v.is_empty(): return boarded
+	if site._atelier_kerb == null: site._atelier_kerb = paving(true)
+	var curb := site._mesh(owner, kerb, site._atelier_kerb, 340)
+	curb.name = "BordureQuai_%d" % owner.get_child_count()
+	# The main platform hull casts this shadow. An extra strip just above
+	# the flat top would generate self-shadowing on the concrete face.
+	curb.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	if site._foch_tactile == null:
 		site._foch_tactile = ShaderMaterial.new()
 		site._foch_tactile.shader = TACTILE
 	var mesh := site._mesh(owner, strip, site._foch_tactile, 145)
 	mesh.name = "BandePodotactile_%d" % owner.get_child_count()
+	mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return boarded
 
 static func shelter(site: StationIdentityView, owner: Node3D, profile: Dictionary, model: Dictionary, footprint: PackedVector2Array) -> bool:
 	var f := site._frame(footprint)

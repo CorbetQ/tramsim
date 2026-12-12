@@ -36,9 +36,18 @@ static func guided_hint(s: MissionSession) -> String:
 	var stop: Dictionary = s.stops[s.next_station]
 	if not s._station_here().is_empty():
 		if s.phys.speed > 0.1: return "Freinez jusqu’à l’arrêt dans la zone de quai."
-		if not s.served: return "À quai, ouvrez les portes côté voyageurs."
-		if s.doors_open and s.dwell_left > 0.0: return "Échanges voyageurs · encore %d s" % ceili(s.dwell_left)
-		if s.doors_open: return "Échanges terminés. Demandez la fermeture des portes."
+		if not s.served:
+			var side := s.net.boarding_side(stop, s.direction)
+			return "Ouvrez les portes %s." % {"left": "à gauche", "right": "à droite"}.get(side, "côté quai")
+		if s.doors_open:
+			if stop.get("alight_all", false) and s.phys.passengers > 0:
+				return "Terminus · %d voyageurs à faire descendre." % s.phys.passengers
+			if s.dwell_left > 0.0: return "Échanges voyageurs · encore %d s" % ceili(s.dwell_left)
+			return "Échanges terminés. Fermez les portes."
+		if not s.doors_locked(): return "Verrouillage des portes en cours."
+		if not stop.get("free_time", false) and s.next_station < s.schedule.size():
+			var remaining := ceili(s.schedule[s.next_station] - s.time_s)
+			if remaining > 0: return "Attendez l’heure de départ · %d s" % remaining
 		return "Vérifiez le signal, puis augmentez progressivement la traction."
 	var distance := s.station_distance(stop)
 	if distance >= 0 and distance < 130: return "Préparez le freinage pour %s." % stop.name

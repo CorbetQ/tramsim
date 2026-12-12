@@ -54,6 +54,11 @@
       "sha256": "4bd60f37a79006bb8d5d36e593c5bb831adb8d28a597886b4ae7a360cff52ace"
     },
     {
+      "path": "data/scenes/angers_mapped_crossings.json",
+      "bytes": 572,
+      "sha256": "382858d3081b33a02f95a701c08d704ea096baa2eea0b37bf8806b86abb3306a"
+    },
+    {
       "path": "data/scenes/angers_terrain.json",
       "bytes": 623,
       "sha256": "2ee40eda060f5832fe7c28478765a3df22b625a4e96214337e9727122d1c4293"
@@ -3032,8 +3037,8 @@
     },
     {
       "path": "data/angers_map_3d/rail/angers_b/bv0_0_17.scn",
-      "bytes": 168120,
-      "sha256": "9c0dfc57aa5d085db2b619d649da06542f6f11f9d5fd41da59ac2c5774702f9f"
+      "bytes": 168137,
+      "sha256": "f52a86c630b2fdd8b57ad7ab6920f2fcbdace3ad7f46c5a70d56bd7e211b0156"
     },
     {
       "path": "data/angers_map_3d/rail/angers_b/bv0_0_2.scn",
@@ -3082,8 +3087,8 @@
     },
     {
       "path": "data/angers_map_3d/rail/angers_b/bv0_1_1.scn",
-      "bytes": 166180,
-      "sha256": "6724090985e121d349f39b7968abd6e603fe1fc9000daec31776b69360afb2d1"
+      "bytes": 166183,
+      "sha256": "2f903c715d8830ae82bd789834494d4ff63b178db2cd543af39d95c1f5437048"
     },
     {
       "path": "data/angers_map_3d/rail/angers_b/bv0_1_10.scn",
@@ -3217,8 +3222,8 @@
     },
     {
       "path": "data/angers_map_3d/rail/angers_c/cv0_0_18.scn",
-      "bytes": 169556,
-      "sha256": "edbaee8ae48991059643d0a02ac6edaf076a31e099a24fb66984c5d73cf0af38"
+      "bytes": 169729,
+      "sha256": "ed62cf7ecac49769dae35662d6bbd8b80c399f09d3c270f0cb6a03be1bb7b70c"
     },
     {
       "path": "data/angers_map_3d/rail/angers_c/cv0_0_2.scn",
@@ -3267,8 +3272,8 @@
     },
     {
       "path": "data/angers_map_3d/rail/angers_c/cv0_1_1.scn",
-      "bytes": 166805,
-      "sha256": "ca1b15131d73512875810595ca611be2cdaf7ecfe14f1b848fab6372dfcdb21a"
+      "bytes": 166383,
+      "sha256": "4d08572e7a2af98485fcfde609139ee92d34d3f4774d48436881995fad07572f"
     },
     {
       "path": "data/angers_map_3d/rail/angers_c/cv0_1_10.scn",
@@ -4637,13 +4642,13 @@
     },
     {
       "path": "data/angers_map_3d/rail/angers_libre/osm_879460692_1.scn",
-      "bytes": 72170,
-      "sha256": "435b481494ae0dc1137b8ea97cb4015a4e180e6e2384b2b7cdb6b1f63a0209c0"
+      "bytes": 72069,
+      "sha256": "372517196560cfc889812216bfbd8fcf76f997beb119a4e312977b43e15c9ed2"
     },
     {
       "path": "data/angers_map_3d/rail/angers_libre/osm_879460693_0.scn",
-      "bytes": 69391,
-      "sha256": "d794d321fd22d17a160be33cf0703a09a3ab76aea9d00fffbc02a316afc96f31"
+      "bytes": 69480,
+      "sha256": "8020eae623e301ea000c0fced0dcd490276119b09442c024a8b75022ffd36eb0"
     },
     {
       "path": "data/angers_map_3d/rail/angers_libre/osm_879460693_1.scn",

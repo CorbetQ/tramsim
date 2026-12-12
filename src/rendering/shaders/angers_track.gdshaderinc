@@ -41,9 +41,10 @@ void track_surface(float id, vec3 world, vec3 dx, vec3 dy, vec2 uv, vec2 uv_dx, 
 	bool head = id==9.0;
 	bool fitting = id==8.0 && width<.205 && u_width+v_width>.2;
 	bool sleeper = id==10.0 && abs(u_width-.30)<.04;
-	bool bed = surface_uv.x == -12.0;
+	// UVs are perspective-interpolated even when all corners share the tag.
+	bool bed = abs(surface_uv.x + 12.0) < .01;
 	// Old binaries lack the metric offset; their ribbon is centred on the axis.
-	bool legacy_bed = surface_uv.x == -11.0 && abs(u_width-3.5) < .44 &&
+	bool legacy_bed = abs(surface_uv.x + 11.0) < .01 && abs(u_width-3.5) < .44 &&
 		(id==2.0 || id==4.0 || id==10.0 || id==12.0);
 	float lateral = bed ? surface_uv.y : (uv.x-.5)*u_width;
 	bed = bed || legacy_bed;

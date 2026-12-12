@@ -169,6 +169,33 @@ def repair(scenes, corridor, track_core, surfaces):
     return result
 
 
+def mapped_crossings():
+    survey = json.loads((ROOT / "data/scenes/angers_mapped_crossings.json").read_text())
+    city = json.loads((ROOT / "data/scenes/angers.json").read_text())
+    if survey["origin_lat_lon"] != city["origin"]:
+        raise ValueError("Mapped crossings must use the Angers city frame")
+    areas, paint = [], []
+    for crossing in survey["crossings"]:
+        area = shapely.Polygon(crossing["walkway_xz_m"])
+        if area.is_empty or not area.is_valid:
+            raise ValueError(f"Invalid walkway for {crossing['name']}")
+        areas.append(area)
+        for rectangle in crossing.get("zebra_xz_m", []):
+            left, right, end_right, end_left = np.asarray(rectangle)
+            length = (np.linalg.norm(end_left - left) + np.linalg.norm(end_right - right)) * .5
+            # Start and end between bars, with roughly half a metre of paint
+            # followed by half a metre of visible asphalt.
+            count = max(1, round(length))
+            for index in range(count):
+                first = (index + .25) / count
+                last = (index + .75) / count
+                paint.append(shapely.Polygon([
+                    left + (end_left - left) * first, right + (end_right - right) * first,
+                    right + (end_right - right) * last, left + (end_left - left) * last,
+                ]))
+    return shapely.union_all(areas), shapely.union_all(paint)
+
+
 def parking_footprints(corridor, source):
     """Keep above-ground surface lots close enough to be seen from the tram."""
     from terrain import Frame
@@ -207,8 +234,7 @@ def pack(surfaces, markings):
     # Keep quarter-metre texels at the rail. Parking-only cells can use
     # half-metre texels, packed into the same texture after the fine cells.
     track_cells, parking_cells = set(), set()
-    for code, surface in surfaces.items():
-        cells = parking_cells if code == 20 else track_cells
+    for surface, cells in [(v, parking_cells if k == 20 else track_cells) for k, v in surfaces.items()] + [(markings, track_cells)]:
         for poly in polygons(surface):
             x0, z0, x1, z1 = (math.floor(v / CELL) for v in poly.bounds)
             for x in range(x0, x1 + 1):
@@ -287,8 +313,13 @@ def main():
                                             (key[0] + 1) * TILE, (key[1] + 1) * TILE).buffer(15))}
     surfaces, markings = source_surfaces(ROOT / "data/scenes/angers_ground.bin", selection)
     patches = repair(selection, corridor, track_core, surfaces)
+    footways, surveyed_paint = mapped_crossings()
+    patches[18] = patches[18].difference(footways)
+    patches[1] = patches[1].difference(footways)
+    patches[14] = patches[14].union(footways)
     patches[20] = parking_surfaces(corridor, patches)
-    pack(patches, markings.intersection(patches[1].union(patches[18])))
+    paint = markings.intersection(patches[1].union(patches[18]))
+    pack(patches, paint.union(surveyed_paint))
 
 
 if __name__ == "__main__":

@@ -6,6 +6,11 @@ on:
   pull_request:
     branches: [feature/tramsim-angers-2027]
   workflow_dispatch:
+    inputs:
+      publish_installers:
+        description: Publier les deux installateurs Windows vérifiés dans une préversion
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -49,7 +54,7 @@ jobs:
           cp tests/fixtures/schema_test.json "$stage/tests/fixtures/"
           suites=(test_angers_dispatch_2027 test_angers_2027_services test_angers_2027_audio
                  test_farcy_2027_stock test_desktop_controls test_desktop_qualification test_angers_baked_map
-                 test_track_hd test_angers_parallel_beds)
+                 test_track_hd test_angers_parallel_beds test_angers_quays_2027)
           for suite in "${suites[@]}"; do
             log="$reports/$suite.log"
             timeout 240 "$RUNNER_TEMP/Godot_v4.6.3-stable_linux.x86_64" --headless --audio-driver Dummy --path "$stage" --script "$GITHUB_WORKSPACE/tests/$suite.gd" 2>&1 | tee "$log"
@@ -136,3 +141,56 @@ jobs:
         with:
           name: Angers2027-native-tests-${{ matrix.arch }}
           path: reports/
+
+  publish-installers:
+    needs: windows
+    if: >-
+      github.ref == 'refs/heads/feature/tramsim-angers-2027' &&
+      ((github.event_name == 'workflow_dispatch' && inputs.publish_installers) ||
+       (github.event_name == 'push' && contains(github.event.head_commit.message, '[publish angers installers]')))
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: Angers2027-installer-*
+          path: installers
+          merge-multiple: true
+      - name: Publish one complete download per architecture
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd installers
+          x64=TramSimAngers2027-x64.msi
+          arm64=TramSimAngers2027-arm64.msi
+          sha256sum --strict --check "$x64.sha256" "$arm64.sha256"
+
+          tag="angers-2027-windows-${GITHUB_RUN_ID}"
+          if state=$(gh release view "$tag" --json isDraft --jq '.isDraft' 2>/dev/null); then
+            if [ "$state" = false ]; then
+              gh release view "$tag" --json url --jq '.url' >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+          else
+            cat > notes.md <<'EOF'
+          Choisissez un seul installateur pour Windows 11.
+
+          - **Intel ou AMD (x64)** — `TramSimAngers2027-x64.msi`
+          - **Snapdragon (ARM64)** — `TramSimAngers2027-arm64.msi`
+
+          Ouvrez le fichier, puis lancez **TramSim Angers 2027** depuis le menu Démarrer. La carte, les rames, les textures et les sons sont inclus et le jeu fonctionne hors ligne.
+
+          Dans l’accueil, choisissez **Jour** ou **Nuit** sous **Belle-Beille Campus → Le Quai** pour desservir sept stations de la ligne B en Citadis 305.
+
+          Les installateurs de préversion sont sans signature Authenticode. L’exécutable du jeu porte la signature officielle de l’éditeur de Godot. L’installation, le lancement, la réparation et la désinstallation ont été testés sur les deux architectures.
+          EOF
+            gh release create "$tag" --target "$GITHUB_SHA" --draft --prerelease --latest=false \
+              --title "TramSim Angers 2027 — préversion Windows ${GITHUB_SHA:0:7}" --notes-file notes.md
+          fi
+          gh release upload "$tag" --clobber "$x64" "$arm64"
+          gh release edit "$tag" --draft=false --latest=false
+          gh release view "$tag" --json url --jq '.url' >> "$GITHUB_STEP_SUMMARY"
