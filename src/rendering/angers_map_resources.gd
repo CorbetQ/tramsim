@@ -18,3 +18,28 @@ static func instance(path: String) -> Node3D:
 		push_error("Carte Angers 2027 : ressource géographique absente " + path)
 		return Node3D.new()
 	return scene.instantiate() as Node3D
+
+## Several sessions can request the same path. Each successful request must
+## eventually have a matching get, even if its owner leaves the tree early.
+static var _retired_reads: Array[String] = []
+
+static func release_read(path: String) -> void:
+	var status := ResourceLoader.load_threaded_get_status(path)
+	if status == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+		_retired_reads.append(path)
+		var tree := Engine.get_main_loop() as SceneTree
+		if tree and not tree.process_frame.is_connected(_reap_reads):
+			tree.process_frame.connect(_reap_reads)
+	elif status != ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
+		ResourceLoader.load_threaded_get(path)
+
+static func _reap_reads() -> void:
+	for i in range(_retired_reads.size()-1,-1,-1):
+		var path := _retired_reads[i]
+		var status := ResourceLoader.load_threaded_get_status(path)
+		if status == ResourceLoader.THREAD_LOAD_IN_PROGRESS: continue
+		if status != ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
+			ResourceLoader.load_threaded_get(path)
+		_retired_reads.remove_at(i)
+	if _retired_reads.is_empty():
+		(Engine.get_main_loop() as SceneTree).process_frame.disconnect(_reap_reads)

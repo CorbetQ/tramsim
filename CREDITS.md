@@ -267,3 +267,11 @@ Les emprises des parkings de surface proviennent de la couche « Parkings de plu
 Enrobé des chaussées d’Angers, cartes de couleur, de normale et de rugosité du scan CC0 *Asphalt 04*, réassemblées en une texture. [Poly Haven](https://polyhaven.com/a/asphalt_04)
 
 Les motifs de détail du béton à gravillons, de l’enrobé, du mastic souple, du gazon, de l’acier poli et moulé, de l’oxydation et de la graisse de gorge proviennent de deux images créées avec OpenAI ImageGen le 11 décembre 2026. Le générateur du projet en dérive une texture de luminance, de normales et de rugosité reconstituées.
+
+## Photographie aérienne de l’arrivée à Angers
+
+L’accueil et la transition de départ utilisent une fenêtre de la photographie
+aérienne **IGN BD ORTHO®**, Licence Ouverte 2.0. Image source locale
+`assets/textures/angers_2027/angers_ortho.jpg`, fenêtre en pixels
+`(1220, 1440)–(3524, 2736)`, redimensionnée en 1920 × 1080.
+[BD ORTHO®](https://www.data.gouv.fr/datasets/bd-ortho-r)

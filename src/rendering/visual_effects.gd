@@ -2,15 +2,18 @@ class_name VisualEffects
 extends Node3D
 ## Profils de qualité (refonte P0, docs/CDC_REFONTE_VISUELLE.md §2.2, budgets dans docs/refonte-visuelle/budgets.json) :
 ##   ultra    : Forward+, GPU dédié — SDFGI, SSAO + SSIL, SSR, brouillard volumétrique, ombres 4096 + PCSS, TAA.
-##   high     : Forward+, iGPU / Windows ARM64 — SSAO demi-résolution, brouillard de hauteur, ombres 2048, FSR2.
-##   mobile   : renderer Mobile (Android Vulkan) — MSAA 2x + FSR1 0,75, ombres 2048, glow Mobile.
+##   high     : Forward+, iGPU — SSAO demi-résolution, brouillard de hauteur, ombres 2048, FSR2.
+##   performance : Windows ARM64 par défaut — sans MSAA ni capture locale de réflexions, rendu 3D plafonné.
+##   mobile   : renderer Mobile (Android Vulkan) — MSAA 2x à 0,75, ombres 2048, glow Mobile.
 ##   fallback : Compatibility (GLES3, repli automatique) — MSAA 2x, ombres 2048, mêmes matériaux PBR.
 ## Choix automatique selon le renderer actif et le type de GPU (`auto_profile`) ; le joueur peut forcer un profil dans
 ## les Réglages (`save.settings.visual_profile`, « auto » par défaut). Un profil plus exigeant que le renderer actif
 ## est ramené au profil que ce renderer sait rendre (`effective_profile`) : aucune fonction indisponible n'est activée.
-const ORDER := ["fallback", "mobile", "high", "ultra"]
-const LABELS := {"auto": "Automatique", "ultra": "Ultra (PC, GPU dédié)", "high": "Haut (PC iGPU, Windows ARM)",
-	"mobile": "Mobile (Android Vulkan)", "fallback": "Repli (OpenGL / Compatibility)"}
+const ORDER := ["performance", "fallback", "mobile", "high", "ultra"]
+const LABELS := {"auto": "Automatique", "ultra": "Ultra (GPU dédié)", "high": "Haut (GPU intégré)",
+	"mobile": "Mobile", "fallback": "Repli (OpenGL / Compatibility)", "performance": "Fluidité (Windows ARM64)"}
+const PERFORMANCE_PIXELS := 1280.0 * 800.0
+const PERFORMANCE_DISTANCE := 400.0
 ## Anciens identifiants (0.13) : economy/balanced/cinematic.
 const LEGACY := {"economy": "mobile", "balanced": "high", "cinematic": "ultra"}
 const PROFILES := {
@@ -22,10 +25,13 @@ const PROFILES := {
 		"scaling": "fsr2", "scale": 0.77, "glow": 0.2, "reflection": true, "blur": 0.0, "shadow_distance": 170.0},
 	"mobile": {"renderer": "mobile", "sdfgi": false, "ssao": false, "ssao_half": true, "ssil": false, "ssr": false,
 		"volumetric_fog": false, "shadow_size": 2048, "shadow_soft": 1, "pcss": false, "aa": "msaa", "msaa": 1,
-		"scaling": "fsr", "scale": 0.75, "glow": 0.18, "reflection": true, "blur": 0.0, "shadow_distance": 110.0},
+		"scaling": "bilinear", "scale": 0.75, "glow": 0.18, "reflection": true, "blur": 0.0, "shadow_distance": 110.0},
 	"fallback": {"renderer": "gl_compatibility", "sdfgi": false, "ssao": false, "ssao_half": true, "ssil": false, "ssr": false,
 		"volumetric_fog": false, "shadow_size": 2048, "shadow_soft": 1, "pcss": false, "aa": "msaa", "msaa": 1,
 		"scaling": "bilinear", "scale": 1.0, "glow": 0.18, "reflection": false, "blur": 0.0, "shadow_distance": 140.0},
+	"performance": {"renderer": "forward_plus", "sdfgi": false, "ssao": false, "ssao_half": true, "ssil": false, "ssr": false,
+		"volumetric_fog": false, "shadow_size": 1024, "shadow_soft": 1, "pcss": false, "aa": "fxaa", "msaa": 0,
+		"scaling": "bilinear", "scale": 0.85, "glow": 0.14, "reflection": false, "blur": 0.0, "shadow_distance": 90.0},
 }
 ## Rang maximal rendu par chaque renderer.
 const RENDERER_CAP := {"forward_plus": "ultra", "mobile": "mobile", "gl_compatibility": "fallback", "dummy": "fallback"}
@@ -44,11 +50,12 @@ static func renderer() -> String:
 	return RenderingServer.get_current_rendering_method()
 
 ## Profil conseillé pour la plateforme et le GPU actifs.
-static func auto_profile(method: String = "", adapter_type: int = -1, mobile_os: bool = OS.has_feature("mobile")) -> String:
+static func auto_profile(method: String = "", adapter_type: int = -1, mobile_os: bool = OS.has_feature("mobile"), windows_arm: bool = OS.has_feature("angers_arm64")) -> String:
 	if method == "": method = renderer()
-	if adapter_type < 0: adapter_type = RenderingServer.get_video_adapter_type()
+	if windows_arm: return "performance"
 	if method == "gl_compatibility" or method == "dummy" or method == "": return "fallback"
 	if method == "mobile" or mobile_os: return "mobile"
+	if adapter_type < 0: adapter_type = RenderingServer.get_video_adapter_type()
 	return "ultra" if adapter_type == RenderingDevice.DEVICE_TYPE_DISCRETE_GPU else "high"
 
 static func normalize_id(id: String) -> String:
@@ -62,6 +69,19 @@ static func effective_profile(id: String, method: String = "", adapter_type: int
 	if id == "auto": id = auto_profile(method, adapter_type)
 	var cap: String = RENDERER_CAP.get(method, "fallback")
 	return ORDER[mini(ORDER.find(id), ORDER.find(cap))]
+
+## Apply content LODs before the city, sky and tram meshes are constructed.
+static func prepare_content(id: String) -> String:
+	var selected := effective_profile(id)
+	DayNight.low_quality = OS.has_feature("mobile") or selected == "performance"
+	if PbrMaterials.profile != selected: PbrMaterials.set_profile(selected)
+	return selected
+
+static func performance_scale(size: Vector2) -> float:
+	return clampf(sqrt(PERFORMANCE_PIXELS / maxf(size.x * size.y, 1.0)), 0.25, float(PROFILES.performance.scale))
+
+static func _performance_scale_for_viewport(viewport: Viewport) -> float:
+	return performance_scale(Vector2(viewport.size) if viewport is Window else viewport.get_visible_rect().size)
 
 ## Applique un profil à un environnement, un soleil et une fenêtre ; renvoie les réglages effectivement posés.
 static func apply_profile(id: String, env: Environment, sun: DirectionalLight3D, vp: Viewport, method: String = "") -> Dictionary:
@@ -108,11 +128,11 @@ static func apply_profile(id: String, env: Environment, sun: DirectionalLight3D,
 		# FXAA/SMAA ne sont pas pris en charge par Compatibility ; MSAA fonctionne sur les trois renderers.
 		vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if aa == "fxaa" and method in ["forward_plus", "mobile"] else Viewport.SCREEN_SPACE_AA_DISABLED
 		var mode := str(p.scaling)
-		if mode == "fsr2" and not fplus: mode = "fsr"
-		if mode == "fsr" and method == "gl_compatibility": mode = "bilinear"
-		vp.scaling_3d_mode = {"bilinear": Viewport.SCALING_3D_MODE_BILINEAR, "fsr": Viewport.SCALING_3D_MODE_FSR,
-			"fsr2": Viewport.SCALING_3D_MODE_FSR2}[mode]
-		vp.scaling_3d_scale = float(p.scale) if mode != "bilinear" else 1.0
+		# Godot 4.6 limits FSR to Forward+, including FSR 1.
+		if not fplus: mode = "bilinear"
+		vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR2 if mode == "fsr2" else Viewport.SCALING_3D_MODE_BILINEAR
+		vp.scaling_3d_scale = float(p.scale) if method != "gl_compatibility" else 1.0
+		if id == "performance": vp.scaling_3d_scale = _performance_scale_for_viewport(vp)
 		r.merge({"taa": vp.use_taa, "msaa": vp.msaa_3d, "fxaa": vp.screen_space_aa == Viewport.SCREEN_SPACE_AA_FXAA,
 			"scaling": mode, "scale": vp.scaling_3d_scale})
 	return r
@@ -124,8 +144,10 @@ func setup(line: LineView, name_: String) -> void:
 	var params: Dictionary = PROFILES[profile]
 	var dn: DayNight = view.day_night
 	applied = apply_profile(profile, dn.env, dn.sun, get_viewport())
-	PbrMaterials.set_profile(profile)   # textures 2048² + anti-répétition (PC) ou 1024² (Mobile, Repli)
+	if PbrMaterials.profile != profile: PbrMaterials.set_profile(profile)
 	applied.textures = PbrMaterials.TEX_PROFILES[profile]
+	if profile == "performance":
+		get_viewport().size_changed.connect(_resize_performance_viewport)
 	if view.night_lights != null:   # lumières dynamiques de nuit bornées par profil (NightLights.BUDGET, lot P4)
 		view.night_lights.set_profile("mobile" if DayNight.low_quality else profile)
 		applied.night_lights = NightLights.budget_for(view.night_lights.profile)
@@ -139,6 +161,11 @@ func setup(line: LineView, name_: String) -> void:
 		add_child(probe)
 	view.headlight.distance_fade_enabled = true; view.headlight.distance_fade_begin = 65; view.headlight.distance_fade_length = 20
 	print("VISUAL|profil=%s|demande=%s|renderer=%s" % [profile, requested, renderer()])
+
+func _resize_performance_viewport() -> void:
+	var viewport := get_viewport()
+	viewport.scaling_3d_scale = _performance_scale_for_viewport(viewport)
+	applied.scale = viewport.scaling_3d_scale
 
 func _process(dt: float) -> void:
 	if view == null or view.cam == null: return

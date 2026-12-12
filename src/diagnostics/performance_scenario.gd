@@ -38,6 +38,7 @@ func _boot() -> void:
 	main.start_station={"edge":edge.id,"offset":minf(30,float(edge.length)*.5),"name":"benchmark"}
 	await main._start(false)
 	if main.session==null:probe.finish("load_failed");return
+	probe.record_desktop_profile(main.view)
 	probe.context={"network":main.net.meta.id,"selection":"first graph edge; density is not certified"}
 	probe.mark_phase("loading","completed")
 	main._set_autopilot(true);main.autopilot.serve_stations=false;main.autopilot.rng.seed=int(probe.config.get("seed",7))

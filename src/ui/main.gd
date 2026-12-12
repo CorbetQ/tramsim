@@ -118,6 +118,7 @@ func _ready() -> void:
 	if Engine.has_meta("tramsim_benchmark"):
 		menu_city = str(Engine.get_meta("tramsim_benchmark_city",""))
 		save.settings.home_bg = false;save.settings.intro = false
+	VisualEffects.prepare_content(str(save.settings.get("visual_profile", "auto")))
 	ui_audio = UiAudio.new(); ui_audio.enabled = bool(save.settings.get("ui_sounds", true)); add_child(ui_audio)
 	bell = AudioStreamPlayer.new(); bell.stream = _bell_sound(); add_child(bell)
 	_build_menu()
@@ -576,7 +577,8 @@ func _city_caption(city: String) -> Control:
 		if e.city != city or seen.has(str(e.line)): continue
 		seen[str(e.line)] = true
 		h.add_child(UiTheme.line_badge(str(e.line), _line_color(str(e.path)), UiTheme.SIZE_SMALL))
-	v.add_child(UiTheme.label_("Vue du ciel · réseau de tramway", UiTheme.SIZE_CAPTION, UiTheme.MUTED))
+	var aerial_credit := "Vue aérienne · IGN BD ORTHO®" if HomeBackground.uses_overview(city) else "Vue du ciel · réseau de tramway"
+	v.add_child(UiTheme.label_(aerial_credit, UiTheme.SIZE_CAPTION, UiTheme.MUTED))
 	return p
 
 ## Mode Explorer : visite libre de la ville sélectionnée (réseau complet, décor en streaming).
@@ -594,6 +596,8 @@ func _start_explore(passenger: bool = false) -> void:
 	home_bg = null
 	get_tree().quit_on_go_back = false
 	_clear()
+	var quality := str(save.settings.get("visual_profile", "auto"))
+	VisualEffects.prepare_content(quality)
 	explore = PassengerMode.new() if passenger else ExploreMode.new(); add_child(explore)
 	explore.exited.connect(func(): explore = null; _build_menu())
 	if not explore.start(menu_city, path, _start_hour() if int(save.settings.get("time_mode", 0)) != 0 else 15.0, float(save.settings.view_distance), bool(save.settings.get("ai_trams", true))):
@@ -605,7 +609,7 @@ func _start_explore(passenger: bool = false) -> void:
 		var time_mode := int(save.settings.get("time_mode",0))
 		(explore as PassengerMode).time_rate_hours_per_second=1.0/60.0 if time_mode==4 else (1.0/3600.0 if time_mode==0 else 0.0)
 	var effects := VisualEffects.new()
-	if is_instance_valid(explore):explore.view.add_child(effects);effects.setup(explore.view,str(save.settings.get("visual_profile","auto")))
+	if is_instance_valid(explore):explore.view.add_child(effects);effects.setup(explore.view,quality)
 	else:effects.free()
 
 func _open_setup(free_: bool) -> void:
@@ -1056,7 +1060,7 @@ func _open_settings() -> void:
 	weather_choice.select(maxi(0,weather_ids.find(str(save.settings.get("weather","clear")))))
 	weather_choice.item_selected.connect(func(i):save.settings.weather=weather_ids[i])
 	var effects_choice := _opt(v,"Qualité graphique")
-	var effect_ids := ["auto","ultra","high","mobile","fallback"]
+	var effect_ids := ["auto","performance","ultra","high","mobile","fallback"]
 	for id in effect_ids:effects_choice.add_item(VisualEffects.LABELS[id] + (" · %s" % VisualEffects.LABELS[VisualEffects.auto_profile()].split(" (")[0] if id == "auto" else ""))
 	effects_choice.select(maxi(0,effect_ids.find(VisualEffects.normalize_id(str(save.settings.get("visual_profile","auto"))))))
 	effects_choice.tooltip_text="Profil plafonné par le moteur de rendu actif (%s)" % VisualEffects.renderer()
@@ -1068,7 +1072,7 @@ func _open_settings() -> void:
 	var hour := _opt(v, "Heure")
 	for t in ["Heure réelle du service", "Jour (12 h)", "Coucher de soleil (20 h)", "Nuit (23 h)", "Cycle accéléré (1 h = 1 min)"]: hour.add_item(t)
 	hour.selected = int(save.settings.get("time_mode", 0)); hour.item_selected.connect(func(i): save.settings.time_mode = i)
-	var checks := [["Sons d’interface", "ui_sounds", true], ["Annonces vocales à bord", "station_voice", true], ["Sous-titres des annonces", "station_subtitles", true], ["Trafic automobile", "traffic", true], ["Vue aérienne en fond d'accueil", "home_bg", true], ["Intro de lancement (zoom)", "intro", true]]
+	var checks := [["Sons d’interface", "ui_sounds", true], ["Annonces vocales à bord", "station_voice", true], ["Sous-titres des annonces", "station_subtitles", true], ["Trafic automobile", "traffic", true], ["Vue aérienne en fond d'accueil", "home_bg", true], ["Transition de départ", "intro", true]]
 	for c in checks:
 		var cb := CheckButton.new(); cb.text = c[0]; cb.custom_minimum_size = Vector2(0, 48)
 		cb.button_pressed = bool(save.settings.get(c[1], c[2])); v.add_child(cb)
@@ -1329,11 +1333,12 @@ func _start_prepared(with_intro: bool = false) -> void:
 			set_meta("station_resume_notice", "Le service a changé. Reprise à son origine.")
 	first = session.edge_id
 	session.event.connect(func(_k, text): _log(text))
-	# 3D directement dans la fenêtre principale : pleine résolution sur grand écran
 	# StockHD chooses its mesh/texture files while building the rig, before the
 	# VisualEffects node exists. Apply the selected content profile first.
-	PbrMaterials.set_profile(VisualEffects.effective_profile(str(save.settings.get("visual_profile", "auto"))))
+	var quality := str(save.settings.get("visual_profile", "auto"))
+	var profile := VisualEffects.prepare_content(quality)
 	view = LineView.new(); view.view_distance = float(save.settings.view_distance)
+	if profile == "performance": view.view_distance = minf(view.view_distance, VisualEffects.PERFORMANCE_DISTANCE)
 	add_child(view)
 	var prepared_scene: CityScene = city_preload.take_scene(net.meta.get("origin", [])) if is_instance_valid(city_preload) else null
 	view.build(net, first, vehicle, prepared_scene)
@@ -1341,7 +1346,7 @@ func _start_prepared(with_intro: bool = false) -> void:
 	if has_meta("resume_weather"):
 		weather.restore(get_meta("resume_weather"));remove_meta("resume_weather")
 	weather_view=WeatherView.new();view.add_child(weather_view)
-	var effects := VisualEffects.new();view.add_child(effects);effects.setup(view,str(save.settings.get("visual_profile","auto")))
+	var effects := VisualEffects.new();view.add_child(effects);effects.setup(view,quality)
 	if restored_point.get("weather") is Dictionary: weather.restore(restored_point.weather)
 	hour0 = float(restored_point.get("start_hour", _start_hour()))
 	view.set_hour(hour0)
@@ -1350,10 +1355,10 @@ func _start_prepared(with_intro: bool = false) -> void:
 		ai_trams = AiTrams.create(session, str(scenario.get("city", menu_city)), hour0)
 		ai_trams.message.connect(func(t): _log(t, "info", "tram"))
 	# DayNight applique déjà le budget d’ombres mobile.
-	if OS.has_feature("mobile") and view.city: view.city.radius = 450.0
+	if DayNight.low_quality and view.city: view.city.radius = 450.0
 	_intro_radius = view.city.radius if view.city else 0.0
 	if view.city:
-		view.city.activation_budget_usec = 1000 if OS.has_feature("mobile") else 2000
+		view.city.activation_budget_usec = 1000 if DayNight.low_quality else 2000
 		view.city.enable_async_lod()
 		if with_intro: view.city.radius = minf(_intro_radius, 450.0)
 	view.update_from(session, external_cam if scenario.get("start_in_cab", false) else true)

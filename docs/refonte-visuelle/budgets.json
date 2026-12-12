@@ -2,8 +2,9 @@
   "version": "2026-11-22",
   "profiles": {
     "ultra_pc": {"renderer": "forward_plus", "ref_hw": "RTX 3060 / RX 6600, 1440p", "fps_target": 60, "fps_min": 45, "draw_calls_max": 3000, "visible_tris_max": 8000000, "vram_mb_max": 4096, "ram_mb_max": 6144, "gi": ["SDFGI", "LightmapGI"], "ssao": true, "ssil": true, "volumetric_fog": true, "aa": "TAA|FSR2_quality", "shadow_atlas": 4096},
-    "high": {"renderer": "forward_plus", "ref_hw": "iGPU x64, Snapdragon X (Windows ARM64), 1080p", "fps_target": 45, "fps_min": 30, "draw_calls_max": 2000, "visible_tris_max": 3000000, "vram_mb_max": 2048, "ram_mb_max": 4096, "gi": ["LightmapGI"], "ssao": "half", "ssil": false, "volumetric_fog": false, "aa": "FSR2_balanced|SMAA"},
-    "mobile": {"renderer": "mobile", "ref_hw": "Adreno 650 / Mali-G78, 1080p x0.75", "fps_target": 30, "fps_min": 25, "thermal_test_min": 20, "draw_calls_max": 600, "visible_tris_max": 800000, "vram_mb_max": 1024, "ram_mb_max": 2048, "gi": ["LightmapGI baked", "AO baked"], "aa": "MSAA2x+FSR1_0.75", "texture_compression": "ASTC|ETC2"},
+    "high": {"renderer": "forward_plus", "ref_hw": "iGPU x64, 1080p", "fps_target": 45, "fps_min": 30, "draw_calls_max": 2000, "visible_tris_max": 3000000, "vram_mb_max": 2048, "ram_mb_max": 4096, "gi": ["LightmapGI"], "ssao": "half", "ssil": false, "volumetric_fog": false, "aa": "FSR2_balanced|SMAA"},
+    "performance": {"renderer": "forward_plus", "driver": "d3d12", "ref_hw": "Snapdragon X (Windows ARM64)", "fps_target": 45, "fps_min": 30, "shade_pixels_target": 1024000, "shadow_atlas": 1024, "aa": "FXAA"},
+    "mobile": {"renderer": "mobile", "ref_hw": "Adreno 650 / Mali-G78, 1080p x0.75", "fps_target": 30, "fps_min": 25, "thermal_test_min": 20, "draw_calls_max": 600, "visible_tris_max": 800000, "vram_mb_max": 1024, "ram_mb_max": 2048, "gi": ["LightmapGI baked", "AO baked"], "aa": "MSAA2x", "texture_compression": "ASTC|ETC2"},
     "fallback": {"renderer": "gl_compatibility", "notes": "meme contenu, pas de decals, FXAA"}
   },
   "rolling_stock_lod": {

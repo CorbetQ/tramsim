@@ -86,16 +86,8 @@ func setup(v: LineView, source: String, baked: bool = false) -> void:
 # without joining the loader or keeping the departed station renderer alive.
 func _exit_tree() -> void:
 	for id in _pending_stations:
-		_release_station_request(BAKED_DIR + "/angers_" + str(id) + ".scn")
+		LineView.AngersMap.release_read(BAKED_DIR + "/angers_" + str(id) + ".scn")
 	_pending_stations.clear()
-
-static func _release_station_request(path: String) -> void:
-	var status := ResourceLoader.load_threaded_get_status(path)
-	if status == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
-		var tree := Engine.get_main_loop() as SceneTree
-		if tree: tree.process_frame.connect(_release_station_request.bind(path), CONNECT_ONE_SHOT)
-	elif status != ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
-		ResourceLoader.load_threaded_get(path)
 
 ## Only the authoring tool constructs geometry. The game loads packed Godot
 ## scenes near the player. Threaded IO never blocks the driving frame.

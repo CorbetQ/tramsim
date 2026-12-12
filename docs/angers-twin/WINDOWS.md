@@ -22,12 +22,25 @@ dans `%LOCALAPPDATA%\Programs\TramSimAngers2027\x64` ou `arm64` par défaut. Si
 Windows cite `C:\Program Files\Tram Sim France\TramSimFrance.exe`, le raccourci
 lancé correspond à l’édition France.
 
-L’exécutable Angers 2027 conserve la signature officielle de l’éditeur de
-Godot. La signature du fichier MSI dépend du certificat de distribution du
-projet.
+La mention `(DEBUG)` dans la barre de titre vient de l’exécutable Godot 4.6.3
+signé et distribué par son éditeur. Ce binaire inclut les contrôles de débogage
+du moteur. Godot produit le fichier du jeu `TramSimAngers2027.pck` avec
+`--export-pack`, qui utilise le mode release. Windows vérifie la signature de l’exécutable. La signature de
+l’installateur MSI dépend du certificat de distribution du projet.
+[Titre de fenêtre dans Godot](https://github.com/godotengine/godot/blob/4.6.3-stable/scene/main/window.cpp#L3200-L3212) · [Mode d’export du PCK](https://github.com/godotengine/godot/blob/4.6.3-stable/main/main.cpp#L3933-L4050)
 
 Les crédits du jeu figurent dans `CREDITS.md` et la provenance du moteur dans
 `RUNTIME-PROVENANCE.json`.
+
+Sur Windows ARM64, le réglage **Automatique** sélectionne **Fluidité (Windows
+ARM64)**. Le jeu utilise Forward+ avec Direct3D 12 et limite l’affichage à
+60 images par seconde. Sur Windows x64, le jeu utilise
+Forward+ avec Vulkan par défaut.
+
+Si le jeu se ferme, le journal de la dernière session se trouve dans
+`%APPDATA%\TramSimAngers2027\logs\godot.log`. Le début du fichier indique le
+pilote graphique et la carte détectée. Copier ce fichier avant de relancer le
+jeu permet de conserver la trace de la session interrompue.
 
 ## Contrôles techniques
 

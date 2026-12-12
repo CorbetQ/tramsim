@@ -21,7 +21,8 @@ const DIR := "res://data/materials"
 const REQUIRED := ["id", "albedo_color", "roughness", "metallic", "uv_scale_m"]
 
 const TEX_PROFILES := {"ultra": {"res": "textures", "quality": 2}, "high": {"res": "textures", "quality": 2},
-	"mobile": {"res": "textures_mobile", "quality": 1}, "fallback": {"res": "textures_mobile", "quality": 1}}
+	"mobile": {"res": "textures_mobile", "quality": 1}, "fallback": {"res": "textures_mobile", "quality": 1},
+	"performance": {"res": "textures_mobile", "quality": 1}}
 ## Type d'appareil de façade (CityScene._wall_code, pbr_world) -> fiche : enduit, brique, pierre de taille, andésite,
 ## tuffeau, enduit du Sud, béton (Perret), grand ensemble, brique et pierre, mur-rideau (sans texture).
 const FACADE_IDS := ["facade_enduit", "facade_brique", "pierre_taille", "pierre_taille", "facade_tuffeau", "facade_enduit",

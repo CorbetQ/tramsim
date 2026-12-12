@@ -151,6 +151,9 @@ static func _load(job: Dictionary) -> void:
 					if not filename.ends_with(".import"): paths.append(folder + "/" + filename)
 	for path in ["res://data/city_styles.json", "res://data/city_identity.json", "res://data/crossings.json", "res://data/landmarks.json", "res://data/audio/families.json"]:
 		if FileAccess.file_exists(path): paths.append(path)
+	if sources.has("angers"):
+		for path in ["res://data/station_models/angers_2027/baked/angers_stations.json", "res://assets/textures/angers_2027/raccords_voirie.json"]:
+			if FileAccess.file_exists(path): paths.append(path)
 	for path in paths:
 		if job.control.cancelled(): return
 		if files.has(path): continue

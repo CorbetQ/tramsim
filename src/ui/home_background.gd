@@ -11,6 +11,7 @@ static var still_mode := OS.has_feature("mobile")
 const HOUR := 17.3                      # lumière rasante, ciel encore clair
 const FADE := 0.9
 const R := 6371008.8
+const ANGERS_OVERVIEW := "res://assets/textures/angers_2027/arrivee_angers.webp"
 
 var city := ""                          # ville demandée (nom affiché)
 var shown := ""                         # ville affichée
@@ -52,8 +53,33 @@ func _ready() -> void:
 func show_city(name_: String) -> void:
 	if name_ == city: return
 	city = name_
+	if uses_overview(city):
+		_install_overview()
+		return
 	if _task < 0: _launch()
 	elif _control != null: _control.cancel()
+
+static func uses_overview(name_: String) -> bool:
+	return name_ == "Angers" and GameEdition.restricted()
+
+static func overview_picture() -> TextureRect:
+	var rect := TextureRect.new()
+	rect.texture = load(ANGERS_OVERVIEW)
+	rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return rect
+
+func _install_overview() -> void:
+	if _control != null: _control.cancel()
+	for layer in _layers.duplicate(): _drop(layer)
+	var rect := overview_picture()
+	rect.name = "angers_overview"
+	add_child(rect); move_child(rect, _shade.get_index())
+	_layers.append({"vp": null, "cam": null, "rect": rect})
+	shown = city
+	city_ready.emit(city)
 
 func is_loading() -> bool:
 	return _task >= 0
@@ -210,6 +236,7 @@ func departure_zoom(seconds: float) -> void:
 	tw.tween_property(_shade, "modulate:a", 0.0, seconds)
 	if _layers.is_empty(): return
 	var layer: Dictionary = _layers[-1]
+	if layer.cam == null: return
 	if is_instance_valid(layer.cam) and is_instance_valid(layer.vp):
 		layer.rect.texture = layer.vp.get_texture()
 		layer.vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS

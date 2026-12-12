@@ -738,7 +738,7 @@ func _exit_tree() -> void:
 static func drain_background_jobs(tree: SceneTree) -> void:
 	await tree.process_frame
 	await tree.process_frame
-	while retired_lod_jobs > 0 or not HomeBackground._orphans.is_empty():
+	while retired_lod_jobs > 0 or not HomeBackground._orphans.is_empty() or not AngersMap._retired_reads.is_empty():
 		await tree.process_frame
 
 static func _reap_lod_task(task: int, job: Dictionary) -> void:

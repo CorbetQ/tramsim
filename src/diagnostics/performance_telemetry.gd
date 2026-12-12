@@ -38,7 +38,7 @@ static func validate_request(c: Dictionary) -> PackedStringArray:
 	if not (network.begins_with("res://data/free/") or network.begins_with("res://data/networks/")) or not network.ends_with(".json") or ".." in network: errors.append("network must be embedded data")
 	var phase_limit := 120
 	if c.has("desktop_profile"):
-		if c.desktop_profile not in ["ultra", "high"]: errors.append("invalid desktop profile")
+		if c.desktop_profile not in ["ultra", "high", "performance"]: errors.append("invalid desktop profile")
 		phase_limit = 360
 	for rule in [["phase_seconds",8,.1,phase_limit],["warmup_frames",10,0,600],["max_samples",MAX_SAMPLES,1,MAX_SAMPLES],["view_distance",400,100,1200]]:
 		var v: Variant = c.get(rule[0],rule[1])
@@ -104,6 +104,8 @@ func begin(c: Dictionary, source: String = "runtime_monitors") -> bool:
 	if desktop != null:
 		metadata["output_resolution"] = str(DisplayServer.window_get_size())
 		metadata["render_scale"] = get_viewport().scaling_3d_scale
+		metadata["rendering_driver"] = RenderingServer.get_current_rendering_driver_name()
+		metadata["visual_profile"] = null
 		metadata["gpu_adapter"] = RenderingServer.get_video_adapter_name()
 		metadata["architecture"] = Engine.get_architecture_name()
 		metadata["physical_verification"] = "Review the Windows device and GPU driver inventory with the measurement."
@@ -114,10 +116,18 @@ func begin(c: Dictionary, source: String = "runtime_monitors") -> bool:
 		RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(),true)
 	mark_phase("loading");set_process(true);return true
 
+func record_desktop_profile(view: LineView) -> void:
+	if desktop == null: return
+	for child in view.get_children():
+		if child is VisualEffects:
+			metadata["visual_profile"] = child.profile
+			return
+
 func mark_phase(name_: String, state: String = "started", reason: String = "") -> void:
 	if state=="started":
 		phase = name_;warmup_left = 0 if phase=="loading" else int(config.get("warmup_frames",10))
 	events.append({"phase":name_,"status":state,"reason":reason,"seconds":(Time.get_ticks_usec()-started_us)/1000000.0})
+	if desktop != null: print("DESKTOP_PERF|", name_, "|", state)
 
 func _process(_dt: float) -> void:
 	if not enabled:return

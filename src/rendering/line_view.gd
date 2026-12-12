@@ -25,6 +25,10 @@ var sector_center: Dictionary = {} # edge id -> Vector3
 ## their own disposable children. The France regression mode retains eager construction.
 var stream_tracks := GameEdition.restricted()
 var track_activation_budget_usec := 2000
+const MAX_RAIL_READS := 2
+var _rail_reads: Dictionary = {} # edge -> requested path until load_threaded_get
+var _failed_rail_reads: Dictionary = {}
+var _discarded_rail_reads := 0
 var _track_nodes: Dictionary = {}
 var _priority_track := ""
 var _track_builds := 0
@@ -172,30 +176,89 @@ func build(network: NetworkLoader, start_edge: String, vehicle: VehicleProfile =
 	night_lights = NightLights.new(); add_child(night_lights); night_lights.setup(self)
 	if stream_tracks: _ensure_track_sector(start_edge)
 
+func _exit_tree() -> void:
+	for path: String in _rail_reads.values(): AngersMap.release_read(path)
+	_rail_reads.clear()
+
+## Immediate path for the starting track and explicit preparations. Regular
+## driving only reaches _attach_track when a background read reports LOADED.
 func _ensure_track_sector(id: String) -> void:
 	if _track_nodes.has(id) or not sectors.has(id): return
 	var began := Time.get_ticks_usec()
 	var holder: Node3D
 	if baked_infrastructure:
-		holder = AngersMap.instance(AngersMap.track_path(str(net.meta.id),id))
-		# Older baked sectors have a generated name on the first world mesh.
-		# The close Ri60 cells follow it, before the catenary and other equipment.
-		var base_found := false
-		for child in holder.get_children():
-			if child is MeshInstance3D and (not base_found or str(child.name).begins_with("rail_ri") or child.name == &"CroisementAngers"):
-				child.material_override = Materials.angers_rail(CityScene.AngersStreetSurfaces.city_frame(city))
-				base_found = true
-		sectors[id].add_child(holder)
+		if _rail_reads.has(id):
+			var packed := ResourceLoader.load_threaded_get(_rail_reads[id]) as PackedScene
+			_rail_reads.erase(id)
+			if not packed:
+				_rail_read_failed(id)
+				return
+			holder = packed.instantiate() as Node3D
+		else:
+			holder = AngersMap.instance(AngersMap.track_path(str(net.meta.id),id))
 	else:
 		holder = Node3D.new()
 		sectors[id].add_child(holder)
 		_track(holder, id)
 		if geometric: ElectrificationView.build(self, id, holder)
 		if geometric and city == null: _generic_buildings(holder, id)
+	_attach_track(id, holder, began)
+
+func _attach_track(id: String, holder: Node3D, began: int) -> void:
+	if baked_infrastructure:
+		var finish := Materials.angers_rail(CityScene.AngersStreetSurfaces.city_frame(city))
+		# Older baked sectors have a generated name on the first world mesh.
+		var base_found := false
+		for child in holder.get_children():
+			if child is MeshInstance3D and (not base_found or str(child.name).begins_with("rail_ri") or child.name == &"CroisementAngers"):
+				child.material_override = finish
+				base_found = true
+		sectors[id].add_child(holder)
 	holder.name = "streamed_track"
 	_track_nodes[id] = holder
 	_track_builds += 1
 	_track_max_build_usec = maxi(_track_max_build_usec, Time.get_ticks_usec() - began)
+
+func _rail_read_failed(id: String) -> void:
+	_failed_rail_reads[id] = true
+	push_error("Cannot load Angers track sector " + AngersMap.track_path(str(net.meta.id),id))
+
+func _stream_baked_tracks(center: Vector3) -> void:
+	if _track_requests.is_empty() and _rail_reads.is_empty(): return
+	var began := Time.get_ticks_usec()
+	var reading := _rail_reads.keys()
+	if _rail_reads.has(_priority_track):
+		reading.erase(_priority_track)
+		reading.push_front(_priority_track)
+	for id: String in reading:
+		var path: String = _rail_reads[id]
+		var status := ResourceLoader.load_threaded_get_status(path)
+		if status == ResourceLoader.THREAD_LOAD_IN_PROGRESS: continue
+		_rail_reads.erase(id)
+		var packed: PackedScene
+		if status != ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
+			packed = ResourceLoader.load_threaded_get(path) as PackedScene
+		if not packed:
+			_rail_read_failed(id)
+			continue
+		# A teleport, range change or return to an earlier route can occur
+		# during disk IO. Do not instantiate obsolete scenery.
+		if _sector_distance(id,center) > view_distance + 150.0:
+			_discarded_rail_reads += 1
+			continue
+		var attach_started := Time.get_ticks_usec()
+		var holder := packed.instantiate() as Node3D
+		_attach_track(id, holder, attach_started)
+		if Time.get_ticks_usec() - began >= track_activation_budget_usec: break
+
+	while _rail_reads.size() < MAX_RAIL_READS and not _track_requests.is_empty():
+		var request: Dictionary = _track_requests.pop_back()
+		var id: String = request.id
+		if _track_nodes.has(id) or _rail_reads.has(id) or _failed_rail_reads.has(id): continue
+		var path := AngersMap.track_path(str(net.meta.id),id)
+		if ResourceLoader.load_threaded_request(path,"PackedScene") == OK:
+			_rail_reads[id] = path
+		else: _rail_read_failed(id)
 
 func _sector_distance(id: String, center: Vector3) -> float:
 	var bounds: AABB = sector_bounds[id]
@@ -215,7 +278,8 @@ func warm_track_sectors(center: Vector3) -> void:
 func track_stream_metrics() -> Dictionary:
 	return {"enabled": stream_tracks, "active": _track_nodes.size(), "logical_sectors": sectors.size(),
 		"builds": _track_builds, "evictions": _track_evictions, "max_build_usec": _track_max_build_usec,
-		"sector_scans": _sector_scans, "pending": _track_requests.size()}
+		"sector_scans": _sector_scans, "pending": _track_requests.size() + _rail_reads.size(),
+		"background_reads":_rail_reads.size(), "discarded_reads":_discarded_rail_reads, "failed_reads":_failed_rail_reads.size()}
 
 func _classify_track_sectors(center: Vector3) -> void:
 	var prefetch := view_distance + 150.0
@@ -247,7 +311,7 @@ func _classify_track_sectors(center: Vector3) -> void:
 				_track_evictions += 1
 		else:
 			_classified_margin = minf(_classified_margin, absf(distance - prefetch))
-			if distance <= prefetch:
+			if distance <= prefetch and not _rail_reads.has(id) and not _failed_rail_reads.has(id):
 				_track_requests.append({"id": id, "distance": -1.0 if id == _priority_track else distance})
 	# Nearest (or current track) is at the back, so consuming work does not shift the queue.
 	_track_requests.sort_custom(func(a, b): return float(a.distance) > float(b.distance))
@@ -257,6 +321,11 @@ func _update_track_stream(center: Vector3) -> int:
 	if _classified_distance != view_distance or _classified_priority != _priority_track or (
 			center != _classified_center and center.distance_to(_classified_center) >= _classified_margin):
 		_classify_track_sectors(center)
+	# Dummy cannot allocate mesh RIDs concurrently; rendering PC editions use
+	# background decompression and bounded main-thread attachment.
+	if baked_infrastructure and DisplayServer.get_name() != "headless":
+		_stream_baked_tracks(center)
+		return _visible_sector_count
 	var began := Time.get_ticks_usec()
 	# A budget is soft for one unsplittable legacy edge; report its measured cost.
 	while not _track_requests.is_empty():

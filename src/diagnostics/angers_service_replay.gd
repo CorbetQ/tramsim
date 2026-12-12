@@ -109,6 +109,32 @@ func _depot_start(catalogue: Array, entry: Dictionary, failures: PackedStringArr
 	return {"id": DEPOT_SERVICE, "cold": cold, "traction_held": held,
 		"contact_proving": proving, "energized": energized, "departing": departing}
 
+## The native CI invokes this from each signed EXE with its adjacent PCK. Headless
+## verifies the configured defaults and profile policy without requiring an Adreno GPU.
+func _check_windows_runtime(arch: String, failures: PackedStringArray) -> void:
+	var arm := arch == "arm64"
+	var actual_arch := Engine.get_architecture_name()
+	var method := str(ProjectSettings.get_setting_with_override("rendering/renderer/rendering_method"))
+	var driver := str(ProjectSettings.get_setting_with_override("rendering/rendering_device/driver"))
+	var arm_pack := OS.has_feature("angers_arm64")
+	var samples := int(ProjectSettings.get_setting_with_override("rendering/anti_aliasing/quality/msaa_3d"))
+	var shadows := int(ProjectSettings.get_setting_with_override("rendering/lights_and_shadows/directional_shadow/size"))
+	var fps_cap := int(ProjectSettings.get_setting_with_override("application/run/max_fps"))
+	var profile := VisualEffects.auto_profile(method, RenderingDevice.DEVICE_TYPE_INTEGRATED_GPU, false)
+	print("WINDOWS_RUNTIME|", actual_arch, "|", "angers_arm64" if arm_pack else "standard",
+		"|", method, "|", driver, "|", profile, "|debug=", OS.is_debug_build(),
+		"|msaa_setting=", samples, "|shadows=", shadows, "|fps_cap=", fps_cap)
+	if arch not in ["arm64", "x64"] or not OS.has_feature("windows") or actual_arch != ("arm64" if arm else "x86_64"):
+		failures.append("windows_runtime_architecture")
+	if not OS.has_feature("angers_offline") or arm_pack != arm:
+		failures.append("windows_runtime_pack")
+	if method != "forward_plus" or driver != ("d3d12" if arm else "vulkan"):
+		failures.append("windows_runtime_renderer")
+	if samples != (0 if arm else 2) or shadows != (1024 if arm else 4096) or fps_cap != (60 if arm else 0):
+		failures.append("windows_runtime_graphics_defaults")
+	if profile != ("performance" if arm else "high"):
+		failures.append("windows_runtime_integrated_profile")
+
 func run() -> void:
 	var failures := PackedStringArray()
 	var mission: Dictionary = {}
@@ -163,6 +189,8 @@ func run() -> void:
 	var record := JSON.stringify(payload)
 	var digest := record.sha256_text()
 	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--windows-runtime="):
+			_check_windows_runtime(arg.trim_prefix("--windows-runtime="), failures)
 		if arg.begins_with("--expect=") and digest != arg.trim_prefix("--expect="): failures.append("digest")
 	print("ANGERS_REPLAY_V1|", digest, "|", record)
 	if not failures.is_empty(): printerr("ANGERS_REPLAY_ERROR|", ",".join(failures))

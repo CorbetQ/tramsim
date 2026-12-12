@@ -45,8 +45,9 @@ func setup(parent: Node3D) -> void:
 		# Dans le halo urbain, seules les étoiles les plus lumineuses restent nettes.
 		sky_mat.set_shader_parameter("star_visibility", 0.28)
 	var sky := Sky.new(); sky.sky_material = sky_mat
-	sky.process_mode = Sky.PROCESS_MODE_REALTIME if not low_quality else Sky.PROCESS_MODE_AUTOMATIC
-	sky.radiance_size = Sky.RADIANCE_SIZE_32 if low_quality else Sky.RADIANCE_SIZE_256
+	# AUTOMATIC would select REALTIME for this animated sky shader and force 256² radiance.
+	sky.process_mode = Sky.PROCESS_MODE_INCREMENTAL if low_quality else Sky.PROCESS_MODE_REALTIME
+	sky.radiance_size = Sky.RADIANCE_SIZE_64 if low_quality else Sky.RADIANCE_SIZE_256
 	env = Environment.new()
 	env.background_mode = Environment.BG_SKY
 	env.sky = sky

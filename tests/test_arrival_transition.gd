@@ -27,7 +27,12 @@ func _run() -> void:
 	await shot("02_ready")
 	var render_scale0 := root.scaling_3d_scale
 	var msaa0 := root.msaa_3d
-	var source_pose: Transform3D = main.home_bg._layers[-1].cam.global_transform
+	var uses_photo := HomeBackground.uses_overview("Angers")
+	var source_pose := Transform3D.IDENTITY
+	if uses_photo:
+		check(main.home_bg._layers[-1].vp == null and main.home_bg._task < 0, "aperçu photo sans rendu 3D ni chargement de ville aérienne")
+	else:
+		source_pose = main.home_bg._layers[-1].cam.global_transform
 	var reads := CityDataStore.disk_reads
 	main._menu.go.pressed.emit()
 	check(main._launching and main.session == null, "le menu sort avant la création de la partie")
@@ -41,6 +46,18 @@ func _run() -> void:
 	var intro: IntroCamera = main.intro; intro.set_process(false)
 	check(CityDataStore.disk_reads == reads, "aucune relecture des données après Lancer")
 	check(main.notch == -0.75, "frein F3 conservé pendant l'arrivée")
+	if uses_photo:
+		check(intro._overview and intro.cam == null and root.disable_3d, "transition photographique sans caméra ni rendu aérien")
+		await shot("04_arrivee")
+		intro.skip(); await process_frame
+		check(main.intro == null and not root.disable_3d and main.view.cam.current, "le passage libère le rendu et rend la main à la caméra de conduite")
+		for fx in main.view.get_children():
+			if fx is VisualEffects: check(is_equal_approx(root.scaling_3d_scale, float(fx.applied.scale)), "le passage respecte l'échelle de rendu du profil")
+		await shot("07_driving")
+		main.queue_free(); await CityScene.drain_background_jobs(self)
+		StockHD.reset_cache()
+		await RenderingServer.frame_post_draw
+		print("TOTAL_ECHECS|", failures); quit(1 if failures else 0); return
 	check(intro._pan_duration > 1.0 and is_instance_valid(intro._aerial), "LOD aérien réutilisé pour le glissement")
 	var start := intro.pose_at(0.0)
 	check(start.origin.distance_to(source_pose.origin) < 2.0, "continuité de position depuis l'accueil")

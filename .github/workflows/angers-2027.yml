@@ -58,12 +58,17 @@ jobs:
           cp tests/fixtures/schema_test.json "$stage/tests/fixtures/"
           suites=(test_angers_dispatch_2027 test_angers_2027_services test_angers_raymond_perron test_angers_2027_audio
                  test_farcy_2027_stock test_desktop_controls test_desktop_qualification test_angers_baked_map
-                 test_track_hd test_angers_parallel_beds test_angers_quays_2027)
+                 test_track_hd test_angers_parallel_beds test_angers_quays_2027 test_quality_profiles)
           for suite in "${suites[@]}"; do
             log="$reports/$suite.log"
             timeout 240 "$RUNNER_TEMP/Godot_v4.6.3-stable_linux.x86_64" --headless --audio-driver Dummy --path "$stage" --script "$GITHUB_WORKSPACE/tests/$suite.gd" 2>&1 | tee "$log"
             if grep -Eq 'SCRIPT ERROR|Parse Error|^ERROR:|^ECHEC' "$log"; then exit 1; fi
           done
+          log="$reports/test_angers_rail_io.log"
+          LIBGL_ALWAYS_SOFTWARE=1 timeout 90 xvfb-run -a "$RUNNER_TEMP/Godot_v4.6.3-stable_linux.x86_64" \
+            --audio-driver Dummy --rendering-method gl_compatibility --path "$stage" \
+            --script "$GITHUB_WORKSPACE/tests/test_angers_rail_io.gd" 2>&1 | tee "$log"
+          if grep -Eq 'SCRIPT ERROR|Parse Error|^ERROR:|^ECHEC' "$log"; then exit 1; fi
       - uses: actions/upload-artifact@v4
         with:
           name: Angers2027-portables
@@ -127,15 +132,20 @@ jobs:
           WINDOWS_SIGNING_PFX_BASE64: ${{ secrets.WINDOWS_SIGNING_PFX_BASE64 }}
           WINDOWS_SIGNING_PFX_PASSWORD: ${{ secrets.WINDOWS_SIGNING_PFX_PASSWORD }}
         run: ./support/tools/windows/sign_installer.ps1 -Msi "dist/TramSimAngers2027-$env:ARCH.msi" -Report reports/msi-signature.json
-      - name: Replay training with the native Windows engine
+      - name: Check packaged graphics defaults and replay training on native Windows
+        env:
+          ARCH: ${{ matrix.arch }}
         run: |
           $expected = (Get-Content support/replay-sha256.txt -Raw).Trim()
           $log = Join-Path (Resolve-Path reports).Path 'native-replay.log'
-          $process = Start-Process -FilePath (Resolve-Path game/TramSimAngers2027.exe).Path -WorkingDirectory (Resolve-Path game).Path -PassThru -ArgumentList @('--headless', '--audio-driver', 'Dummy', '--log-file', "`"$log`"", '--script', 'res://src/diagnostics/angers_service_replay.gd', '--', "--expect=$expected")
+          $process = Start-Process -FilePath (Resolve-Path game/TramSimAngers2027.exe).Path -WorkingDirectory (Resolve-Path game).Path -PassThru -ArgumentList @('--headless', '--audio-driver', 'Dummy', '--log-file', "`"$log`"", '--script', 'res://src/diagnostics/angers_service_replay.gd', '--', "--expect=$expected", "--windows-runtime=$env:ARCH")
           if (-not $process.WaitForExit(120000)) { $process.Kill(); throw 'Native replay timeout' }
           $process.WaitForExit()
           $trace = Get-Content $log -Raw
-          if ($process.ExitCode -ne 0 -or -not $trace.Contains("ANGERS_REPLAY_V1|$expected|") -or $trace -match 'ANGERS_REPLAY_ERROR|SCRIPT ERROR|^ERROR:') { throw 'Native replay diverged' }
+          if ($process.ExitCode -ne 0 -or -not $trace.Contains("WINDOWS_RUNTIME|") -or
+              -not $trace.Contains("ANGERS_REPLAY_V1|$expected|") -or $trace -match '(?m)ANGERS_REPLAY_ERROR|SCRIPT ERROR|^ERROR:') {
+            throw "Native graphics configuration or replay failed on $env:ARCH; see $log"
+          }
       - name: Test installation, startup, repair and removal on this architecture
         env:
           ARCH: ${{ matrix.arch }}
@@ -195,11 +205,15 @@ jobs:
           - **Intel ou AMD (x64)** — `TramSimAngers2027-x64.msi`
           - **Snapdragon (ARM64)** — `TramSimAngers2027-arm64.msi`
 
+          Sur Snapdragon, le profil **Fluidité** est sélectionné automatiquement. Il utilise Direct3D 12, réduit la résolution interne et les ombres, et conserve l’interface à la résolution de la fenêtre. Les secteurs de voie se chargent en arrière-plan sur les deux architectures.
+
+          L’accueil et la transition de départ affichent une photographie aérienne IGN d’Angers. Le quartier de départ se charge pendant la transition, que vous pouvez passer.
+
           En fin d’installation, cochez **Lancer TramSim Angers 2027**, puis cliquez sur **Terminer**. Pour les lancements suivants, choisissez **TramSim Angers 2027 (X64)** ou **TramSim Angers 2027 (ARM64)** dans le menu Démarrer. Les cartes, les rames, les textures et les sons sont inclus. Le jeu fonctionne hors ligne.
 
           Depuis l’accueil, choisissez **Dépôt Raymond-Perron** pour effectuer la préparation, le service sur la ligne A et le remisage en Citadis 305. Le service **Belle-Beille Campus → Le Quai** reste disponible de jour et de nuit.
 
-          L’exécutable installé porte la signature officielle de l’éditeur de Godot. Les essais Windows vérifient le raccourci, le démarrage du jeu, la réparation et la désinstallation sur les deux architectures.
+          L’exécutable installé porte la signature officielle de l’éditeur de Godot. Les essais Windows vérifient les réglages du paquet, le raccourci, le démarrage du jeu, la réparation et la désinstallation sur les deux architectures. Les performances GPU sur Snapdragon restent à mesurer sur un PC physique.
           EOF
             gh release create "$tag" --target "$GITHUB_SHA" --draft --prerelease --latest=false \
               --title "TramSim Angers 2027 v${PRODUCT_VERSION} — préversion Windows" --notes-file notes.md

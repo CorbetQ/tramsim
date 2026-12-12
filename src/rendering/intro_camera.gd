@@ -45,10 +45,17 @@ var _arrival_hour := 12.0
 var _departure_hour := 12.0
 var _hidden_detail: Array[Node3D] = []
 var _showing_aerial := false
+var _overview := false
+var _disabled_3d_before := false
+const OVERVIEW_HOLD := 1.65
+const OVERVIEW_FADE := 0.45
 
 ## `focus` : point de départ de la rame (repère LineView) ; `captions` : un texte par palier.
 func start(v: LineView, focus: Vector3, captions: PackedStringArray = PackedStringArray(), departure: Dictionary = {}) -> void:
 	view = v; _captions = captions
+	if not captions.is_empty() and HomeBackground.uses_overview(captions[0]) and DisplayServer.get_name() != "headless":
+		_start_overview()
+		return
 	_render_scale0 = get_viewport().scaling_3d_scale
 	_msaa0 = get_viewport().msaa_3d
 	get_viewport().msaa_3d = Viewport.MSAA_DISABLED
@@ -102,6 +109,56 @@ func start(v: LineView, focus: Vector3, captions: PackedStringArray = PackedStri
 	_layer.add_child(hint)
 	_apply(0.0)
 
+## The photographic overview is an authored 2D asset. No distant mesh or
+## second render viewport has to be loaded while the starting area streams.
+func _start_overview() -> void:
+	_overview = true
+	_render_restored = true
+	_disabled_3d_before = get_viewport().disable_3d
+	get_viewport().disable_3d = true
+	duration = OVERVIEW_HOLD + OVERVIEW_FADE
+	_layer = CanvasLayer.new(); _layer.layer = 50; add_child(_layer)
+	var frame := Control.new()
+	frame.name = "angers_arrival"
+	frame.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_layer.add_child(frame)
+	frame.add_child(HomeBackground.overview_picture())
+	var shade := TextureRect.new()
+	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	shade.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var gradient := Gradient.new()
+	gradient.set_color(0, Color(0.01, 0.03, 0.04, 0.04))
+	gradient.set_color(1, Color(0.01, 0.025, 0.035, 0.93))
+	gradient.add_point(0.58, Color(0.01, 0.025, 0.035, 0.10))
+	var texture := GradientTexture2D.new()
+	texture.gradient = gradient; texture.fill_to = Vector2(0, 1)
+	shade.texture = texture; frame.add_child(shade)
+	var captions := VBoxContainer.new()
+	captions.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	frame.add_child(captions)
+	captions.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
+	captions.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	captions.offset_left = 40; captions.offset_bottom = -32
+	captions.add_theme_constant_override("separation", 4)
+	captions.add_child(UiTheme.label_("Angers", 52, Color.WHITE, true))
+	var details := _captions.slice(1)
+	if not details.is_empty() and details[-1].is_empty(): details.remove_at(details.size() - 1)
+	captions.add_child(UiTheme.label_("  ·  ".join(details), UiTheme.SIZE_H2, Color.WHITE))
+	captions.add_child(UiTheme.label_("Photographie aérienne · IGN BD ORTHO®", UiTheme.SIZE_CAPTION, Color("#d1e4e6")))
+	var hint := UiTheme.label_("Appuyer pour passer", UiTheme.SIZE_SMALL, Color("#d1e4e6"))
+	frame.add_child(hint)
+	hint.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	hint.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	hint.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	hint.offset_right = -40; hint.offset_bottom = -32
+	var fade := frame.create_tween()
+	fade.tween_interval(OVERVIEW_HOLD)
+	fade.tween_callback(func(): get_viewport().disable_3d = _disabled_3d_before)
+	fade.tween_property(frame, "modulate:a", 0.0, OVERVIEW_FADE)
+	fade.tween_callback(finish)
+
 ## Pose de l'intro au temps `time` (s) : utilisé par le rendu et les tests.
 func pose_at(time: float) -> Transform3D:
 	if time <= HOLD: return _start_pose
@@ -136,6 +193,10 @@ func _xf(p: Vector3, look: Vector3) -> Transform3D:
 
 func _process(dt: float) -> void:
 	if _done: return
+	if _overview:
+		if view.city: view.city.update(view.cam.global_position, 1)
+		view.update_sectors(view.cam.global_position)
+		return
 	if _skip_requested:
 		if view.city and view.city.lod_pending():
 			view.city.update(view.cam.global_position, 2); return
@@ -222,6 +283,7 @@ func _restore_render_settings() -> void:
 	get_viewport().msaa_3d = _msaa0
 
 func _exit_tree() -> void:
+	if _overview: get_viewport().disable_3d = _disabled_3d_before
 	_restore_render_settings()
 	_restore_detail()
 
@@ -238,18 +300,20 @@ func finish() -> void:
 	_restore_detail()
 	if is_instance_valid(view):
 		if view.city: view.city.visible = true
-		if view.day_night:
+		if view.day_night and not _overview:
 			view.day_night.set_hour(_arrival_hour)
 			view.day_night.env.fog_enabled = _fog_enabled
 			view.day_night.env.fog_height_density = _fog_height
 			view.day_night.sun.shadow_enabled = _shadow0
 		view.remove_meta("intro_camera")
 		view.cam.current = true
-	cam.current = false
+	if _overview: get_viewport().disable_3d = _disabled_3d_before
+	if is_instance_valid(cam): cam.current = false
 	finished.emit()
 	queue_free()
 
 func skip() -> void:
+	if _overview: finish(); return
 	if view.city and view.city.lod_pending():
 		_skip_requested = true
 		if _caption: _caption.text = "Arrivée en station…"

@@ -47,15 +47,16 @@ func start(city_name: String, path: String, hour_: float, view_distance: float =
 	var first: String = net.meta.edges[0].id if net.meta.has("edges") else str(net.graph.edges.keys()[0])
 	var vehicle := VehicleLibrary.default_for(net.meta)
 	view = LineView.new(); view.view_distance = view_distance
+	if PbrMaterials.profile == "performance": view.view_distance = minf(view.view_distance, VisualEffects.PERFORMANCE_DISTANCE)
 	add_child(view); view.build(net, first, vehicle)
 	if view.city:
-		view.city.activation_budget_usec = 1000 if OS.has_feature("mobile") else 2000
+		view.city.activation_budget_usec = 1000 if DayNight.low_quality else 2000
 		view.city.enable_async_lod()
 	view.tram.visible = false
 	if view.headlight: view.headlight.visible = false
 	view.set_hour(hour)
 	weather_view=WeatherView.new();view.add_child(weather_view)
-	if OS.has_feature("mobile") and view.city: view.city.radius = 450.0
+	if DayNight.low_quality and view.city: view.city.radius = 450.0
 	view.cam.current = true
 	fly = FreeCamera.new(view.cam)
 	fly.ground = func(p: Vector3) -> float: return view.ground_at(p)
@@ -77,7 +78,7 @@ func _start_trams(vehicle: VehicleProfile) -> void:
 	_dummy = MissionSession.new(net, vehicle, e, 0.0, [] as Array[float], 0)
 	net.graph.release(e, _dummy.train_id)
 	_dummy.train_id = "EXPLORER"
-	ai = AiTrams.create(_dummy, src, hour, AI_CAP_MOBILE if OS.has_feature("mobile") else AI_CAP_PC, 0.0)
+	ai = AiTrams.create(_dummy, src, hour, AI_CAP_MOBILE if DayNight.low_quality else AI_CAP_PC, 0.0)
 	SignalModel.of(net).interlocked = true
 	_dummy.ai = ai
 
