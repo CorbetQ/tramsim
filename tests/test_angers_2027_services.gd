@@ -53,8 +53,9 @@ func check_campus_service(m: Dictionary, s: MissionSession) -> void:
 	check(campus_side in ["left", "right"] and not s.set_doors(true, opposite).is_empty() and not s.doors_open,
 		"côté opposé au quai refusé à Belle-Beille Campus")
 	var released := {}
-	s.event.connect(func(event_kind: String, _message: String):
-		if event_kind == "departure": released[s.stops[s.next_station].name] = s.door_side)
+	var on_departure := func(event_kind: String, _message: String):
+		if event_kind == "departure": released[s.stops[s.next_station].name] = s.door_side
+	s.event.connect(on_departure)
 	var traffic := AiTrams.create(s, "angers", float(m.start_hour))
 	check(traffic.lines.B.legs[0].stops.size() > CAMPUS_STOPS.size(), "l’IA conserve la ligne B entière")
 	var weather := WeatherState.new()
@@ -67,6 +68,8 @@ func check_campus_service(m: Dictionary, s: MissionSession) -> void:
 	check(s.achieved.has("alighted") and s.phys.passengers == 0 and s.doors_locked() and s.phys.speed < 0.1,
 		"terminus Le Quai : voyageurs descendus et rame immobilisée " + str(m.id))
 	print("CAMPUS_SERVICE|", m.id, "|", snappedf(s.time_s, 0.1), "|", result.get("score", 0), "|", result.stops)
+	s.event.disconnect(on_departure)
+	s.close()
 
 func _init() -> void:
 	OS.set_environment("TRAMSIM_EDITION","angers")
