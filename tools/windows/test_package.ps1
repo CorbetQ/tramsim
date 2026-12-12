@@ -138,8 +138,15 @@ try {
     $shell = New-Object -ComObject WScript.Shell
     $link = $shell.CreateShortcut($shortcut)
     try {
-        if ($link.TargetPath -ne $exe -or $link.WorkingDirectory.TrimEnd('\') -ne $install.TrimEnd('\')) {
-            throw 'The Start menu shortcut must launch the installed executable from its own directory.'
+        $shortcutTarget = [string]$link.TargetPath
+        $workingDirectory = [string]$link.WorkingDirectory
+        # Windows can store a long path in the link when the runner's TEMP uses an 8.3 alias.
+        if ($shortcutTarget) { $shortcutTarget = [IO.Path]::GetFullPath($shortcutTarget) }
+        if ($workingDirectory) { $workingDirectory = [IO.Path]::TrimEndingDirectorySeparator([IO.Path]::GetFullPath($workingDirectory)) }
+        $expectedTarget = [IO.Path]::GetFullPath($exe)
+        $expectedDirectory = [IO.Path]::GetFullPath($install)
+        if ($shortcutTarget -ne $expectedTarget -or $workingDirectory -ne $expectedDirectory) {
+            throw "Start menu shortcut target '$shortcutTarget' (expected '$expectedTarget'), working directory '$workingDirectory' (expected '$expectedDirectory')."
         }
     } finally {
         [Runtime.InteropServices.Marshal]::FinalReleaseComObject($link) | Out-Null
