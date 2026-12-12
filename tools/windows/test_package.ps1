@@ -30,7 +30,7 @@ $view.Close()
 function Read-MsiRow([string]$Query, [int]$Columns) {
     $queryView = $database.OpenView($Query)
     try {
-        $queryView.Execute()
+        [void]$queryView.Execute()
         $record = $queryView.Fetch()
         if ($null -ne $record) {
             try {
@@ -40,7 +40,7 @@ function Read-MsiRow([string]$Query, [int]$Columns) {
             }
         }
     } finally {
-        $queryView.Close()
+        [void]$queryView.Close()
         [Runtime.InteropServices.Marshal]::FinalReleaseComObject($queryView) | Out-Null
     }
 }
@@ -60,12 +60,14 @@ if ($RequireLaunchOnFinish) {
     $adminLaunch = @(Read-MsiRow 'SELECT `Control_` FROM `ControlEvent` WHERE `Dialog_` = ''TramSimAdminComplete'' AND `Event` = ''DoAction''' 1)
     if ($dialog.Count -ne 2 -or $dialog[0] -ne 'UILevel = 5' -or [int]$dialog[1] -ne -1 -or
         $adminDialog.Count -ne 1 -or [int]$adminDialog[0] -ne -1 -or $adminLaunch.Count -ne 0) {
-        throw 'Completion dialogs must run only after success, with no launch action in administrative mode.'
+        $details = @{ install = $dialog; admin = $adminDialog; adminLaunch = $adminLaunch } | ConvertTo-Json -Compress
+        throw "Completion dialogs must run only after success, with no launch action in administrative mode. Rows: $details"
     }
     if ($checkbox.Count -ne 3 -or $checkbox[0] -ne 'CheckBox' -or $checkbox[1] -cne 'TramSimLaunchGame' -or
         ([int]$checkbox[2] -band 1) -or $show.Count -ne 1 -or $show[0] -cne $guard -or
         $default.Count -ne 0 -or $choice.Count -ne 1 -or $choice[0] -ne '1') {
-        throw 'Launch checkbox must be private, unchecked and available only for new interactive installations.'
+        $details = @{ checkbox = $checkbox; show = $show; default = $default; choice = $choice } | ConvertTo-Json -Compress
+        throw "Launch checkbox must be private, unchecked and available only for new interactive installations. Rows: $details"
     }
     if ($finish.Count -ne 3 -or $finish[0] -ne 'LaunchTramSimApplication' -or $finish[1] -cne "$guard AND TramSimLaunchGame = 1" -or $close.Count -ne 2 -or $close[0] -ne 'Return' -or [int]$finish[2] -ge [int]$close[1]) { throw 'Finish must launch only by explicit choice, before it closes the installer.' }
     if ($action.Count -ne 3 -or $action[0] -ne 'INSTALLDIR' -or $action[1] -cne '"[#TramSimExe]"' -or [int]$action[2] -ne (34 -bor 0xc0)) { throw 'Launch must use the exact installed executable and directory with an immediate, asynchronous action.' }
