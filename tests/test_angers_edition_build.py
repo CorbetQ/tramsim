@@ -121,6 +121,16 @@ class AngersEditionBuildTests(unittest.TestCase):
             self.assertEqual({row.get("Name") for row in files}, {"TramSimAngers2027.exe", "TramSimAngers2027.pck"})
             self.assertTrue(all(row.get("Bitness") == "always64" for row in tree.findall(".//w:Component", ns)))
 
+            native = installer.generate(payload, arch, "0.13.2", launch_on_finish=True)
+            game = native.find('.//w:File[@Id="TramSimExe"]', ns)
+            self.assertEqual(game.get("Name"), "TramSimAngers2027.exe")
+            shortcut = native.find('.//w:Shortcut[@Id="StartShortcut"]', ns)
+            self.assertEqual(shortcut.get("Name"), f"TramSim Angers 2027 ({arch.upper()})")
+            self.assertEqual(shortcut.get("Target"), "[INSTALLDIR]TramSimAngers2027.exe")
+            self.assertEqual(shortcut.get("WorkingDirectory"), "INSTALLDIR")
+            checkbox = native.find('.//w:Control[@Type="CheckBox"]', ns)
+            self.assertEqual(checkbox.get("Text"), "Lancer TramSim Angers 2027")
+
     def test_source_files_and_import_sidecars_are_preserved(self):
         for path, digest in self.originals.items():
             self.assertEqual(edition.sha256(ROOT / path), digest, path)

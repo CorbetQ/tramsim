@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate a complete, native-architecture WiX 5 MSI payload (no custom actions)."""
+"""Generate a complete, native-architecture WiX 5 MSI payload."""
 import argparse
 import hashlib
 import re
@@ -10,13 +10,61 @@ from pathlib import Path
 NS='http://wixtoolset.org/schemas/v4/wxs'
 ET.register_namespace('',NS)
 NAMESPACE=uuid.UUID('2cc426f3-d3b3-4c29-8752-78dc5ba5a00a')
+FULL_UI = 'UILevel = 5'
+FULL_INSTALL_UI = f'{FULL_UI} AND NOT Installed AND NOT REMOVE AND NOT REINSTALL AND NOT PATCH'
 
 
 def add(parent,tag,**attrs):return ET.SubElement(parent,'{'+NS+'}'+tag,attrs)
 def identifier(prefix,value):return prefix+hashlib.sha256(value.encode()).hexdigest()[:24]
 
 
-def generate(source,arch,version):
+def add_complete_dialog(ui, dialog_id, text):
+    dialog = add(ui, "Dialog", Id=dialog_id, Width="320", Height="136", Title="[ProductName]")
+    add(dialog, "Control", Id="CompleteText", Type="Text", X="18", Y="20", Width="284", Height="28", Text=text)
+    return dialog
+
+
+def add_finish_button(dialog):
+    return add(dialog, "Control", Id="Finish", Type="PushButton", X="244", Y="104", Width="60", Height="18",
+               Default="yes", Text="Terminer")
+
+
+def add_finish_launch(package):
+    # Type 34 uses the installed directory as the working directory. The
+    # immediate UI event starts the exact installed file under the current user.
+    action = "LaunchTramSimApplication"
+    add(package, "CustomAction", Id=action, Directory="INSTALLDIR",
+        ExeCommand='"[#TramSimExe]"', Execute="immediate", Impersonate="yes", Return="asyncNoWait")
+    add(package, "UIRef", Id="WixUI_Common")
+    add(package, "UIRef", Id="WixUI_ErrorProgressText")
+    ui = add(package, "UI")
+    for font, size in (("WixUI_Font_Normal", "8"), ("WixUI_Font_Bigger", "12"), ("WixUI_Font_Title", "9")):
+        add(ui, "TextStyle", Id=font, FaceName="Tahoma", Size=size)
+    add(ui, "Property", Id="DefaultUIFont", Value="WixUI_Font_Normal")
+    for dialog_ref in ("ErrorDlg", "FatalError", "FilesInUse", "MsiRMFilesInUse", "PrepareDlg", "ProgressDlg",
+                       "ResumeDlg", "UserExit"):
+        add(ui, "DialogRef", Id=dialog_ref)
+
+    dialog_id = "TramSimInstallComplete"
+    dialog = add_complete_dialog(ui, dialog_id, "Opération terminée.")
+    choice = "TramSimLaunchGame"
+    # An unset private property keeps the checkbox off and out of the command line.
+    add(dialog, "Control", Id="LaunchGame", Type="CheckBox", X="18", Y="64", Width="284", Height="18",
+        Property=choice, CheckBoxValue="1", Hidden="yes", ShowCondition=FULL_INSTALL_UI, Text="Lancer Tram Sim France")
+    finish = add_finish_button(dialog)
+    add(finish, "Publish", Event="DoAction", Value=action, Order="1",
+        Condition=f"{FULL_INSTALL_UI} AND {choice} = 1")
+    add(finish, "Publish", Event="EndDialog", Value="Return", Order="2")
+    add(add(ui, "InstallUISequence"), "Show", Dialog=dialog_id, OnExit="success", Condition=FULL_UI)
+
+    # An administrative extraction has its own completion dialog and no launch event.
+    admin_id = "TramSimAdminComplete"
+    admin = add_complete_dialog(ui, admin_id, "Extraction administrative terminée.")
+    add(add_finish_button(admin), "Publish", Event="EndDialog", Value="Return")
+    add(add(ui, "AdminUISequence"), "Show", Dialog=admin_id, OnExit="success", Condition=FULL_UI)
+
+
+def generate(source,arch,version, *, launch_on_finish=False):
     if arch not in ('x64','arm64'):raise ValueError('Native x64 or arm64 architecture required')
     if not re.fullmatch(r'\d+\.\d+\.\d+',version):raise ValueError('MSI version must be major.minor.patch')
     major,minor,build=map(int,version.split('.'))
@@ -51,7 +99,7 @@ def generate(source,arch,version):
         key=relative.as_posix();component_id=identifier('C',arch+'/'+key)
         component=add(directories[parent],'Component',Id=component_id,
                       Guid=str(uuid.uuid5(NAMESPACE,arch+'/'+key)).upper(),Bitness='always64')
-        add(component,'File',Id='TramSimExe' if key=='TramSimFrance.exe' else identifier('F',key),
+        add(component,'File',Id='TramSimExe' if key.lower()=='tramsimfrance.exe' else identifier('F',key),
             Source=str(path),Name=relative.name)
         # Per-user profile components need HKCU key paths (MSI ICE38/ICE57).
         add(component,'RegistryValue',Root='HKCU',Key='Software\\TramSimFrance\\'+arch+'\\Files',
@@ -73,12 +121,21 @@ def generate(source,arch,version):
     components.append('UserShortcuts')
     feature=add(package,'Feature',Id='Complete',Title='Tram Sim France',Level='1')
     for component in components:add(feature,'ComponentRef',Id=component)
+    if launch_on_finish:
+        add_finish_launch(package)
     ET.indent(root,space='  ')
     return ET.ElementTree(root)
 
 
 if __name__=='__main__':
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument('--source',type=Path,required=True)
-    p.add_argument('--arch',choices=('x64','arm64'),required=True);p.add_argument('--version',required=True)
-    p.add_argument('--output',type=Path,required=True);args=p.parse_args();args.output.parent.mkdir(parents=True,exist_ok=True)
-    generate(args.source,args.arch,args.version).write(args.output,encoding='utf-8',xml_declaration=True)
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument('--source', type=Path, required=True)
+    p.add_argument('--arch', choices=('x64', 'arm64'), required=True)
+    p.add_argument('--version', required=True)
+    p.add_argument('--output', type=Path, required=True)
+    p.add_argument('--launch-on-finish', action='store_true',
+                   help='Offer to launch the installed game after a successful interactive install (native WiX only)')
+    args = p.parse_args()
+    args.output.parent.mkdir(parents=True, exist_ok=True)
+    generate(args.source, args.arch, args.version, launch_on_finish=args.launch_on_finish).write(
+        args.output, encoding='utf-8', xml_declaration=True)

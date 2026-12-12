@@ -23,6 +23,8 @@ jobs:
   export:
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    outputs:
+      version: ${{ steps.pack.outputs.version }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -38,9 +40,11 @@ jobs:
           echo 'd0bc2113065e481c9c2c2b2c37daa4e8be3fe9e27f0ab9ab0b6096e9a37907f3  editor.zip' | sha256sum --check
           unzip -q editor.zip
       - name: Stage, import, export, reopen and boot both packs
+        id: pack
         shell: bash
         run: |
           python tools/edition/windows_2027.py --godot "$RUNNER_TEMP/Godot_v4.6.3-stable_linux.x86_64" --output build/angers2027
+          printf 'version=%s\n' "$(cat build/angers2027/support/product-version.txt)" >> "$GITHUB_OUTPUT"
       - name: Run Angers regression tests against the isolated PC edition
         shell: bash
         run: |
@@ -109,12 +113,20 @@ jobs:
           New-Item -ItemType Directory -Force reports,dist | Out-Null
           ./support/tools/windows/verify_runtime.ps1 -Directory game -Architecture $env:ARCH -Report reports/runtime-signature.json
           $version = (Get-Content support/product-version.txt -Raw).Trim()
-          python support/tools/windows/build_installer.py --source game --arch $env:ARCH --version $version --output game.wxs
+          python support/tools/windows/build_installer.py --source game --arch $env:ARCH --version $version --output game.wxs --launch-on-finish
           if ($LASTEXITCODE) { throw 'MSI authoring failed' }
           dotnet tool install wix --version 5.0.2 --tool-path "$env:RUNNER_TEMP/wix"
           if ($LASTEXITCODE) { throw 'WiX install failed' }
-          & "$env:RUNNER_TEMP/wix/wix.exe" build -arch $env:ARCH -o "dist/TramSimAngers2027-$env:ARCH.msi" game.wxs
+          & "$env:RUNNER_TEMP/wix/wix.exe" extension add -g WixToolset.UI.wixext/5.0.2
+          if ($LASTEXITCODE) { throw 'WiX UI extension install failed' }
+          & "$env:RUNNER_TEMP/wix/wix.exe" build -arch $env:ARCH -ext WixToolset.UI.wixext -culture fr-fr -o "dist/TramSimAngers2027-$env:ARCH.msi" game.wxs
           if ($LASTEXITCODE) { throw 'MSI build failed' }
+      - name: Optional project MSI signature
+        env:
+          ARCH: ${{ matrix.arch }}
+          WINDOWS_SIGNING_PFX_BASE64: ${{ secrets.WINDOWS_SIGNING_PFX_BASE64 }}
+          WINDOWS_SIGNING_PFX_PASSWORD: ${{ secrets.WINDOWS_SIGNING_PFX_PASSWORD }}
+        run: ./support/tools/windows/sign_installer.ps1 -Msi "dist/TramSimAngers2027-$env:ARCH.msi" -Report reports/msi-signature.json
       - name: Replay training with the native Windows engine
         run: |
           $expected = (Get-Content support/replay-sha256.txt -Raw).Trim()
@@ -129,7 +141,7 @@ jobs:
           ARCH: ${{ matrix.arch }}
         run: |
           $msi = "dist/TramSimAngers2027-$env:ARCH.msi"
-          ./support/tools/windows/test_package.ps1 -Directory game -Msi $msi -Architecture $env:ARCH -Reports reports
+          ./support/tools/windows/test_package.ps1 -Directory game -Msi $msi -Architecture $env:ARCH -Reports reports -RequireLaunchOnFinish
           "$((Get-FileHash $msi -Algorithm SHA256).Hash.ToLowerInvariant())  $(Split-Path $msi -Leaf)" | Set-Content "$msi.sha256" -Encoding ascii
       - uses: actions/upload-artifact@v4
         with:
@@ -143,7 +155,7 @@ jobs:
           path: reports/
 
   publish-installers:
-    needs: windows
+    needs: [export, windows]
     if: >-
       github.ref == 'refs/heads/feature/tramsim-angers-2027' &&
       ((github.event_name == 'workflow_dispatch' && inputs.publish_installers) ||
@@ -161,6 +173,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
+          PRODUCT_VERSION: ${{ needs.export.outputs.version }}
         shell: bash
         run: |
           set -euo pipefail
@@ -182,14 +195,14 @@ jobs:
           - **Intel ou AMD (x64)** — `TramSimAngers2027-x64.msi`
           - **Snapdragon (ARM64)** — `TramSimAngers2027-arm64.msi`
 
-          Ouvrez le fichier, puis lancez **TramSim Angers 2027** depuis le menu Démarrer. La carte, les rames, les textures et les sons sont inclus et le jeu fonctionne hors ligne.
+          En fin d’installation, cochez **Lancer TramSim Angers 2027**, puis cliquez sur **Terminer**. Pour les lancements suivants, choisissez **TramSim Angers 2027 (X64)** ou **TramSim Angers 2027 (ARM64)** dans le menu Démarrer. Les cartes, les rames, les textures et les sons sont inclus. Le jeu fonctionne hors ligne.
 
           Depuis l’accueil, choisissez **Dépôt Raymond-Perron** pour effectuer la préparation, le service sur la ligne A et le remisage en Citadis 305. Le service **Belle-Beille Campus → Le Quai** reste disponible de jour et de nuit.
 
-          Les installateurs de préversion sont sans signature Authenticode. L’exécutable du jeu porte la signature officielle de l’éditeur de Godot. L’installation, le lancement, la réparation et la désinstallation ont été testés sur les deux architectures.
+          L’exécutable installé porte la signature officielle de l’éditeur de Godot. Les essais Windows vérifient le raccourci, le démarrage du jeu, la réparation et la désinstallation sur les deux architectures.
           EOF
             gh release create "$tag" --target "$GITHUB_SHA" --draft --prerelease --latest=false \
-              --title "TramSim Angers 2027 — préversion Windows ${GITHUB_SHA:0:7}" --notes-file notes.md
+              --title "TramSim Angers 2027 v${PRODUCT_VERSION} — préversion Windows" --notes-file notes.md
           fi
           gh release upload "$tag" --clobber "$x64" "$arm64"
           gh release edit "$tag" --draft=false --latest=false

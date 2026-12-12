@@ -14,7 +14,12 @@ Le MSI complet est construit **et installé** sur un runner Windows ARM64 natif 
 La plateforme MSI est vérifiée via son SummaryInformation. Tous les fichiers, y compris les éventuels
 sous-dossiers, sont installés et comparés octet par octet à la version portable.
 Les composants par utilisateur utilisent des clés HKCU et des GUID propres à chaque architecture.
-Les mises à jour de même version sont permises ; aucune action personnalisée n’est exécutée.
+Les mises à jour de même version sont permises.
+
+Le workflow Angers 2027 ajoute `--launch-on-finish` à l’auteur MSI et charge
+`WixToolset.UI.wixext/5.0.2` pour les dialogues Windows en français. La case de
+fin d’installation déclenche l’ouverture de l’exécutable installé dans son
+dossier lorsque le joueur la coche et clique sur **Terminer**.
 
 Le moteur officiel est signé et ne doit subir aucune modification de ressources ni ajout du PCK dans l’EXE.
 La signature du **conteneur MSI** est distincte. Les secrets optionnels `WINDOWS_SIGNING_PFX_BASE64`

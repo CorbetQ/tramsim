@@ -6,7 +6,7 @@ Simulateur de conduite du réseau Irigo pour PC Windows 11, en x86-64 et ARM64. 
 
 ## Installer sur Windows 11
 
-Télécharger `TramSimAngers2027-x64.msi` pour Intel ou AMD, ou `TramSimAngers2027-arm64.msi` pour Snapdragon. Ouvrir le fichier, puis lancer **TramSim Angers 2027** depuis le menu Démarrer. Les cartes, les rames, les textures et les sons sont inclus. [Préversions GitHub](https://github.com/CorbetQ/tramsim/releases?q=TramSim+Angers+2027) · [Guide d’installation](docs/angers-twin/WINDOWS.md)
+Télécharger `TramSimAngers2027-x64.msi` pour Intel ou AMD, ou `TramSimAngers2027-arm64.msi` pour Snapdragon. Ouvrir le fichier, cocher **Lancer TramSim Angers 2027** en fin d’installation, puis cliquer sur **Terminer**. Le menu Démarrer propose ensuite un raccourci **TramSim Angers 2027** avec l’architecture installée. Les cartes, les rames, les textures et les sons sont inclus. [Préversions GitHub](https://github.com/CorbetQ/tramsim/releases?q=TramSim+Angers+2027) · [Guide d’installation](docs/angers-twin/WINDOWS.md)
 
 ## Prendre les commandes
 

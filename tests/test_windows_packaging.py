@@ -85,6 +85,48 @@ class WindowsPackaging(unittest.TestCase):
         self.assertTrue(all(c.find('w:RegistryValue',NS).get('Root')=='HKCU' for c in tree.findall('.//w:Component',NS)))
         self.assertTrue(all(c.find('w:RegistryValue',NS).get('KeyPath')=='yes' for c in tree.findall('.//w:Component',NS)))
 
+    def test_interactive_finish_launches_only_the_installed_game(self):
+        for arch in ('x64', 'arm64'):
+            with self.subTest(arch=arch):
+                tree = installer.generate(self.payload, arch, '0.13.2', launch_on_finish=True)
+                action = tree.find('.//w:CustomAction', NS)
+                self.assertEqual(action.attrib, {
+                    'Id': 'LaunchTramSimApplication', 'Directory': 'INSTALLDIR',
+                    'ExeCommand': '"[#TramSimExe]"', 'Execute': 'immediate',
+                    'Impersonate': 'yes', 'Return': 'asyncNoWait',
+                })
+                self.assertEqual(tree.find('.//w:File[@Id="TramSimExe"]', NS).get('Name'), 'TramSimFrance.exe')
+                dialog = tree.find('.//w:Dialog[@Id="TramSimInstallComplete"]', NS)
+                choice = dialog.find('w:Control[@Type="CheckBox"]', NS)
+                self.assertEqual(choice.get('CheckBoxValue'), '1')
+                self.assertEqual(choice.get('Text'), 'Lancer Tram Sim France')
+                guards = 'UILevel = 5 AND NOT Installed AND NOT REMOVE AND NOT REINSTALL AND NOT PATCH'
+                self.assertEqual(choice.get('Hidden'), 'yes')
+                self.assertEqual(choice.get('ShowCondition'), guards)
+                prop = choice.get('Property')
+                self.assertNotEqual(prop, prop.upper())
+                self.assertIsNone(tree.find(f'.//w:Property[@Id="{prop}"]', NS))
+                show = tree.find('.//w:InstallUISequence/w:Show', NS)
+                self.assertEqual(show.get('Dialog'), dialog.get('Id'))
+                self.assertEqual(show.get('OnExit'), 'success')
+                self.assertEqual(show.get('Condition'), 'UILevel = 5')
+                events = dialog.findall('w:Control[@Id="Finish"]/w:Publish', NS)
+                self.assertEqual([event.get('Event') for event in events], ['DoAction', 'EndDialog'])
+                self.assertEqual(events[0].get('Value'), action.get('Id'))
+                self.assertEqual(events[0].get('Condition'), f'{guards} AND {prop} = 1')
+                self.assertEqual(events[1].get('Value'), 'Return')
+                self.assertLess(int(events[0].get('Order')), int(events[1].get('Order')))
+                admin_show = tree.find('.//w:AdminUISequence/w:Show', NS)
+                self.assertEqual(admin_show.get('OnExit'), 'success')
+                admin = tree.find(f'.//w:Dialog[@Id="{admin_show.get("Dialog")}"]', NS)
+                self.assertNotEqual(dialog, admin)
+                self.assertIsNone(admin.find('w:Control[@Type="CheckBox"]', NS))
+                self.assertIsNone(admin.find('.//w:Publish[@Event="DoAction"]', NS))
+                self.assertTrue({'ErrorDlg', 'FilesInUse', 'FatalError', 'UserExit'} <= {
+                    ref.get('Id') for ref in tree.findall('.//w:DialogRef', NS)
+                })
+                self.assertEqual(tree.findall('.//w:InstallExecuteSequence', NS), [])
+
     def test_custom_install_directory_survives_repair_and_uninstall(self):
         tree=installer.generate(self.payload,'arm64','0.13.2')
         search=tree.find('.//w:Property[@Id="INSTALLDIR"]/w:RegistrySearch',NS)

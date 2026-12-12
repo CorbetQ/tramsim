@@ -10,11 +10,11 @@ python tools/edition/windows_2027.py --godot /chemin/vers/godot --output build/a
 
 Le script prépare un arbre Angers isolé, l’importe une fois, exporte les deux PCK, vérifie les ressources et ouvre le menu depuis un dossier vide. Il télécharge les deux exécutables Godot officiels dont les SHA-512 sont épingés dans le dépôt. Le premier build nécessite donc une connexion. Le jeu extrait du ZIP fonctionne hors ligne. Les archives, sommes SHA-256 et journaux se trouvent dans `dist/` et `reports/` sous le dossier de sortie.
 
-Le workflow **TramSim Angers 2027 Windows** compile les MSI avec WiX 5 sur deux runners Windows natifs. Il teste la signature de l’exécutable, l’installation, le démarrage, la réparation et la désinstallation. Les rapports et installateurs sont disponibles comme artefacts dans Actions.
+Le workflow **TramSim Angers 2027 Windows** compile les MSI avec WiX 5 sur deux runners Windows natifs. Il active la case de lancement de fin d’installation et vérifie le raccourci installé, la signature de l’exécutable, le démarrage, la réparation et la désinstallation. Les rapports et installateurs sont disponibles comme artefacts dans Actions.
 
 Pour publier depuis `feature/tramsim-angers-2027`, activer l’option `publish_installers` au lancement manuel du workflow ou ajouter `[publish angers installers]` au message du dernier commit poussé. Une fois les deux validations natives passées, le workflow vérifie les empreintes des MSI et publie les deux fichiers ensemble dans une préversion GitHub. Les rapports de qualification et les ZIP restent dans Actions.
 
-Un poste Linux équipé de `wixl`, `msibuild`, `msiinfo` et `msiextract` (msitools 0.106) peut aussi construire un MSI depuis le même auteur WiX. Cette voie extrait le cabinet et recalcule les empreintes des fichiers pour comparer son contenu au portable.
+Un poste Linux équipé de `wixl`, `msibuild`, `msiinfo` et `msiextract` (msitools 0.106) peut aussi construire un MSI de qualification. Cette voie utilise l’auteur WiX sans l’option interactive, extrait le cabinet et recalcule les empreintes des fichiers pour comparer son contenu au portable.
 
 ```bash
 python tools/edition/linux_msi.py --arch x64 --source build/angers2027/TramSimAngers2027-x64.wxs --output build/angers2027/dist/TramSimAngers2027-x64.msi

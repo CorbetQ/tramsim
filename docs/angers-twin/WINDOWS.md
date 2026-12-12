@@ -10,15 +10,21 @@ et les sons. Après le téléchargement, le jeu fonctionne hors ligne.
 
 1. Choisir le fichier correspondant au **type du système** dans **Paramètres → Système → Informations système**. [Préversions GitHub](https://github.com/CorbetQ/tramsim/releases?q=TramSim+Angers+2027)
 2. Ouvrir le fichier `.msi` téléchargé pour installer le jeu dans le compte Windows courant.
-3. Lancer **TramSim Angers 2027** depuis le menu Démarrer.
+3. En fin d’installation, cocher **Lancer TramSim Angers 2027**, puis cliquer sur **Terminer**.
 
 Les éditions Angers 2027, Angers et France peuvent être installées ensemble. Les
 sauvegardes Angers 2027 sont conservées dans `%APPDATA%\TramSimAngers2027` après
-désinstallation. Le dossier d’installation par défaut est
-`%LOCALAPPDATA%\Programs\TramSimAngers2027\x64` ou `arm64`.
+désinstallation.
 
-Les installateurs de préversion sont sans signature Authenticode. L’exécutable
-installé conserve la signature officielle de l’éditeur de Godot.
+Pour relancer le jeu, choisir **TramSim Angers 2027 (X64)** ou **TramSim Angers
+2027 (ARM64)** dans le menu Démarrer. Le raccourci ouvre `TramSimAngers2027.exe`
+dans `%LOCALAPPDATA%\Programs\TramSimAngers2027\x64` ou `arm64` par défaut. Si
+Windows cite `C:\Program Files\Tram Sim France\TramSimFrance.exe`, le raccourci
+lancé correspond à l’édition France.
+
+L’exécutable Angers 2027 conserve la signature officielle de l’éditeur de
+Godot. La signature du fichier MSI dépend du certificat de distribution du
+projet.
 
 Les crédits du jeu figurent dans `CREDITS.md` et la provenance du moteur dans
 `RUNTIME-PROVENANCE.json`.

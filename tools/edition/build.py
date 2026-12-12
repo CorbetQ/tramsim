@@ -30,9 +30,10 @@ Simulateur PC hors ligne du réseau angevin. Les trains de service sont les Cita
 302 et 305 Irigo. Le 405 est une étude accessible en conduite libre.
 
 Pour l’installation sous Windows 11, ouvrir le MSI correspondant à votre PC
-(x64 pour Intel ou AMD, ARM64 pour Snapdragon), puis lancer TramSim Angers 2027
-depuis le menu Démarrer. Avec le ZIP portable, extraire le dossier entier et
-ouvrir TramSimAngers2027.exe.
+(x64 pour Intel ou AMD, ARM64 pour Snapdragon). À la fin, cocher Lancer TramSim
+Angers 2027 puis cliquer sur Terminer. Le raccourci TramSim Angers 2027 se trouve
+ensuite dans le menu Démarrer. Avec le ZIP portable, extraire le dossier entier
+et ouvrir TramSimAngers2027.exe.
 
 Depuis l’accueil, choisir Jour ou Nuit sous Belle-Beille Campus → Le Quai
 pour parcourir les sept stations de la ligne B en Citadis 305.
