@@ -40,16 +40,25 @@ void fragment() {
 		base *= vec3(1.05,1.04,1.025) * (.93 + .07*milled_edge - .39*seam +
 			.09*block_tint*(1.-smoothstep(.10,.24,footprint)));
 	} else {
-		// Half-bond concrete flags, with a soft dark joint and separate roughness.
-		vec2 slabs = UV * vec2(3.8 / .66, 3.8 / .44);
-		slabs.x += mod(floor(slabs.y), 2.) * .5;
-		vec2 joint_dist = abs(fract(slabs) - .5);
-		vec2 pixel = max(fwidth(slabs), vec2(.001));
-		seam = max(smoothstep(.486 - pixel.x, .496, joint_dist.x),
-		           smoothstep(.482 - pixel.y, .494, joint_dist.y));
-		seam *= 1. - smoothstep(.11,.38,max(pixel.x,pixel.y));
-		float tint = fract(sin(dot(floor(slabs),vec2(13.13,77.32))) * 3597.79) - .5;
-		base *= 1. + tint*.095*(1.-smoothstep(.15,.55,max(pixel.x,pixel.y))) - seam*.30;
+		// A 5 mm joint stays 5 mm wide at a grazing angle. Integrate its
+		// coverage across the pixel before fading into the mean at distance.
+		// Derivatives precede the half-course stagger; its discontinuity is
+		// a change of row, not a change of texture resolution.
+		vec2 metric = UV * 3.8;
+		const vec2 size_m = vec2(.66,.44);
+		vec2 foot = max(fwidth(metric),vec2(.0003));
+		vec2 slab = metric / size_m;
+		slab.x += .5 * mod(floor(slab.y),2.);
+		vec2 distance_m = (.5 - abs(fract(slab)-.5)) * size_m;
+		vec2 half_foot = foot*.5;
+		vec2 area = clamp((min(distance_m + half_foot,vec2(.0025)) -
+		                   max(distance_m - half_foot,vec2(-.0025))) / foot,vec2(0.),vec2(1.));
+		vec2 visible = 1. - smoothstep(size_m*.23,size_m*.65,foot);
+		area = mix(vec2(.005)/size_m,area,visible);
+		seam = max(area.x,area.y);
+		float tint = fract(sin(dot(floor(slab),vec2(13.13,77.32))) * 3597.79) - .5;
+		base *= 1. + tint*.048*min(visible.x,visible.y) - seam*.24;
+
 	}
 	ROUGHNESS = .85 + seam*.09;
 	SPECULAR = .33;

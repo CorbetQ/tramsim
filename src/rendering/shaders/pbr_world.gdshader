@@ -156,6 +156,9 @@ void fragment() {
 	vec2 xz = v_world.xz;
 	float id = mat_id;
 	float original_id = id;
+	bool angers_facade = angers_city && id == M_FACADE && vertical > 0.8;
+	bool angers_roof = angers_city && id == M_SOLID && UV.y < 0.0 && vertical < 0.8;
+	bool flat_roof = angers_roof && vertical < 0.006;
 	vec4 on_street = vec4(0.0);
 	// The narrower rendered track bed can sit on top of a wider terrain
 	// reservation. Use the same road material on both, in the city frame.
@@ -166,7 +169,7 @@ void fragment() {
 		bool open_terrain = (id == M_PLAIN || id == M_VEG) && facade_seed == 0. && mapped_uv;
 		// RoadView seeds 1 and 18 keep their base asphalt and receive surveyed paint.
 		bool mapped_road = id == M_ASPHALT && (facade_seed == 1. || facade_seed == 18.) && mapped_uv;
-		if (road_terrain || open_terrain || mapped_road) on_street = angers_street_coverage(city_xz);
+		if (road_terrain || open_terrain || mapped_road) on_street = angers_street_coverage(city_xz,px);
 		if (on_street.r > .5 && !mapped_road) {
 			id = M_ASPHALT;
 			float category = on_street.g / max(on_street.r,.01);
@@ -185,6 +188,7 @@ void fragment() {
 	int layer = mat_layer[mi];
 	if (id == M_FACADE) layer = vertical > 0.8 ? facade_layer[clamp(int(floor((facade_seed - 500.0) / 50.0)), 0, 9)] : mat_layer[5];
 	if ((id == M_SOLID && vertical >= 0.8) || (id == M_PLAIN && !(vertical < 0.5 && v_h < 0.6 && facade_seed < 0.5))) layer = -1;   // sol nu seulement (pas les marquages)
+	if (flat_roof) layer = -1;  // une toiture-terrasse n'est pas couverte d'ardoises
 	bool tex = pbr_tex_quality > 0 && layer >= 0 &&
 		!(id == M_ASPHALT && (angers_street || angers_track));
 	vec3 t_ratio = vec3(1.0), t_nts = vec3(0.0, 0.0, 1.0), t_orm = vec3(1.0);
@@ -196,6 +200,21 @@ void fragment() {
 		ROUGHNESS = clamp(ROUGHNESS + (t_orm.g - li.y), 0.04, 1.0);
 		AO = clamp(t_orm.r / max(li.z, 0.05), 0.0, 1.0);
 	}
+	// The road mesh distinguishes footways and islands from surveyed granite
+	// setts. Keep the bond of its generic flags but soften the repeating
+	// scanned mortar; close up the finish is dominated by mineral aggregate.
+	if (angers_street && id == M_PAVING && vertical < .5 &&
+	    (facade_seed == 2. || facade_seed == 10. || facade_seed == 12.) && tex) {
+		t_ratio = mix(vec3(1.),t_ratio,.44);
+		t_nts = normalize(mix(vec3(0.,0.,1.),t_nts,.47));
+		float close = 1. - smoothstep(.025,.11,px);
+		if (close > 0.) {
+			vec4 flecks = angers_rail_detail(tuv,tgx,tgy,vec2(0.,0.),.67);
+			t_ratio *= 1. + (flecks.b*2.-1.) * .57*close;
+			t_nts = normalize(t_nts + vec3(flecks.rg-.5,0.)*.47*close);
+			ROUGHNESS = mix(ROUGHNESS,flecks.a,.27*close);
+		}
+	}
 	if ((angers_street || angers_track) && id == M_ASPHALT && pbr_tex_quality > 0) {
 		vec4 scan = angers_asphalt_scan(tuv,tgx,tgy,px);
 		t_ratio = vec3(scan.b * 2.);
@@ -206,7 +225,16 @@ void fragment() {
 	}
 	float tk = tex ? 0.0 : 1.0;      // micro-détail procédural seulement en repli (la texture le remplace)
 	// Détail macro/méso/micro commun (aucun aplat de près ni de loin).
-	float d3 = tri3(v_world, wn, vec3(0.10, 0.06, 0.05) * detail, px);
+	float d3;
+	if (angers_facade) {
+		// A single projection preserves the authored wall colour at distance
+		// and avoids nine triplanar noise evaluations per façade fragment.
+		d3 = (0.075 * oct(tuv, 0.12, px) + 0.024 * oct(tuv, 0.9, px)) * detail;
+	} else if (angers_roof) {
+		d3 = (0.10 * oct(xz, 0.10, px) + 0.034 * oct(xz, 0.8, px)) * detail;
+	} else {
+		d3 = tri3(v_world, wn, vec3(0.10, 0.06, 0.05) * detail, px);
+	}
 	vec3 land_rgb = vec3(-1.0);
 	if (land_on > 0.5) {
 		// contour irrégulier (≈ 20 m puis 5 m) : pas de losanges du filtrage bilinéaire ni de bords de cellule
@@ -240,6 +268,17 @@ void fragment() {
 		float n = oct3(xz, vec3(0.30, 0.16 * tk, 0.14 * tk) * detail, px);
 		float dry = smoothstep(0.55, 0.8, noise2(xz * 0.07 + 5.0));
 		ALBEDO = mix(base, base * vec3(1.12, 1.06, 0.82), dry * 0.5) * (1.0 + n);
+	} else if (flat_roof) {
+		// Matte waterproofing strips. The seams converge to their average
+		// under a grazing view instead of becoming bright pixel bands.
+		float row = xz.y / 1.15;
+		float seam_w = max(px / 1.15, 0.001);
+		float seam = 1.0 - band(fract(row), 0.014, 0.986, seam_w);
+		float near_k = 1.0 - smoothstep(0.07, 0.30, seam_w);
+		float strips = (hash(vec2(floor(row), 19.8)) - 0.5) * 0.045;
+		ALBEDO = base * (1.0 + d3 + (strips - 0.13 * seam) * near_k);
+		ROUGHNESS = 0.91;
+		SPECULAR = 0.36;
 	} else if (id == M_SOLID && vertical < 0.8) {
 		// Ardoises et tuiles métriques sur les toitures, détails estompés au loin ; mousse/encrassement en macro.
 		vec2 roof = xz * vec2(3.2, 4.5);
@@ -249,6 +288,12 @@ void fragment() {
 		float near_k = 1.0 - smoothstep(0.1, 0.45, max(fw.x, fw.y));
 		float grime = smoothstep(0.5, 0.85, noise2(xz * 0.16 + 9.0));
 		ALBEDO = base * (1.0 + d3 - (joints - 0.06) * near_k * 0.12 * tk - grime * 0.08);
+		if (angers_roof && tex) {
+			float grain = 1.0 - smoothstep(0.035, 0.16, px);
+			t_ratio = mix(vec3(1.0), t_ratio, 0.26 + grain * 0.42);
+			t_nts = normalize(mix(vec3(0.0, 0.0, 1.0), t_nts, 0.28 + grain * 0.30));
+			AO = mix(1.0, AO, 0.45);
+		}
 	} else if (id == M_FACADE && vertical > 0.8) {
 		// Appareil selon le type de façade (graine = 500 + type × 50 + variante, CityScene._wall_code) :
 		// 0 enduit, 1 brique, 2 pierre de taille, 3 andésite, 4 tuffeau, 5 enduit du Sud, 6 béton (Perret),
@@ -273,6 +318,7 @@ void fragment() {
 		float socle = 1.0 - smoothstep(0.55, 0.8, UV.y);
 		if (UV.y < 0.0) { mortar = 0.08; streak = 0.0; socle = 0.0; }   // murs sans UV (aveugles)
 		float k_streak = typ == 6.0 || typ == 7.0 ? 0.13 : 0.07;
+		if (angers_facade) k_streak *= 0.46;
 		// brique et pierre : chaînages et bandeaux d'étage en pierre claire
 		float stone_band = 0.0;
 		if (typ == 8.0 && UV.y > 0.0) {
@@ -282,11 +328,20 @@ void fragment() {
 		}
 		base *= 1.0 + d3 - (mortar - 0.08) * near_k * mort_k - streak * k_streak - socle * 0.2;
 		base = mix(base, vec3(0.62, 0.58, 0.52), stone_band * 0.85);
-		if (angers_street && (typ == 2.0 || typ == 4.0) && UV.y >= 0.0) {
+		if (angers_facade && tex) {
+			// Let PBR grain describe stone, plaster and concrete at close
+			// range, without letting scan contrast replace the wall tint.
+			bool masonry_wall = typ == 1.0 || typ == 3.0 || typ == 8.0;
+			float grain = 1.0 - smoothstep(0.025, 0.12, px);
+			vec3 tint = mix(vec3(dot(t_ratio,vec3(0.2126,0.7152,0.0722))),t_ratio,0.25);
+			t_ratio = mix(vec3(1.0), tint, (masonry_wall ? 0.30 : 0.17) + grain * (masonry_wall ? 0.37 : 0.29));
+			t_nts = normalize(mix(vec3(0.0,0.0,1.0), t_nts, (masonry_wall ? 0.19 : 0.11) + grain * 0.29));
+			ROUGHNESS = mix(0.86, ROUGHNESS, 0.27 + grain * 0.40);
+			AO = mix(1.0, AO, 0.22 + grain * 0.35);
+		}
+		if (angers_facade && (typ == 2.0 || typ == 4.0) && UV.y >= 0.0) {
 			// Tuffeau faces are dressed rather than rubble: retain grain while
 			// limiting strong normal and colour variation at street scale.
-			t_ratio = mix(vec3(1.0), t_ratio, 0.50);
-			t_nts = normalize(mix(vec3(0.0,0.0,1.0), t_nts, 0.36));
 			ROUGHNESS = clamp(ROUGHNESS,0.73,0.96);
 			float row = floor(UV.y / 0.34);
 			vec2 units = vec2(UV.x / 0.72 + 0.5 * mod(row, 2.0), UV.y / 0.34);
@@ -335,8 +390,7 @@ void fragment() {
 	// The classified lawn mask contributes shape only. All colour and relief
 	// come from the ground material and the lighting at the current time.
 	if (angers_street && id == M_PLAIN && vertical < .5 && v_h < .6 && facade_seed == 11.) {
-		float chips = smoothstep(.63,.78,pbr_tnoise(xz*41.))*(1.-smoothstep(.02,.07,px));
-		ALBEDO *= 1. - chips*.36 - .10*pbr_tnoise(xz*2.7);
+		ALBEDO *= angers_paint_finish(xz,px);
 		ROUGHNESS = .78;
 	}
 	if (id == M_LIGHT) {  // lampadaires, feux : lumineux, surtout la nuit
@@ -414,6 +468,7 @@ void fragment() {
 		float warm = hash(vec2(apt, floor(cell.y)) + vec2(5.3, facade_seed * 0.031));
 		vec3 glass = mix(to_linear(window_day) * mix(0.8, 1.15, f.y), to_linear(window_day) * 0.18, night);
 		if (typ == 9.0) glass = mix(vec3(0.20, 0.27, 0.32) * mix(0.85, 1.2, f.y), vec3(0.03, 0.04, 0.05), night);
+		if (angers_facade) glass *= mix(0.82, 1.16, warm);
 		vec3 lit_col = window_night * mix(vec3(1.0), vec3(0.86, 0.92, 1.12), step(0.72, warm));
 		vec3 near_col = ALBEDO;
 		vec3 surround_col = (typ == 1.0 || typ == 8.0) ? vec3(0.6, 0.57, 0.52) : ALBEDO * 1.12;
@@ -442,7 +497,8 @@ void fragment() {
 		vec3 em_near = lit_col * on * lvl * win * (1.0 - curtain * 0.5) * night * 1.5;
 		vec3 em_far = window_night * glass_part * (1.0 - lit_thr) * 0.55 * night * 1.5;
 		EMISSION = mix(em_far, em_near, detail_k);
-		if (angers_street && win*detail_k > 0.01) {
+		float room_k = 1.0 - smoothstep(0.055, 0.12, max(fw.x, fw.y));
+		if (angers_facade && win * room_k > 0.025) {
 			vec2 extent = vec2(width_*2.0,wy1-wy0);
 			vec2 opening = (f - vec2(0.5-width_,wy0)) / extent;
 			vec2 fw_open = fw / extent;
@@ -455,19 +511,20 @@ void fragment() {
 			pane *= 1.0 - band(opening.x,0.487,0.513,fw_open.x);
 			pane *= 1.0 - band(opening.y,0.692,0.714,fw_open.y);
 			vec3 frame_col = mix(base*0.61,vec3(0.35,0.32,0.27),0.20);
-			ALBEDO = mix(ALBEDO,mix(frame_col,angers_glazing(room,aperture_ray,on,night),pane),win*detail_k);
-			EMISSION = mix(EMISSION,room * lit_col * (0.032+1.05*on*lvl*night)*pane,win*detail_k);
-			ROUGHNESS = mix(ROUGHNESS,mix(0.58,0.10,pane),win*detail_k);
+			ALBEDO = mix(ALBEDO,mix(frame_col,angers_glazing(room,aperture_ray,on,night),pane),win*room_k);
+			EMISSION = mix(EMISSION,room * lit_col * (0.032+1.05*on*lvl*night)*pane,win*room_k);
+			ROUGHNESS = mix(ROUGHNESS,mix(0.58,0.10,pane),win*room_k);
 		}
 	}
 	float walk_coverage = on_street.b;
 	float road_paint = id == M_ASPHALT ? on_street.a : 0.;
+	float road_coverage = 0.;
 	// Only the two track meshes use the non-indexed quad convention.
 	if (angers_track) {
 		track_surface(id, v_world, dpx, dpy, track_quad, dFdx(track_quad), dFdy(track_quad),
 			px, UV, flat_n, VIEW_MATRIX, ALBEDO, ROUGHNESS, METALLIC, SPECULAR, AO, NORMAL);
 		if (wn.y > .75 && abs(UV.x + 11.5) < .51) {
-			vec4 cover = coverage_on_track(angers_city_xz(xz));
+			vec4 cover = coverage_on_track(angers_city_xz(xz),px);
 			if (max(cover.r,cover.b) < .01) cover = vec4(0.);
 
 			vec3 new_base = mix(vec3(.298,.314,.329),vec3(.373,.388,.408),clamp(cover.g/max(cover.r,.01),0.,1.)) * albedo_scale;
@@ -486,13 +543,24 @@ void fragment() {
 			AO = mix(AO, .96, cover.r);
 			METALLIC = mix(METALLIC, 0., cover.r);
 			if (cover.r > .5) id = M_ASPHALT;
+			road_coverage = cover.r;
 			walk_coverage = cover.b;
 			road_paint = cover.a;
 		}
 	}
+	// Only the mapped carriageway receives motor-vehicle polish. Dedicated
+	// tram beds (including Les Gares bridge) keep their own rail-head wear.
+	bool motor_road = angers_street && (facade_seed == 1. || facade_seed == 18.);
+	if (id == M_ASPHALT && (motor_road || on_street.r > .5 || (angers_track && road_coverage > .5))) {
+		vec2 worn = angers_traffic_finish(xz,px);
+		ALBEDO *= vec3(1.) - worn.x*vec3(.105,.103,.096) + worn.y*vec3(.087,.072,.054);
+		ROUGHNESS = clamp(ROUGHNESS - worn.x*.115 + worn.y*.026,.57,.99);
+	}
 	if (road_paint > .01) {
-		vec3 painted = vec3(.87,.86,.81) * (1.-.25*pbr_tnoise(xz*32.));
-		ALBEDO = mix(ALBEDO,painted,road_paint);
+		float white = road_paint;
+		vec3 painted = vec3(.902,.898,.875) * albedo_scale * angers_paint_finish(xz,px);
+		ALBEDO = mix(ALBEDO,painted,white);
+		ROUGHNESS = mix(ROUGHNESS,.78,white);
 	}
 	// The same aggregate and finish cover the city shoulders and the rail bed.
 	if (walk_coverage > .01) {

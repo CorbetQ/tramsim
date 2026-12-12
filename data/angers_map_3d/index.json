@@ -727,8 +727,8 @@
     },
     {
       "path": "data/angers_map_3d/city/-1_-6.scn",
-      "bytes": 1710127,
-      "sha256": "882516785162664006f711f34e2d4d2ade2a1787127d0eaed459606867d73532"
+      "bytes": 1705893,
+      "sha256": "31d7e7b1a953ab45aa401b0aca8276fbfe7c55405789874c843c5e0a682c3881"
     },
     {
       "path": "data/angers_map_3d/city/-1_-7.scn",
@@ -2847,13 +2847,13 @@
     },
     {
       "path": "data/angers_map_3d/rail/angers_a/av0_0_6.scn",
-      "bytes": 142758,
-      "sha256": "e9d08dca8c650b525669cd326ddcd16a37828ac57acafa20013dfd3100923d86"
+      "bytes": 140011,
+      "sha256": "8eb5cad275c7bae3138fc13cc8baaa7898e3bc1eb0f119182f616836cc990bbc"
     },
     {
       "path": "data/angers_map_3d/rail/angers_a/av0_0_7.scn",
-      "bytes": 277507,
-      "sha256": "52600dbea0a4f44611057d64dc01e363e3c653db808f647d69d0edf1fbb34c0a"
+      "bytes": 275473,
+      "sha256": "0f5173b21d2a70800737faaebe790d882e5ad30058a9fd8c92ba84869279579a"
     },
     {
       "path": "data/angers_map_3d/rail/angers_a/av0_0_8.scn",
@@ -2917,13 +2917,13 @@
     },
     {
       "path": "data/angers_map_3d/rail/angers_a/av0_1_18.scn",
-      "bytes": 275994,
-      "sha256": "49c32e7747edb39f0862453adfc36b5d557d195fc614cd6e25ce1a168fdad56d"
+      "bytes": 274098,
+      "sha256": "158eb75ac8e9f3e14a99d0a3d493916aea55cf4a76b35f47d8a991a52f3e8ac6"
     },
     {
       "path": "data/angers_map_3d/rail/angers_a/av0_1_19.scn",
-      "bytes": 142672,
-      "sha256": "7b9c522bb9ce7aa7dab403d2d1e879a696a8f7953b22cfe9a0a190a99b0e97b0"
+      "bytes": 139870,
+      "sha256": "4656b182379943c65eb00e7d39d5707934ee96c1fd8ee8b7864b7494c8553cbe"
     },
     {
       "path": "data/angers_map_3d/rail/angers_a/av0_1_2.scn",
@@ -3247,13 +3247,13 @@
     },
     {
       "path": "data/angers_map_3d/rail/angers_c/cv0_0_6.scn",
-      "bytes": 142561,
-      "sha256": "91a115a8bc0b3d613241746f907e3a24f2db11559c964f3bef8e80560cc1bed8"
+      "bytes": 139791,
+      "sha256": "02d54f2e6fd0abcbe7766bf158b5f79b744f8c74f80c960ef3c5d852e292e98c"
     },
     {
       "path": "data/angers_map_3d/rail/angers_c/cv0_0_7.scn",
-      "bytes": 278076,
-      "sha256": "ae3044ad976328f5016b9dd2732f01715e3c859f72606d8ec20ea051f06c891a"
+      "bytes": 276024,
+      "sha256": "bc8c9aa62a42bdbf1d4d3f49b803e5c06aff862364baa6878d921d7fd9041dd6"
     },
     {
       "path": "data/angers_map_3d/rail/angers_c/cv0_0_8.scn",
@@ -3287,13 +3287,13 @@
     },
     {
       "path": "data/angers_map_3d/rail/angers_c/cv0_1_12.scn",
-      "bytes": 276230,
-      "sha256": "3a1e4534103af414bc3fea5fdf80002f794453deb6aee55bd51af990e2f18581"
+      "bytes": 274736,
+      "sha256": "adaf6a1cb41e0029f15fda21eb71695fc2d084e8872b8687099a7249bc94e61f"
     },
     {
       "path": "data/angers_map_3d/rail/angers_c/cv0_1_13.scn",
-      "bytes": 142445,
-      "sha256": "37a2231ac15fa842aebce1a4e65ddb22159432de7b15e45d208ca86e0fd93bb9"
+      "bytes": 139827,
+      "sha256": "ce6a0faf85ac4ec9a6aa48ce124d5e767a75d63ae3a5e75b2a90316b55584a25"
     },
     {
       "path": "data/angers_map_3d/rail/angers_c/cv0_1_14.scn",
@@ -3617,8 +3617,8 @@
     },
     {
       "path": "data/angers_map_3d/rail/angers_libre/osm_119081042_0.scn",
-      "bytes": 25398,
-      "sha256": "adbe2209e07d7c84e01b789208d0826046edb1d3f8758c5b061dd933397e52fd"
+      "bytes": 25309,
+      "sha256": "14381bc5571f5933eef71c102d29a87b87d23146aa94530d76f6357caed0360a"
     },
     {
       "path": "data/angers_map_3d/rail/angers_libre/osm_119081042_1.scn",
@@ -3667,13 +3667,13 @@
     },
     {
       "path": "data/angers_map_3d/rail/angers_libre/osm_126985375_0.scn",
-      "bytes": 7441,
-      "sha256": "20408b65c93f96cc083bc2d46a9ab86cf3ee83b6621d264a631c1f4a9fc32ade"
+      "bytes": 7462,
+      "sha256": "ef62094bf59044c6f5e311fe6fd66150cd69a0d79ceebedb28d4cb61a184904f"
     },
     {
       "path": "data/angers_map_3d/rail/angers_libre/osm_126985376_0.scn",
-      "bytes": 21039,
-      "sha256": "56a1804ef5aa883e8e0219989419cf202d161284fc48431911813b827621b965"
+      "bytes": 16891,
+      "sha256": "4f00099f09d6649ba9f7b3071b7215b3d87c9c28d5d90e802ec92e357a015825"
     },
     {
       "path": "data/angers_map_3d/rail/angers_libre/osm_1275388275_0.scn",
@@ -4097,8 +4097,8 @@
     },
     {
       "path": "data/angers_map_3d/rail/angers_libre/osm_243910765_0.scn",
-      "bytes": 22063,
-      "sha256": "3901ced154e03dac22e25e5c7debcd60d8d4ad2395d637f6652d8b9cde971a4e"
+      "bytes": 17859,
+      "sha256": "f799e773d32c1e0f8fe83f0610d02ed0a70192ea9febdd5725723d6b224c2677"
     },
     {
       "path": "data/angers_map_3d/rail/angers_libre/osm_244804947_0.scn",
@@ -4202,8 +4202,8 @@
     },
     {
       "path": "data/angers_map_3d/rail/angers_libre/osm_245447876_1.scn",
-      "bytes": 22831,
-      "sha256": "bc293f6415b74cc4dc72f54bcc75ec696607322499c65fcf9d6a2371f29ca3f5"
+      "bytes": 22999,
+      "sha256": "904b67582b2ab61bc37000a5fbd2116c4b14719316b316a3246ebae939bbf38b"
     },
     {
       "path": "data/angers_map_3d/rail/angers_libre/osm_246328257_0.scn",

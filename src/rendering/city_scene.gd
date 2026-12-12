@@ -1086,6 +1086,8 @@ func _build_tile(k: Vector2i) -> Node3D:
 	# maillages
 	var mi := MeshInstance3D.new(); mi.mesh = S.mesh(); mi.material_override = _ground_material(k, veg, ground)
 	node.add_child(mi)
+	if gmesh != null and city == "angers" and k == Vector2i(-1,-6) and GameEdition.id() == "angers":
+		gmesh = preload("res://src/rendering/angers_gares_railway.gd").open_underpass(gmesh,_tile_origin)
 	if gmesh != null:   # même matériau (masque de végétation de la tuile)
 		var gm := MeshInstance3D.new(); gm.mesh = gmesh; gm.material_override = mi.material_override
 		node.add_child(gm)

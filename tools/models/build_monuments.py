@@ -206,40 +206,184 @@ def chateau_angers():
 
 
 def gare_saint_laud():
-    """Gare d'Angers-Saint-Laud : bâtiment voyageurs XIXe en tuffeau, pavillon central à comble d'ardoise et horloge,
-    ailes à arcades, marquise vitrée côté parvis (nord)."""
-    city = geo.City("angers"); k = Kit()
-    b = max(bd_rings(city, -174.8, -2301.4, 30, lambda b, P: P.area > 1500), key=lambda b: Polygon(b["ring"]).area)
-    c, u, v, hl, hw = obb(b["ring"])
-    if v[1] > 0: v = -v   # v vers le nord (parvis) : z décroissant
-    F = Frame2(c, u, v); g = ground_min(city, b["ring"])
-    hw = min(hw, 11.0)
-    k.lod = (0, 2)
-    # ailes (2 niveaux) et pavillon central (3 niveaux)
-    for a0, a1, h in ((-hl, -13.0, 11.0), (13.0, hl, 11.0)):
-        k.prism(F.ring(a0, a1, -hw, hw), g, g + h, TUF, top=False)
-        hip_roof(k, F.ring(a0, a1, -hw, hw), g + h, 4.5, SLATE)
-        window_grid(k, F.p(a0, hw), F.p(a1, hw), g + 1.0, 1, 5, 4.2, 2.2, 3.6, v, arched=True)
-        window_grid(k, F.p(a0, hw), F.p(a1, hw), g + 6.4, 1, 4, 4.2, 1.4, 2.6, v)
-    k.prism(F.ring(-13.0, 13.0, -hw - 1.2, hw), g, g + 15.5, TUF, top=False)
-    mansard(k, F.ring(-13.0, 13.0, -hw - 1.2, hw), g + 15.5, SLATE, ZINC, brisis=(1.8, 5.0), terrasson=(5.5, 1.5))
-    window_grid(k, F.p(-13.0, hw), F.p(13.0, hw), g + 1.0, 1, 5, 5.2, 3.2, 5.0, v, arched=True)
-    window_grid(k, F.p(-13.0, hw), F.p(13.0, hw), g + 8.0, 2, 3.6, 5.2, 1.6, 2.5, v)
-    # corniche et fronton à horloge
-    k.lod = (0, 1)
-    k.box(F.P(0, hw + 0.2, g + 15.3), (26.4, 0.5, 1.0), TUF, yaw=F.yaw())
-    k.box(F.P(0, hw + 0.4, g + 18.0), (7.0, 5.0, 1.0), TUF, yaw=F.yaw())
-    p = F.P(0, hw + 0.95, g + 18.0); vv = v3(v[0], 0, v[1])
-    k.cyl(p - vv * 0.05, p + vv * 0.1, 1.5, WHITE, 24)
-    k.cyl(p + vv * 0.1, p + vv * 0.14, 0.12, DARK, 8)
-    # marquise vitrée du parvis
-    k.lod = (0, 2)
-    k.box(F.P(0, hw + 4.0, g + 5.2), (40.0, 0.25, 8.0), GLASS, yaw=F.yaw())
-    k.lod = (0, 1)
-    for a in range(-18, 19, 6):
-        k.cyl(F.P(a, hw + 7.6, g), F.P(a, hw + 7.6, g + 5.1), 0.15, METAL, 8)
-    ring = F.ring(-hl, hl, -hw - 1.2, hw)
-    return finish(k, [b["ring"]], [[list(map(list, ccw(ring))), g, 20.0]], tuple(c), city)
+    """Bâtiment voyageurs contemporain, parvis Pierre-Sémard et accès du pont de Létanduère."""
+    from shapely.ops import unary_union
+
+    city = geo.City("angers")
+    kit = Kit()
+    east = max(bd_rings(city, -174.8, -2301.4, 30, lambda b, p: p.area > 1500),
+               key=lambda b: Polygon(b["ring"]).area)
+    west = bd_rings(city, -289, -2290, 9, lambda b, p: b["kind"] == 80 and 480 < p.area < 2100)
+    canopy, = bd_rings(city, -191, -2285, 5, lambda b, p: b["kind"] == 85 and 900 < p.area < 950)
+    entrance, = bd_rings(city, -116.7, -2308.9, 3, lambda b, p: b["kind"] == 77 and 180 < p.area < 210)
+    assert len(west) == 2, "Les deux volumes IGN du hall ouest doivent être contigus"
+    c, u, v, half_length, half_width = obb(east["ring"])
+    if u[0] < 0: u = -u
+    if v[1] > 0: v = -v
+    f = Frame2(c, u, v)
+    ground = ground_min(city, east["ring"])
+    eastward = v3(u[0], 0, u[1])
+    northward = v3(v[0], 0, v[1])
+    basis = (eastward, UP, northward)
+    enamel = "lm_peinture_blanche"
+    limestone = "facade_enduit#e6e1d5"
+    mullion = "lm_inox#b9c9c8"
+    pv = "lm_devanture_a#263747"
+    roof = "lm_zinc#cacdcd"
+
+    def box(a, b, y, length, depth, height, mat):
+        kit.box(f.P(a, b, ground+y), (length, height, depth), mat, basis=basis)
+
+    def front(a0, a1, y0, y1, b, mat, side=1):
+        kit.quad(f.P(a0,b,ground+y0), f.P(a1,b,ground+y0),
+                 f.P(a1,b,ground+y1), f.P(a0,b,ground+y1), mat, northward*side)
+
+    def stroke(a, y, aa, yy, b, width, mat):
+        delta = np.array([aa-a, yy-y])
+        off = np.array([-delta[1],delta[0]]) * (width*.5/np.linalg.norm(delta))
+        kit.quad(f.P(a+off[0],b,ground+y+off[1]),f.P(aa+off[0],b,ground+yy+off[1]),
+                 f.P(aa-off[0],b,ground+yy-off[1]),f.P(a-off[0],b,ground+y-off[1]),mat,northward)
+
+    # La seconde partie ouest a une extrémité oblique et des décrochements mesurés.
+    west_ring = list(unary_union([Polygon(x["ring"]) for x in west]).exterior.coords)[:-1]
+    east_h = east["h"]
+    west_h = min(x["h"] for x in west)
+    kit.lod = (0, 2)
+    for outline, height, membrane in [(east["ring"],east_h,roof),(west_ring,west_h,"lm_zinc#72767a")]:
+        kit.prism(outline,ground-.3,ground+.12,limestone)
+        kit.prism(outline,ground+height-.30,ground+height,enamel,top=membrane,bottom=True)
+        for start,end in zip(outline,outline[1:]+outline[:1]):
+            along = abs(np.dot(np.array(end)-start,u))
+            if along > 8.0: continue
+            edge = np.array(end)-start
+            normal = v3(edge[1],0,-edge[0])
+            if np.dot(normal[[0,2]],(np.array(start)+end)*.5-np.array(Polygon(outline).centroid.coords[0])) < 0:
+                normal = -normal
+            kit.quad((start[0],ground+.12,start[1]),(end[0],ground+.12,end[1]),
+                     (end[0],ground+height-.30,end[1]),(start[0],ground+height-.30,start[1]),
+                     "vitrage",normal)
+
+    # Façade rideau sur le parvis et côté voies. Les trumeaux pleins sont indépendants du vitrage.
+    for a0, a1, h, piers in [
+        (-170.5,-half_length,west_h,[-157.,-114.7,-72.4]),
+        (-half_length,half_length,east_h,[-30.,12.,44.])
+    ]:
+        # Derrière la peau vitrée, la galerie et les fermes restent lisibles en transparence.
+        length = a1-a0
+        mid = (a1+a0)*.5
+        kit.lod = (0,2)
+        box(mid,0,h*.50,length,1.3,h-.4,"lm_devanture_a#72939a")
+        for side in (-1,1):
+            box(mid,side*3.1,4.52,length,5.1,.38,"lm_zinc#818e88")
+            kit.lod = (0,1)
+            for a in np.arange(a0+2.1,a1,7.05):
+                box(a,side*5.45,h*.50,.20,.27,h-.25,mullion)
+                box(a,side*1.03,2.1,4.2,.28,2.95,"lm_menuiserie_sombre")
+                box(a,side*1.28,3.8,4.45,.29,.12,enamel)
+                kit.seg_box(f.P(a,side*5.45,ground+h-2.25),f.P(a+2.9,side*5.45,ground+h-.35),.10,.10,mullion)
+                kit.seg_box(f.P(a+2.9,side*5.45,ground+h-.35),f.P(a+5.8,side*5.45,ground+h-2.25),.10,.10,mullion)
+            kit.lod = (0,2)
+        for side in (-1, 1):
+            b = half_width*side
+            if a0 < -55 and side < 0: b = -10.0
+            offset = b+side*.36
+            kit.lod = (0,2)
+            front(a0,a1,.24,h-.39,offset,"vitrage",side)
+            for a in piers:
+                box(a,offset+side*.23,(h-1.6)/2,7.0,.62,h-1.6,limestone)
+                for yy in np.arange(2.15,h-1.9,1.94):
+                    for da in (-2.03,0.,2.03):
+                        front(a+da-.53,a+da+.53,yy,yy+.20,offset+side*.55,DARK,side)
+            # Une ligne de panneaux de verre est portée par les montants métalliques.
+            kit.lod = (0,1)
+            count = round((a1-a0)/3.2)
+            for a in np.linspace(a0+.08,a1-.08,count+1):
+                front(a-.055,a+.055,.16,h-.29,offset+side*.12,mullion,side)
+            for y in np.arange(1.05,h-.50,2.0):
+                front(a0,a1,y-.034,y+.034,offset+side*.14,mullion,side)
+            kit.lod = (0,0)
+            for a in np.linspace(a0,a1,count+1)[1:-1]:
+                for yy in np.arange(3.05,h-.50,2.0):
+                    front(a-.29,a+.29,yy-.045,yy+.045,offset+side*.16,enamel,side)
+    # Horloge sans cadran opaque et enseigne devant la nappe vitrée du hall principal.
+    kit.lod = (0,1)
+    clock_a, clock_y, clock_r = -46.6,8.35,2.15
+    face = half_width+.62
+    for i in range(60):
+        theta = i*math.tau/60
+        hour = i%5 == 0
+        if not hour: kit.lod = (0,0)
+        inner = clock_r-(.34 if hour else .15)
+        dx,dy = math.sin(theta),math.cos(theta)
+        stroke(clock_a+dx*inner,clock_y+dy*inner,clock_a+dx*clock_r,clock_y+dy*clock_r,
+               face,.085 if hour else .04,enamel)
+        kit.lod = (0,1)
+    stroke(clock_a,clock_y,clock_a-.85,clock_y+.52,face+.012,.14,enamel)
+    stroke(clock_a,clock_y,clock_a+1.29,clock_y+.82,face+.014,.095,enamel)
+    # Lettres en bâtons du bandeau (coordonnées dans une grille de 2 × 4).
+    glyphs = {
+        "A":["04 10 24","13 23"],"N":["04 00 24 20"],"G":["20 10 01 03 14 24 22 12"],
+        "E":["20 00 04 24","02 22"],"R":["04 00 20 21 12 02","12 24"],
+        "S":["20 10 01 02 12 23 14 04"],"I":["10 14"],"T":["00 20","10 14"],
+        "L":["00 04 24"],"U":["00 03 14 23 20"],"D":["04 00 10 21 23 14 04"],"-":["02 22"]
+    }
+    kit.lod = (0,0)
+    for i,letter in enumerate("ANGERS SAINT-LAUD"):
+        # Depuis le parvis le lecteur regarde vers le sud : l'est est à sa gauche.
+        a = clock_a+4.30-i*.48
+        for line in glyphs.get(letter,[]):
+            pts = [(a-int(pt[0])*.145,4.52-int(pt[1])*.15) for pt in line.split()]
+            for (p,q),(r,s) in zip(pts,pts[1:]): stroke(p,q,r,s,face,.06,enamel)
+    for a in [clock_a-7.5,clock_a,clock_a+7.5]:
+        box(a,face+.15,3.55,3.6,.95,.20,mullion)
+        for side in [-1,1]:
+            box(a+side*1.52,face+.10,1.68,.105,.25,3.36,mullion)
+    box(clock_a-5.22,face+.05,4.30,1.18,.06,.65,"lm_rouge")
+
+    # Toit blanc de l'aile orientale. L'orthophoto distingue trois rangs de panneaux et les allées.
+    kit.lod = (0,2)
+    for b0,b1,runs in [(3.1,7.25,[(-20,4.1),(5.5,29.3),(30.7,53.0)]),
+                        (-2.2,1.85,[(-20,-2.5),(-1.6,4.1),(5.5,22.0),(23.4,29.3),(30.7,53.0)]),
+                        (-6.15,-3.3,[(-20,4.1),(5.5,18.3),(22.5,43.8)])]:
+        for a0,a1 in runs:
+            box((a0+a1)*.5,(b0+b1)*.5,east_h+.12,a1-a0,b1-b0,.16,pv)
+            kit.lod = (0,0)
+            for a in np.arange(a0+1.7,a1-.15,1.7):
+                box(a,(b0+b1)*.5,east_h+.214,.030,b1-b0,.015,mullion)
+            kit.lod = (0,2)
+    for a in [-154,-112,-70]:
+        kit.lod = (0,1)
+        box(a,-6.8,west_h+.46,6.1,2.8,.87,ZINC)
+        kit.lod = (0,0)
+        for da in np.arange(-2.70,2.75,.48):
+            box(a+da,-6.8,west_h+.925,.17,2.45,.06,DARK)
+
+    # Retour vitré visible du tram. Le pont dessert l'étage, à environ 5,8 m du niveau des quais.
+    kit.lod = (0,2)
+    end_a = half_length+.20
+    for b in np.linspace(-half_width,half_width,9):
+        box(end_a,b,east_h/2,.27,.12,east_h-.18,mullion)
+    for y in np.arange(1.75,east_h,2.):
+        box(end_a+.01,0,y,.25,2*half_width,.10,mullion)
+    # L'auvent en rive du pont est indépendant des deux abris de tramway.
+    kit.lod = (0,2)
+    box(57.6,.67,10.48,7.2,23.2,.27,enamel)
+    kit.lod = (0,1)
+    for b in [-9.7,-4.6,.5,5.6,10.7]:
+        box(60.8,b,8.10,.17,.17,4.50,mullion)
+        box(57.6,b,10.26,7.15,.10,.19,mullion)
+    box(57.6,.67,5.73,7.2,23.2,.28,CONC)
+    # Marquise très basse du quai A, sur l'emprise levée, avec ses poteaux et ses consoles.
+    kit.lod = (0,2)
+    kit.prism(canopy["ring"],ground+3.46,ground+3.69,enamel,top=roof,bottom=True)
+    kit.lod = (0,1)
+    for a in np.arange(-92.,58.,9.):
+        box(a,-13.75,1.70,.22,.24,3.40,mullion)
+        box(a,-13.56,3.38,.14,5.85,.16,DARK)
+    blocks = [[list(map(list,ccw(outline))),ground,height] for outline,height in
+              [(east["ring"],east_h),(west_ring,west_h)]]
+    footprints = [east["ring"], *(w["ring"] for w in west), canopy["ring"], entrance["ring"]]
+    return finish(kit,footprints,blocks,tuple(c),city)
 
 
 def hotel_de_ville_angers():

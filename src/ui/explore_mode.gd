@@ -28,6 +28,7 @@ var _alt_label: Label
 var joystick: _Joystick
 var _dummy: MissionSession
 var _ai_t := 0.0
+var passenger_dispatch := false
 var compact := false
 var weather := WeatherState.new()
 var weather_view: WeatherView
@@ -78,7 +79,7 @@ func _start_trams(vehicle: VehicleProfile) -> void:
 	_dummy = MissionSession.new(net, vehicle, e, 0.0, [] as Array[float], 0)
 	net.graph.release(e, _dummy.train_id)
 	_dummy.train_id = "EXPLORER"
-	ai = AiTrams.create(_dummy, src, hour, AI_CAP_MOBILE if DayNight.low_quality else AI_CAP_PC, 0.0)
+	ai = AiTrams.create(_dummy, src, hour, AI_CAP_MOBILE if DayNight.low_quality else AI_CAP_PC, 0.0, passenger_dispatch)
 	SignalModel.of(net).interlocked = true
 	_dummy.ai = ai
 
@@ -204,19 +205,27 @@ func toggle_list() -> void:
 	search.name = "search"; v.add_child(search)
 	var sc := TouchScroll.new(); sc.size_flags_vertical = Control.SIZE_EXPAND_FILL; sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; v.add_child(sc)
 	var lst := VBoxContainer.new(); lst.size_flags_horizontal = Control.SIZE_EXPAND_FILL; lst.add_theme_constant_override("separation", 4); sc.add_child(lst)
+	var options := _place_options()
 	var fill := func(q: String):
 		for c in lst.get_children(): c.queue_free()
-		for pl in places:
-			if q != "" and not str(pl.name).to_lower().contains(q.to_lower()): continue
-			var b := UiTheme.button(str(pl.name), "tram" if pl.kind == "station" else "flag", "ghost", Vector2(0, 48))
+		for pl in options:
+			var label_text := str(pl.get("label", pl.name))
+			if q != "" and not label_text.to_lower().contains(q.to_lower()): continue
+			var b := UiTheme.button(label_text, "tram" if pl.kind == "station" else "flag", "ghost", Vector2(0, 48))
 			b.alignment = HORIZONTAL_ALIGNMENT_LEFT; b.clip_text = true; b.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 			b.focus_mode = Control.FOCUS_NONE
-			var target: Vector3 = pl.pos
+			b.tooltip_text = label_text
 			b.set_meta("place", str(pl.name))
-			b.pressed.connect(func(): go_to(target); toggle_list())
+			b.pressed.connect(func(): _go_to_place(pl); toggle_list())
 			lst.add_child(b)
 	fill.call("")
 	search.text_changed.connect(func(t): fill.call(t))
+
+func _place_options() -> Array:
+	return places
+
+func _go_to_place(place: Dictionary) -> void:
+	go_to(place.pos)
 
 func go_to(target: Vector3) -> void:
 	fly.jump_to(target, 110.0, 55.0)

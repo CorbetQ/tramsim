@@ -4,8 +4,17 @@ extends ExploreMode
 const PlatformSurfaces := preload("res://src/modes/passenger_platforms.gd")
 var _platforms := PlatformSurfaces.new()
 var _arrival_yaws := {}
+var _stop_positions: Dictionary = {} # index dans net.stations -> position sur le quai
+var _stops_by_name: Dictionary = {}
+var _selected_stop := -1
+var _arrival: Dictionary = {}
+var _arrival_refresh := 0.0
+const PLATFORM_GUIDANCE_RANGE_M := 85.0
 var walker := PassengerController.new()
 var info: Label
+var service_info: Label
+var find_tram: Button
+var stations_button: Button
 var action: Button
 var seat_button: Button
 var touch_move := Vector2.ZERO
@@ -26,11 +35,13 @@ var _caption_time := 0.0
 var time_rate_hours_per_second := 0.0
 
 func start(city_name: String, path: String, hour_: float, distance: float = 400.0, with_trams: bool = true) -> bool:
+	passenger_dispatch = GameEdition.restricted() and city_name == "Angers"
 	if not super.start(city_name,path,hour_,distance,with_trams):return false
+	view.ai_view.match_train_profile = passenger_dispatch
 	view.cam.near=.08
 	view.cam.cull_mask=view.cam.cull_mask & ~TramInterior.EXTERIOR_LAYER
 	var p: Vector3 = places[0].pos if not places.is_empty() else view.pos3(str(net.graph.edges.keys()[0]),0) + Vector3.RIGHT * 3.0
-	_land_on_foot(p)
+	_enter_platform(p, _stop_at_landing(p))
 	return true
 
 func _collect_places() -> void:
@@ -39,37 +50,49 @@ func _collect_places() -> void:
 		for place in places: place.pos += Vector3.RIGHT * 3.0
 		return
 	_platforms.build(net.meta.get("platforms", []))
-	var station_ways := {}
-	var station_edges := {}
-	for station in net.stations:
-		if station_ways.has(station.name): continue
-		station_edges[station.name] = str(station.edge)
+	_stop_positions.clear(); _stops_by_name.clear(); _arrival_yaws.clear()
+	for i in net.stations.size():
+		var station: Dictionary = net.stations[i]
+		if not net.graph.edges.has(station.edge): continue
+		var ways: Array = []
 		var way := int(station.get("stop_area", {}).get("osm_way", 0))
 		if way != 0:
-			station_ways[station.name] = [way]
+			ways = [way]
 		elif view.station_identity:
 			# Authored site profiles link alternate GTFS and OSM stop names.
 			var profile: Dictionary = view.station_identity.by_name.get(StationIdentityView.key(station.name), {})
-			station_ways[station.name] = profile.get("platform_ways", [])
-	for place in places:
-		var landing := _platforms.landing(station_ways.get(place.name, []), place.pos)
-		if place.kind != "station" or not landing.is_finite():
-			place.pos += Vector3.RIGHT * 3.0
-			continue
+			ways = profile.get("platform_ways", [])
+		var marker := view.pos3(station.edge, float(station.offset))
+		var landing := _platforms.landing(ways, marker)
+		if not landing.is_finite(): continue
 		var point := Vector2(landing.x, landing.z)
-		var boarding := Vector2(place.pos.x, place.pos.z)
-		var track: PackedVector2Array = net.edge_info[station_edges[place.name]].pts
-		for i in range(1, track.size()):
-			var q := Geometry2D.get_closest_point_to_segment(point, track[i - 1], track[i])
+		var boarding := Vector2(marker.x, marker.z)
+		var track: PackedVector2Array = net.edge_info[station.edge].pts
+		for j in range(1, track.size()):
+			var q := Geometry2D.get_closest_point_to_segment(point, track[j - 1], track[j])
 			if q.distance_squared_to(point) < boarding.distance_squared_to(point): boarding = q
 		var facing := boarding - point
-		if not facing.is_zero_approx(): _arrival_yaws[landing] = atan2(-facing.x, -facing.y)
-		place.pos = landing
+		if not facing.is_zero_approx(): _arrival_yaws[i] = atan2(-facing.x, -facing.y)
+		_stop_positions[i] = landing
+		if not _stops_by_name.has(station.name): _stops_by_name[station.name] = []
+		_stops_by_name[station.name].append(i)
+	for place in places:
+		var stops: Array = _stops_by_name.get(place.name, []) if place.kind == "station" else []
+		if stops.is_empty(): place.pos += Vector3.RIGHT * 3.0
+		else: place.pos = _stop_positions[stops[0]]
+
+func _stop_at_landing(foot: Vector3) -> int:
+	for index in _stop_positions:
+		if foot == _stop_positions[index]: return int(index)
+	return -1
 
 func _land_on_foot(foot: Vector3) -> void:
+	_land_at_stop(foot, _stop_at_landing(foot))
+
+func _land_at_stop(foot: Vector3, index: int) -> void:
 	walker.position = _eye_at(foot)
-	if _arrival_yaws.has(foot):
-		walker.yaw = _arrival_yaws[foot]
+	if _arrival_yaws.has(index):
+		walker.yaw = _arrival_yaws[index]
 		walker.pitch = 0.0
 	view.cam.position = walker.position
 	view.cam.rotation = Vector3(walker.pitch, walker.yaw, 0.0)
@@ -90,10 +113,26 @@ func _build_ui() -> void:
 	var v := VBoxContainer.new();top.add_child(v)
 	v.add_child(UiTheme.label_("PASSAGER · "+city,UiTheme.SIZE_BODY,UiTheme.TEXT,true))
 	info=UiTheme.label_("Marchez jusqu’à une porte ouverte",UiTheme.SIZE_SMALL,UiTheme.TEXT);v.add_child(info)
+	if passenger_dispatch:
+		var arrivals := HBoxContainer.new()
+		arrivals.add_theme_constant_override("separation", 8); v.add_child(arrivals)
+		service_info = UiTheme.label_("", UiTheme.SIZE_SMALL, UiTheme.INFO, true)
+		service_info.name = "passenger_next_tram"
+		service_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		service_info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		service_info.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		arrivals.add_child(service_info)
+		find_tram = _btn("Repérer", "camera", _face_arrival)
+		find_tram.name = "passenger_find_tram"
+		find_tram.accessibility_name = "Regarder vers la prochaine rame"
+		find_tram.tooltip_text = "Orientez la caméra vers la rame (R)"
+		find_tram.disabled = true
+		arrivals.add_child(find_tram)
 	var row := HFlowContainer.new();v.add_child(row)
 	action=_btn("Monter","tram",interact);action.name="passenger_interact";row.add_child(action)
 	seat_button=_btn("S’asseoir","free",toggle_seat);seat_button.name="passenger_seat";row.add_child(seat_button)
-	row.add_child(_btn("Stations","search",toggle_list));row.add_child(_btn("Accueil","home",leave))
+	stations_button = _btn("Stations","search",toggle_list); stations_button.name = "passenger_stations"
+	row.add_child(stations_button); row.add_child(_btn("Accueil","home",leave))
 	walk_pad=PassengerWalkPad.new();walk_pad.name="passenger_walk_pad"
 	walk_pad.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
 	walk_pad.movement_changed.connect(func(value: Vector2): touch_move=value)
@@ -139,12 +178,17 @@ func _refresh_actions(train: AiTram) -> void:
 	action.text="Descendre" if aboard else "Monter"
 	action.accessibility_name=action.text
 	action.disabled=not usable
-	action.tooltip_text=("La rame doit être à l’arrêt, avec une porte ouverte à proximité" if aboard else "Approchez une porte ouverte d’une rame à l’arrêt") if not usable else action.text+" (E)"
+	action.tooltip_text=("Levez-vous et approchez une porte ouverte pour descendre" if aboard else "Approchez une porte ouverte d’une rame à l’arrêt") if not usable else action.text+" (E)"
 	seat_button.text="Se lever" if walker.seated else "S’asseoir"
 	seat_button.accessibility_name=seat_button.text
 	seat_button.disabled=train==null
 	seat_button.tooltip_text="S’asseoir près d’un siège ou se lever (F)" if train!=null else "Montez dans une rame pour vous asseoir"
-	info.text=("À bord · ligne "+train.line+" · "+("assis" if walker.seated else "debout")) if train!=null else "À pied · approchez une porte ouverte à l’arrêt"
+	stations_button.disabled = aboard
+	stations_button.tooltip_text = "Descendez de la rame pour changer de station" if aboard else "Choisir une station (L)"
+	if train != null:
+		info.text = "À bord · ligne %s · %s" % [train.line, "assis" if walker.seated else "debout"]
+	else:
+		info.text = "Porte ouverte · Montez avec E" if usable else "À pied · ZQSD / WASD · clic droit pour regarder"
 	if train!=null and not train.driver.station.is_empty():info.text+=" · "+str(train.driver.station.get("name",""))
 	if train != null and _caption_time > 0.0: info.text = _announcement_text
 
@@ -156,6 +200,7 @@ func _btn(text_: String, icon_name: String, callback: Callable, kind: String = "
 	return button
 
 func toggle_list() -> void:
+	if not walker.train_id.is_empty() and not is_instance_valid(_list_layer): return
 	_release_controls()
 	super.toggle_list()
 	_layout_passenger_ui()
@@ -164,12 +209,90 @@ func _release_controls() -> void:
 	touch_move=Vector2.ZERO;_mouse_look=false;_look_finger=-1
 	if is_instance_valid(walk_pad):walk_pad.reset()
 
+func _place_options() -> Array:
+	if not passenger_dispatch or ai == null: return super._place_options()
+	var directions := {}
+	for line in ai.lines:
+		for leg in ai.lines[line].legs:
+			var stops: Array = leg.stops
+			var destination: String = net.stations[int(stops[-1][0])].name
+			for stop in stops.slice(0, -1):
+				var index := int(stop[0])
+				if not directions.has(index): directions[index] = PackedStringArray()
+				var label := "%s vers %s" % [line, destination]
+				if not label in directions[index]: directions[index].append(label)
+	var options: Array = []
+	for place in places:
+		var stops: Array = _stops_by_name.get(place.name, []) if place.kind == "station" else []
+		if stops.is_empty():
+			options.append(place)
+			continue
+		for i in stops.size():
+			var index: int = stops[i]
+			var services: PackedStringArray = directions.get(index, PackedStringArray())
+			var direction := " / ".join(services) if not services.is_empty() else "Sens %d" % (i + 1)
+			options.append({"name": place.name, "kind": place.kind, "pos": _stop_positions[index],
+				"stop": index, "label": "%s · %s" % [place.name, direction]})
+	return options
+
+func _go_to_place(place: Dictionary) -> void:
+	_go_to_platform(place.pos, int(place.get("stop", _stop_at_landing(place.pos))))
+
 func go_to(target: Vector3) -> void:
+	_go_to_platform(target, _stop_at_landing(target))
+
+func _go_to_platform(target: Vector3, index: int) -> void:
 	if walker.train_id!="":return
-	_land_on_foot(target)
+	_enter_platform(target, index)
 	if view.city:
 		view.city.cancel_streaming()
 		view.city.update(walker.position, 0)
+
+func _enter_platform(foot: Vector3, index: int = -1) -> void:
+	_selected_stop = index
+	_land_at_stop(foot, _selected_stop)
+	if passenger_dispatch and ai != null: ai.focus_passenger_stop(_selected_stop)
+	_refresh_arrival()
+
+func _refresh_arrival() -> void:
+	if not is_instance_valid(service_info): return
+	_arrival = {}
+	var on_foot := walker.train_id.is_empty()
+	service_info.get_parent().visible = on_foot
+	if not on_foot: return
+	find_tram.disabled = true
+	if _selected_stop < 0 or walker.position.distance_to(_stop_positions[_selected_stop]) > PLATFORM_GUIDANCE_RANGE_M:
+		service_info.text = "Choisissez un quai dans Stations"
+		return
+	var station: Dictionary = net.stations[_selected_stop]
+	if ai == null:
+		service_info.text = "%s · Aucune rame en service" % station.name
+		return
+	_arrival = ai.upcoming_stop(_selected_stop)
+	if _arrival.is_empty():
+		service_info.text = "%s · En attente d'une rame" % station.name
+		return
+	var status := "À quai"
+	if bool(_arrival.get("boarding", false)): status = "À quai · portes ouvertes"
+	elif not bool(_arrival.get("at_platform", false)):
+		var seconds := maxi(5, ceili(float(_arrival.eta_s) / 5.0) * 5)
+		status = "env. %d s" % seconds if seconds < 90 else "env. %d min" % roundi(float(seconds) / 60.0)
+	service_info.text = "%s · %s vers %s · %s" % [station.name, _arrival.line, _arrival.destination, status]
+	find_tram.disabled = false
+
+func _face_arrival() -> void:
+	if not walker.train_id.is_empty(): return
+	_refresh_arrival()
+	if _arrival.is_empty() or ai == null: return
+	for train in ai.trams:
+		if train.train_id != _arrival.train_id: continue
+		var target := view.body_point(train, train.phys.profile.length_m * .5)
+		var delta := target - walker.position
+		if Vector2(delta.x, delta.z).length_squared() < .01: return
+		walker.yaw = atan2(-delta.x, -delta.z)
+		walker.pitch = 0.0
+		view.cam.rotation = Vector3(0, walker.yaw, 0)
+		return
 
 func _walking_clear(a: Vector3,b: Vector3) -> bool:
 	if ai!=null:
@@ -195,25 +318,30 @@ func _train() -> AiTram:
 	return null
 
 func _near_door() -> Dictionary:
-	var best := {};var nearest := 2.7
-	if ai==null:return best
+	var best := {}
+	var nearest := 2.7
+	if ai == null or walker.seated: return best
+	var aboard := not walker.train_id.is_empty()
 	for t in ai.trams:
-		if t.phys.speed>=.1 or not t.doors_open or not view.ai_view.rigs.has(t.train_id):continue
-		var rig: TramModel.Rig=view.ai_view.rigs[t.train_id]
-		var plan := TramModel.plan(rig.family)
-		var defs: Array=plan.get("modules",[])
-		for i in mini(defs.size(),rig.modules.size()):
-			var length := float(rig.module_lengths[i])
-			var scale := length/float(defs[i].length_m)
-			for door in defs[i].get("doors",[]):
-				for side in [-1,1]:
-					if bool(plan.get("unidirectional",false)) and side<0:continue
-					var openness := rig.door_t_right if side>0 else rig.door_t_left
-					var local := Vector3(side*t.phys.profile.width_m*.5,float(plan.get("floor_m",.32))+PassengerController.EYE,float(door.z_m)*scale-length*.5)
-					var at := rig.modules[i].global_transform*local
-					var d := Vector2(at.x-walker.position.x,at.z-walker.position.z).length()
-					if d<nearest and PassengerController.can_board(t.phys.speed,openness,d,at.y-walker.position.y):
-						nearest=d;best={"train":t,"rig":rig,"module":i,"local":local,"outside":rig.modules[i].global_transform*(local+Vector3(side*1.0,0,0))}
+		if aboard and t.train_id != walker.train_id: continue
+		if t.phys.speed >= .1 or not t.doors_open or not view.ai_view.rigs.has(t.train_id): continue
+		var rig: TramModel.Rig = view.ai_view.rigs[t.train_id]
+		for i in rig.door_centres.size():
+			if rig.door_centres[i].is_empty(): continue
+			var transform := rig.modules[i].global_transform
+			var local_eye := transform.affine_inverse() * walker.position
+			for side in rig.boarding_sides:
+				if not aboard and local_eye.x * side < rig.body_half_width - .15: continue
+				var openness := rig.door_side_t(side)
+				if openness <= .9: continue
+				for z in rig.door_centres[i]:
+					var local := Vector3(side * rig.body_half_width, rig.floor_height + PassengerController.EYE, z)
+					var at := transform * local
+					var d := Vector2(at.x - walker.position.x, at.z - walker.position.z).length()
+					if d < nearest and PassengerController.can_board(t.phys.speed, openness, d, at.y - walker.position.y):
+						nearest = d
+						best = {"train": t, "rig": rig, "module": i, "local": local,
+							"outside": transform * (local + Vector3(side * .70, 0, 0))}
 	return best
 
 func interact() -> void:
@@ -243,6 +371,7 @@ func interact() -> void:
 		walker.lateral=0;walker.seated=false
 		# Keep the actual occupied session from arbitrary anti-deadlock retirement.
 		t.wait_s=0
+		if passenger_dispatch: ai.focus_passenger_stop(-1)
 	else:
 		_candidate=_near_door()
 		if _candidate.is_empty() or _candidate.train.train_id!=walker.train_id:return
@@ -252,6 +381,12 @@ func interact() -> void:
 		if is_instance_valid(onboard_audio):onboard_audio.queue_free()
 		onboard_audio=null
 		walker.train_id="";walker.seated=false
+		if passenger_dispatch:
+			var alighted: AiTram = _candidate.train
+			_selected_stop = net.stations.find(alighted.driver.station)
+			if not _stop_positions.has(_selected_stop): _selected_stop = -1
+			ai.focus_passenger_stop(_selected_stop)
+	_refresh_arrival()
 
 func toggle_seat() -> void:
 	var t := _train()
@@ -307,8 +442,7 @@ func _process(dt: float) -> void:
 		var module_index := 0
 		for i in rig.modules.size():
 			if walker.ride_distance>=rig.module_starts[i]:module_index=i
-		var floor_y := float(TramModel.plan(rig.family).get("floor_m",.32))
-		var local := Vector3(walker.lateral,floor_y+(1.12 if walker.seated else PassengerController.EYE),walker.ride_distance-rig.module_starts[module_index]-rig.module_lengths[module_index]*.5)
+		var local := Vector3(walker.lateral,rig.floor_height+(1.12 if walker.seated else PassengerController.EYE),walker.ride_distance-rig.module_starts[module_index]-rig.module_lengths[module_index]*.5)
 		walker.position=rig.modules[module_index].global_transform*local
 		view.cam.global_transform=rig.modules[module_index].global_transform*Transform3D(Basis.from_euler(Vector3(walker.pitch,walker.yaw,0)),local)
 	if t==null:view.cam.position=walker.position;view.cam.rotation=Vector3(walker.pitch,walker.yaw,0)
@@ -317,6 +451,10 @@ func _process(dt: float) -> void:
 	view.day_night.set_hour(hour);view.day_night.set_ground(view.ground_at(walker.position))
 	weather_view.apply(weather,view,t!=null)
 	_candidate=_near_door();_refresh_actions(t)
+	_arrival_refresh -= dt
+	if _arrival_refresh <= 0.0:
+		_arrival_refresh = .25
+		_refresh_arrival()
 
 func _unhandled_input(ev: InputEvent) -> void:
 	if ev is InputEventKey and ev.pressed and not ev.echo:
@@ -327,6 +465,8 @@ func _unhandled_input(ev: InputEvent) -> void:
 			else:leave()
 		elif key==KEY_E:interact()
 		elif key==KEY_F:toggle_seat()
+		elif key==KEY_L:toggle_list()
+		elif key==KEY_R:_face_arrival()
 	elif ev is InputEventMouseButton and ev.device!=-1 and ev.button_index==MOUSE_BUTTON_RIGHT:_mouse_look=ev.pressed
 	elif ev is InputEventMouseMotion and ev.device!=-1 and _mouse_look:walker.look(ev.relative)
 	elif ev is InputEventScreenTouch:

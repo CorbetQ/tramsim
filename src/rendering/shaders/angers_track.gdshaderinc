@@ -13,14 +13,14 @@ vec2 track_corner(int vertex_id) {
 	            (corner == 2 || corner == 4 || corner == 5) ? 1.0 : 0.0);
 }
 
-vec4 coverage_on_track(vec2 city_xz) {
+vec4 coverage_on_track(vec2 city_xz, float px) {
 	// Farcy has a separately surveyed surface and road marking raster.
 	vec2 farcy = (city_xz - vec2(-1782.430542, -3263.471924)) / vec2(96., 51.2);
 	if (all(greaterThan(farcy, vec2(0.))) && all(lessThan(farcy, vec2(1.))) &&
 	    texture(farcy_crossing, farcy).r > .02) {
 		return vec4(0.);
 	}
-	return angers_street_coverage(city_xz);
+	return angers_street_coverage(city_xz,px);
 }
 
 void track_surface(float id, vec3 world, vec3 dx, vec3 dy, vec2 uv, vec2 uv_dx, vec2 uv_dy,
@@ -156,6 +156,16 @@ void track_surface(float id, vec3 world, vec3 dx, vec3 dy, vec2 uv, vec2 uv_dx, 
 				vec3 relief = (view_matrix * vec4(blades.r-.5,0.,.5-blades.g,0.)).xyz;
 				normal = normalize(normal + relief*.73*micro*coverage);
 			}
+		} else if (id==2.0) {
+			// Bituminous track infill is laid against the flexible rail seal.
+			// Water and iron fines follow the groove, while aggregate between
+			// the running heads stays coarse. Never draw a full-width grey ribbon.
+			float broken = smoothstep(-.32,.30,stains);
+			float runoff = (1.-smoothstep(.085,.32,rail_gap))*(.36+.64*broken);
+			float centre = (1.-smoothstep(.07,.55,abs(lateral)))*broken;
+			albedo *= vec3(1.) - runoff*vec3(.16,.21,.23) - centre*.055;
+			rough = clamp(rough - runoff*.083,.61,.97);
+			ao *= 1. - runoff*.05;
 		} else {
 			float shoulder = id==12.0 ? .19 : .26;
 			albedo = albedo*(1.+.10*stains+grain.g*.11*near_detail);
@@ -167,7 +177,6 @@ void track_surface(float id, vec3 world, vec3 dx, vec3 dy, vec2 uv, vec2 uv_dx, 
 	vec2 crossing_uv = (angers_city_xz(world.xz) - vec2(-1782.430542, -3263.471924)) / vec2(96., 51.2);
 	if (!head && !fitting && all(greaterThan(crossing_uv, vec2(0.))) && all(lessThan(crossing_uv, vec2(1.)))) {
 		vec2 coverage = texture(farcy_crossing,crossing_uv).rg;
-		float grain = texture(track_grain,world.xz/.63).g-.5;
 		vec3 asphalt = angers_drive_surface(vec3(.34,.35,.36),world.xz,metres_per_pixel);
 		float asphalt_roughness = .88;
 		if (pbr_tex_quality > 0 && coverage.r > .01) {
@@ -176,7 +185,8 @@ void track_surface(float id, vec3 world, vec3 dx, vec3 dy, vec2 uv, vec2 uv_dx, 
 			asphalt_roughness = clamp(scan.a*.55 + .40,.70,.97);
 		}
 		albedo = mix(albedo,asphalt,coverage.r);
-		albedo = mix(albedo,vec3(.85,.84,.80)*(1.+grain*.10),coverage.g);
+		float white = angers_paint_coverage(coverage.g,metres_per_pixel);
+		albedo = mix(albedo,vec3(.902,.898,.875)*angers_paint_finish(world.xz,metres_per_pixel),white);
 		rough = mix(rough,asphalt_roughness,coverage.r);
 	}
 

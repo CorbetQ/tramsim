@@ -159,7 +159,7 @@ static func smooth_kinds(kinds: Array, lens: Array) -> Array:
 ## Plateforme d'une voie (axe `pts`, décalage `o` vers la droite) : lit texturé par tronçon (nature lissée), bordures
 ## de plateforme côté extérieur (gazon) ou caniveau (enrobé, pavés, béton), rails à gorge, contre-rails en courbe
 ## serrée, appareils de voie aux extrémités partagées avec une autre voie.
-static func build(g, axis: Array, o: float, nature_fn: Callable, fallback: Color, paved: Color, gauge_m: float = 1.435, no_skirt: Callable = Callable(), ground: Callable = Callable(), near = null, tufts = null, paved_crossing: Callable = Callable(), neighbours: BedNeighbours = null, edge_id := "") -> void:
+static func build(g, axis: Array, o: float, nature_fn: Callable, fallback: Color, paved: Color, gauge_m: float = 1.435, no_skirt: Callable = Callable(), ground: Callable = Callable(), near = null, tufts = null, paved_crossing: Callable = Callable(), neighbours: BedNeighbours = null, edge_id := "", shoulder_finish := Callable()) -> void:
 	var pts := densify(axis)
 	if pts.size() < 2: return
 	var nrm := miter_normals(pts)
@@ -186,7 +186,7 @@ static func build(g, axis: Array, o: float, nature_fn: Callable, fallback: Color
 		# Stand-alone authoring callers may supply a street mask for an
 		# isolated single track without an adjacent network.
 		if neighbours == null: neighbours = BedNeighbours.new()
-		_integrated_bed(g, pts, nrm, o, bed, neighbours, edge_id, no_skirt, ground)
+		_integrated_bed(g, pts, nrm, o, bed, neighbours, edge_id, no_skirt, ground, shoulder_finish)
 	else:
 		ribbon(g, pts, nrm, 3.5, BED_TOP_M, bed, o)
 		var edge_cols: Array = []
@@ -262,7 +262,7 @@ class BedNeighbours:
 ## The exposed bed has one continuous finish. Two flanks meet the next track
 ## at its actual spacing/elevation; rail feet stay flat on the central strip.
 static func _integrated_bed(g, pts: Array[Vector3], nrm: PackedVector3Array, offset: float,
-		bed: Array, neighbours: BedNeighbours, id: String, no_skirt: Callable, ground: Callable) -> void:
+		bed: Array, neighbours: BedNeighbours, id: String, no_skirt: Callable, ground: Callable, shoulder_finish := Callable()) -> void:
 	var rings: Array[PackedVector3Array] = []
 	var widths: Array[PackedFloat32Array] = []
 	var shared: Array[Vector2] = []
@@ -276,6 +276,14 @@ static func _integrated_bed(g, pts: Array[Vector3], nrm: PackedVector3Array, off
 		for value in x: corners.append(center + nrm[i]*value + raised)
 		corners[0].y += l.y
 		corners[3].y += r.y
+		if shoulder_finish.is_valid() and (not no_skirt.is_valid() or not no_skirt.call(center)):
+			for side in 2:
+				if (l.z if side == 0 else r.z) > .01: continue
+				var k := 0 if side == 0 else 3
+				var normal := nrm[i].normalized() * (-1.0 if side == 0 else 1.0)
+				var toe: Vector3 = shoulder_finish.call(corners[k],normal)
+				x[k] += (toe-corners[k]).dot(nrm[i])/nrm[i].length_squared()
+				corners[k] = toe
 		rings.append(corners)
 		widths.append(x)
 		shared.append(Vector2(l.z, r.z))

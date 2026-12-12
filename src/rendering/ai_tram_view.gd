@@ -5,9 +5,10 @@ extends RefCounted
 
 var rigs: Dictionary = {}       # id -> TramModel.Rig
 var roots: Dictionary = {}      # id -> Node3D
-var _liveries: Dictionary = {}  # ligne -> livrée
+var _liveries: Dictionary = {}  # ligne et variante -> livrée
 var proxies: Dictionary = {}
 var forced_detail := "" # boarded train keeps its articulated rig
+var match_train_profile := false
 const DETAIL_ENTER_M := 170.0
 const DETAIL_EXIT_M := 205.0
 var detailed: Dictionary = {}
@@ -17,7 +18,10 @@ func ensure_passenger_rig(view: LineView, train: AiTram) -> TramModel.Rig:
 	var id := train.train_id
 	if passenger_rigs.has(id):return rigs[id]
 	var old: TramModel.Rig=rigs[id]
-	var replacement := TramModel.build_rig(_livery(view,train.line),train.phys.profile.length_m,true)
+	if old.hd != null and old.hd.entry.get("farcy", false):
+		passenger_rigs[id] = true
+		return old
+	var replacement := TramModel.build_rig(_livery(view, train), train.phys.profile.length_m, true)
 	for i in replacement.modules.size():
 		replacement.modules[i].transform=old.modules[i].transform
 		roots[id].add_child(replacement.modules[i]);old.modules[i].queue_free()
@@ -31,30 +35,34 @@ static func potentially_visible(camera: Camera3D, point: Vector3, radius: float)
 		if plane.distance_to(point)>radius:return false
 	return true
 
-func _livery(view: LineView, line: String) -> Dictionary:
-	if _liveries.has(line): return _liveries[line]
+func _livery(view: LineView, train: AiTram) -> Dictionary:
+	var line := train.line
+	var key := "%s|%s" % [line, train.phys.profile.variant_id] if match_train_profile else line
+	if _liveries.has(key): return _liveries[key]
 	var meta: Dictionary = view.net.meta.duplicate()
 	var src := str(meta.get("source_id", meta.get("id", "")))
 	meta["id"] = src + "_" + line.to_lower()
 	meta["line"] = line
 	meta["destination"] = line
-	var liv := TramModel.livery_for(meta, LineView.tram_entry(null))
-	_liveries[line] = liv
+	var entry := LineView.tram_entry(train.phys.profile) if match_train_profile else {}
+	var liv := TramModel.livery_for(meta, entry)
+	_liveries[key] = liv
 	return liv
 
 ## LOD HD des rames IA : un cran plus bas en Mobile, et au plus StockHD.MOBILE_MAX_LOD0 rames en LOD0
 ## (rame du joueur comprise). Retourne le LOD retenu.
 var hd_lods: Dictionary = {}
-func _hd_lod(view: LineView, id: String, rig: TramModel.Rig, lod0_used: Array, dt: float) -> int:
+func _hd_lod(view: LineView, id: String, rig: TramModel.Rig, lod0_used: Array, dt: float, destination: String) -> int:
 	if rig.hd == null: return -1
 	var centre: Vector3 = rig.modules[rig.modules.size() / 2].global_position
-	var l := StockHD.lod_for(view.cam.global_position.distance_to(centre), int(hd_lods.get(id, -1)), true)
-	if l == 0 and StockHD.mobile() and lod0_used[0] >= StockHD.MOBILE_MAX_LOD0: l = 1
+	var occupied := id == forced_detail
+	var l := 0 if occupied else StockHD.lod_for(view.cam.global_position.distance_to(centre), int(hd_lods.get(id, -1)), true)
+	if l == 0 and not occupied and StockHD.mobile() and lod0_used[0] >= StockHD.MOBILE_MAX_LOD0: l = 1
 	if l == 0: lod0_used[0] += 1
 	hd_lods[id] = l
 	rig.hd.set_lod(l)
 	rig.hd.update({"headlights": 1.0 if view.day_night.night > 0.35 else 0.45, "interior": view.day_night.night > 0.3,
-		"wiper": view.rain > 0.15, "destination": str(rig.hd.livery.get("destination", ""))}, 0.0 if l > 1 else dt)
+		"wiper": view.rain > 0.15, "destination": destination}, 0.0 if l > 1 else dt)
 	return l
 
 func sync(view: LineView, ai: AiTrams, center: Vector3, dt: float) -> void:
@@ -85,7 +93,7 @@ func sync(view: LineView, ai: AiTrams, center: Vector3, dt: float) -> void:
 			if not show: continue
 			var root := Node3D.new(); root.name = "ai_" + t.train_id
 			view.add_child(root)
-			var rig := TramModel.build_rig(_livery(view, t.line), t.phys.profile.length_m)
+			var rig := TramModel.build_rig(_livery(view, t), t.phys.profile.length_m)
 			for m in rig.modules: root.add_child(m)
 			roots[t.train_id] = root; rigs[t.train_id] = rig
 			rig.set_pantograph(true); rig.snap()
@@ -100,7 +108,11 @@ func sync(view: LineView, ai: AiTrams, center: Vector3, dt: float) -> void:
 			rig.modules[i].transform = Transform3D(Basis.looking_at(dir.normalized(), Vector3.UP), (pf + pb) * 0.5)
 		rig.set_doors(t.doors_open, view.displayed_door_side(t))
 		rig.update(dt)
-		_hd_lod(view, t.train_id, rig, lod0_used, dt)
+		var destination := t.line
+		if match_train_profile and ai.lines.has(t.line):
+			var leg: Dictionary = ai.lines[t.line].legs[t.leg]
+			destination += " " + str(view.net.stations[int(leg.stops[-1][0])].name)
+		_hd_lod(view, t.train_id, rig, lod0_used, dt, destination)
 	for id in roots.keys():
 		if not alive.has(id):
 			(roots[id] as Node3D).queue_free(); roots.erase(id); rigs.erase(id)

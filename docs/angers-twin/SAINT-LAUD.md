@@ -1,0 +1,7 @@
+# Gare d’Angers Saint-Laud
+
+Le modèle suit les emprises et hauteurs du bâtiment voyageurs contemporain dans la BD TOPO IGN. Le hall ouest, l’aile est et la marquise du quai A reprennent leurs contours au sol. La BD ORTHO situe les rangées photovoltaïques sur le toit clair de l’aile est et les équipements sur la toiture grise du hall. [BD TOPO](https://geoservices.ign.fr/bdtopo) · [BD ORTHO](https://geoservices.ign.fr/bdortho) · [Licence ouverte 2.0](https://www.etalab.gouv.fr/licence-ouverte-open-licence/)
+
+Les montants des vitrages, les trumeaux clairs à baies horizontales, l’horloge et l’enseigne sont reconstruits d’après les vues du parvis. Les détails de serrurerie et la hauteur du passage depuis le pont sont estimés. Fab5669 (CC0, 2024) et Remont (CC BY-SA 4.0, 2018) documentent la façade et l’entrée. [Façade sur le parvis](https://commons.wikimedia.org/wiki/File:Angers_-_gare_02.jpg) · [Entrée du hall](https://commons.wikimedia.org/wiki/File:Entr%C3%A9e_Gare_Angers_Saint-Laud_05-06-2018.jpg) · [Vue de la place](https://commons.wikimedia.org/wiki/File:Angers-Place_de_la_Gare.JPG) · [Quai ferroviaire](https://commons.wikimedia.org/wiki/File:Gare_d%27Angers_I.JPG)
+
+Le débouché oriental est situé à partir du toit cartographié par les contributeurs OpenStreetMap et de la vue Panoramax du pont de Létanduère captée par mw014 le 19 avril 2026 (Licence ouverte 2.0). [Emprise OSM](https://www.openstreetmap.org/way/126936828) · [Panoramax](https://panoramax.xyz/#focus=pic&pic=1daa582d-bdf9-42b1-a603-f8eb0b4ff48d)

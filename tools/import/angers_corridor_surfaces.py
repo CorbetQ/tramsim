@@ -80,7 +80,7 @@ def road_lines(raw, key):
                 yield kind, width * 0.2, line
 
 
-def marking_rectangles(raw, position, origin):
+def marking_groups(raw, position, origin):
     # TGR stores the existing crosswalk and stop-line layout after its lane lines.
     line_count, = struct.unpack_from("<H", raw, position)
     position += 2
@@ -92,6 +92,11 @@ def marking_rectangles(raw, position, origin):
         kind, x, z, angle, width, length = struct.unpack_from("<BhhHBB", raw, position)
         position += 9
         centre = np.array([x, z]) * .1 + origin
+        yield kind, centre, angle, width, length
+
+
+def marking_rectangles(raw, position, origin):
+    for kind, centre, angle, width, length in marking_groups(raw, position, origin):
         direction = np.array([math.cos(angle * math.tau / 65535), math.sin(angle * math.tau / 65535)])
         lateral = np.array([-direction[1], direction[0]])
         offsets = np.arange(-width*.05+.25, width*.05-.25+1e-6, 1.) if kind == 0 else [0.]

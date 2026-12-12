@@ -275,3 +275,9 @@ aérienne **IGN BD ORTHO®**, Licence Ouverte 2.0. Image source locale
 `assets/textures/angers_2027/angers_ortho.jpg`, fenêtre en pixels
 `(1220, 1440)–(3524, 2736)`, redimensionnée en 1920 × 1080.
 [BD ORTHO®](https://www.data.gouv.fr/datasets/bd-ortho-r)
+
+## Les Gares et voirie d’Angers
+
+Les axes d’usure de la chaussée proviennent des tronçons routiers IGN BD TOPO®
+sous Licence Ouverte 2.0. Les auteurs, photographies de référence et cotes des
+modèles reconstruits sont décrits dans les fiches du secteur. [Station Les Gares](docs/angers-twin/les-gares.md) · [Gare Saint-Laud](docs/angers-twin/SAINT-LAUD.md)

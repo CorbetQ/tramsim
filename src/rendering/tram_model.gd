@@ -266,6 +266,10 @@ class Rig:
 	var modules: Array[MeshInstance3D] = []
 	var module_lengths: PackedFloat32Array = PackedFloat32Array()
 	var module_starts: PackedFloat32Array = PackedFloat32Array()   # distance du nez avant à l'avant de chaque module
+	var door_centres: Array[PackedFloat32Array] = [] # coordonnées locales, du même plan que les vantaux
+	var floor_height := 0.32
+	var body_half_width := 1.2
+	var boarding_sides := PackedInt32Array([-1, 1])
 	var triangles := 0
 	var leaves: Array = []          # {node, side, dir, travel, hinge}
 	var door_cfg: Dictionary = {}
@@ -978,6 +982,9 @@ class _Body:
 		rig.length = total
 		rig.door_cfg = P.get("door_anim", {})
 		rig.panto_cfg = P.get("pantograph", {})
+		rig.floor_height = floor_y
+		rig.body_half_width = hw
+		if bool(P.get("unidirectional", false)): rig.boarding_sides = PackedInt32Array([1])
 		var pat: Dictionary = L.get("pattern", {})
 		var mat := Materials.tram(h, pat if Materials.PATTERN_IDS.has(str(pat.get("type", ""))) else {})
 		if bool(P.get("passenger_shell",false)):
@@ -1011,10 +1018,13 @@ class _Body:
 		var zo := -Lm * 0.5   # z local de l'avant du module
 		# portes et baies (z local)
 		var doors: Array = []
+		var centres := PackedFloat32Array()
 		for d in md.get("doors", []):
 			var zc := zo + float(d.z_m) * scale
 			var w := float(d.get("width_m", 1.3))
 			doors.append({"z0": clampf(zc - w * 0.5, zA + 0.05, zB - 0.05), "z1": clampf(zc + w * 0.5, zA + 0.05, zB - 0.05), "leaves": int(d.get("leaves", 2)), "zc": zc})
+			centres.append(zc)
+		rig.door_centres.append(centres)
 		var wins: Array = []
 		for wdw in md.get("windows", []):
 			var a := clampf(zo + float(wdw.z0_m) * scale, zA, zB); var b := clampf(zo + float(wdw.z1_m) * scale, zA, zB)

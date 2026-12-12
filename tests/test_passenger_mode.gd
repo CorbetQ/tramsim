@@ -18,18 +18,20 @@ func run() -> void:
 	mode.view.ai_view.forced_detail=t.train_id
 	mode.view.ai_view.sync(mode.view,mode.ai,mode.view.pos3(t.edge_id,t.offset),.01)
 	var rig: TramModel.Rig=mode.view.ai_view.rigs[t.train_id]
-	var plan := TramModel.plan(rig.family)
-	var module_index := -1;var door := {}
-	for i in plan.modules.size():
-		if not plan.modules[i].get("doors",[]).is_empty():module_index=i;door=plan.modules[i].doors[0];break
+	var module_index := -1
+	var door_z := 0.0
+	for i in rig.door_centres.size():
+		if not rig.door_centres[i].is_empty():
+			module_index = i; door_z = rig.door_centres[i][0]; break
 	check(module_index>=0,"boardable door found in actual family plan")
-	var at := Vector3(t.phys.profile.width_m*.5,float(plan.get("floor_m",.32))+1.65,float(door.z_m)-rig.module_lengths[module_index]*.5)
+	var at := Vector3(rig.body_half_width, rig.floor_height + PassengerController.EYE, door_z)
 	t.phys.velocity=0;t.doors_open=true;t.driver.state="dwell";t.driver.dwell_left=100
 	rig.set_doors(true,"right");rig.snap()
 	mode.walker.position=rig.modules[module_index].global_transform*(Vector3(-at.x,at.y,at.z)-Vector3(.5,0,0))
 	mode.interact();check(mode.walker.train_id=="","closed opposite-side door cannot be used")
 	mode.walker.position=rig.modules[module_index].global_transform*(at+Vector3(.5,0,0))
 	mode.interact()
+	var original_rig := rig
 	rig=mode.view.ai_view.rigs[t.train_id]
 	check(mode.walker.train_id==t.train_id,"boards actual stationary AI through open door")
 	check(rig.modules[module_index].has_node("PassengerInterior"),"interior generated lazily on boarding")
@@ -40,11 +42,13 @@ func run() -> void:
 	mode._refresh_actions(t)
 	check(mode.action.text=="Descendre" and not mode.action.disabled,"boarding changes the action to available alighting")
 	var interior := rig.modules[module_index].get_node("PassengerInterior")
-	if CitadisMeshy.key_for(t.phys.profile.variant_id)!="":
-		check(str(interior.get_meta("reference_profile",""))==CitadisMeshy.key_for(t.phys.profile.variant_id),"actual boarded service uses exact Meshy interior profile")
-	check(not interior.find_children("*","MultiMeshInstance3D",true,false).is_empty(),"interior objects batched instead of individual draw nodes")
-	check(int(interior.get_meta("batched_draw_groups"))<int(interior.get_meta("unbatched_meshes")),"batching reduces interior draw groups")
-	print("INTERIOR_BATCH|",interior.get_meta("unbatched_meshes"),"|",interior.get_meta("batched_draw_groups"))
+	if rig.hd != null and rig.hd.entry.get("farcy", false):
+		check(rig == original_rig and rig.hd.entry.has("seats"), "boarding reuses the authored Angers saloon")
+	else:
+		if CitadisMeshy.key_for(t.phys.profile.variant_id)!="":
+			check(str(interior.get_meta("reference_profile",""))==CitadisMeshy.key_for(t.phys.profile.variant_id),"actual boarded service uses exact Meshy interior profile")
+		check(not interior.find_children("*","MultiMeshInstance3D",true,false).is_empty(),"interior objects batched instead of individual draw nodes")
+		check(int(interior.get_meta("batched_draw_groups", 0))<int(interior.get_meta("unbatched_meshes", 0)),"batching reduces interior draw groups")
 	var seats: Array=interior.get_meta("seats",[])
 	check(not seats.is_empty(),"usable passenger seats exist")
 	if not seats.is_empty():
@@ -63,7 +67,7 @@ func run() -> void:
 	check(mode.walker.position.distance_to(ride_before)>.01,"passenger is carried by real moving articulated rig")
 	mode.interact();check(mode.walker.train_id==t.train_id,"cannot alight from moving tram")
 	t.phys.velocity=0;t.doors_open=true;t.driver.state="dwell";t.driver.dwell_left=100
-	mode.walker.ride_distance=rig.module_starts[module_index]+float(door.z_m)
+	mode.walker.ride_distance=rig.module_starts[module_index]+rig.module_lengths[module_index]*.5+door_z
 	mode.walker.lateral=0
 	mode._process(.01);rig.set_doors(true,"both");rig.snap()
 	mode.interact();check(mode.walker.train_id=="","can alight after actual session stops and doors open")
@@ -77,14 +81,14 @@ func run() -> void:
 		mode.interact();mode._process(.001)
 		check(mode.walker.train_id==t.train_id,"rendered interior capture is actually aboard the service")
 		var effects := VisualEffects.new();mode.view.add_child(effects);effects.setup(mode.view,"cinematic")
-		mode.view.cam.position=rig.modules[module_index].global_transform*Vector3(0,float(plan.get("floor_m",.32))+1.65,0)
+		mode.view.cam.position=rig.modules[module_index].global_transform*Vector3(0,rig.floor_height+PassengerController.EYE,0)
 		mode.view.cam.global_basis=rig.modules[module_index].global_basis*Basis(Vector3.UP,PI)
 		TramInterior.show(rig,true)
 		for i in 8:await process_frame
 		await RenderingServer.frame_post_draw
 		DirAccess.make_dir_recursive_absolute("res://.cache/next")
 		root.get_texture().get_image().save_png("res://.cache/next/passenger-interior.png")
-		mode.walker.ride_distance=rig.module_starts[module_index]+float(door.z_m)
+		mode.walker.ride_distance=rig.module_starts[module_index]+rig.module_lengths[module_index]*.5+door_z
 		mode._process(.001);rig.set_doors(true,"both");rig.snap();mode.interact();mode._process(.001)
 		check(mode.walker.train_id=="","rendered exterior capture is actually on foot")
 		var at_station := mode.view.pos3(t.edge_id,t.offset)

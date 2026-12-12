@@ -592,6 +592,7 @@ func _start_explore(passenger: bool = false) -> void:
 		if src != "" and FileAccess.file_exists("res://data/free/%s.json" % src): path = "res://data/free/%s.json" % src; break
 	if path == "": path = first
 	if path == "": return
+	if is_instance_valid(_city_loading_layer): _city_loading_layer.hide()
 	if is_instance_valid(home_bg): home_bg.queue_free()
 	home_bg = null
 	get_tree().quit_on_go_back = false
@@ -600,7 +601,8 @@ func _start_explore(passenger: bool = false) -> void:
 	VisualEffects.prepare_content(quality)
 	explore = PassengerMode.new() if passenger else ExploreMode.new(); add_child(explore)
 	explore.exited.connect(func(): explore = null; _build_menu())
-	if not explore.start(menu_city, path, _start_hour() if int(save.settings.get("time_mode", 0)) != 0 else 15.0, float(save.settings.view_distance), bool(save.settings.get("ai_trams", true))):
+	var with_trams := (passenger and GameEdition.restricted()) or bool(save.settings.get("ai_trams", true))
+	if not explore.start(menu_city, path, _start_hour() if int(save.settings.get("time_mode", 0)) != 0 else 15.0, float(save.settings.view_distance), with_trams):
 		explore.queue_free(); explore = null; _build_menu()
 	else:explore.weather.configure(str(save.settings.get("weather","clear")))
 	if explore is PassengerMode:

@@ -58,7 +58,8 @@ jobs:
           cp tests/fixtures/schema_test.json "$stage/tests/fixtures/"
           suites=(test_angers_dispatch_2027 test_angers_2027_services test_angers_raymond_perron test_angers_2027_audio
                  test_farcy_2027_stock test_desktop_controls test_desktop_qualification test_angers_baked_map
-                 test_track_hd test_angers_parallel_beds test_angers_quays_2027 test_quality_profiles)
+                 test_track_hd test_angers_parallel_beds test_angers_quays_2027 test_quality_profiles
+                 test_passenger_mode test_passenger_touch test_angers_passenger_dispatch test_angers_voyager)
           for suite in "${suites[@]}"; do
             log="$reports/$suite.log"
             timeout 240 "$RUNNER_TEMP/Godot_v4.6.3-stable_linux.x86_64" --headless --audio-driver Dummy --path "$stage" --script "$GITHUB_WORKSPACE/tests/$suite.gd" 2>&1 | tee "$log"
@@ -212,6 +213,8 @@ jobs:
           Sur Snapdragon, le profil **Fluidité** est sélectionné automatiquement. Il utilise Direct3D 12, réduit la résolution interne et les ombres, et conserve l’interface à la résolution de la fenêtre. Les secteurs de voie se chargent en arrière-plan sur les deux architectures.
 
           L’accueil et la transition de départ affichent une photographie aérienne IGN d’Angers. Le quartier de départ se charge pendant la transition, que vous pouvez passer.
+
+          En mode **Voyager**, choisissez un quai via **Stations**. Le jeu indique le prochain service, sa destination et son arrivée estimée. **Repérer** oriente le regard vers la rame. Les quais des Gares, le pont de Létanduère, les accès Marengo et le bâtiment voyageurs de Saint-Laud ont été repris. Le réseau utilise aussi les nouvelles finitions de voirie, de quais et de façades.
 
           En fin d’installation, cochez **Lancer TramSim Angers 2027**, puis cliquez sur **Terminer**. Pour les lancements suivants, choisissez **TramSim Angers 2027 (X64)** ou **TramSim Angers 2027 (ARM64)** dans le menu Démarrer. Les cartes, les rames, les textures et les sons sont inclus. Le jeu fonctionne hors ligne.
 

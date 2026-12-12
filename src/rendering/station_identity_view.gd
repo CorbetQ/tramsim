@@ -4,6 +4,7 @@ extends Node3D
 ## The platform/track graph is preserved. Model details are culled independently on mobile.
 const HarasFrontage := preload("res://src/rendering/haras_frontage.gd")
 
+const AngersGares := preload("res://src/rendering/angers_gares.gd")
 const FarcyGardens := preload("res://src/rendering/angers_farcy_gardens.gd")
 const AngersPlanting := preload("res://src/rendering/angers_planting.gd")
 const AngersQuays2027 := preload("res://src/rendering/angers_quays_2027.gd")
@@ -299,16 +300,25 @@ func build_sites() -> void:
 				var h := float(landmark.height_m)
 				var rise := float({"church":10.5,"townhouse":2.6,"theatre":3.2,"iceparc":2.4,"congress":2.4}.get(str(landmark.kind),.4))
 				var c: Vector2 = _frame(polygon).c
-				view.city.add_building_obstacle(polygon,view.ground_at(_v(c,0)),h+rise)
+				if GameEdition.id() == "angers" and landmark.id == "marengo-aerial":
+					view.city.add_building_obstacle(polygon,_floor(polygon[2],profile)+3.10,1.08)
+				else:
+					view.city.add_building_obstacle(polygon,view.ground_at(_v(c,0)),h+rise)
 		return
 	for profile in _profiles:
 		if LandmarkModels.replaces_station(view, str(profile.name)): stats.stations += 1; continue   # modèle dédié
 		var owner := _owner(profile)
-		for canopy in profile.canopies: _canopy(owner, profile, canopy)
+		var les_gares: bool = GameEdition.id() == "angers" and profile.id == "les-gares"
+		if les_gares:
+			AngersGares.new().build(self,owner,profile)
+			stats.canopies += profile.canopies.size()
+		else:
+			for canopy in profile.canopies: _canopy(owner, profile, canopy)
 		for surface in profile.get("surfaces", []): _surface(owner, surface)
 		var farcy_gardens: bool = GameEdition.id() == "angers" and profile.id == "farcy"
 		if farcy_gardens: FarcyGardens.build(self, owner, profile)
 		for item in profile.get("furniture", []):
+			if les_gares and item.type == "rail_fence": continue
 			if farcy_gardens and item.type == "planter": continue
 			if item.type == "rail_fence" and not profile.platform_ways.is_empty() and FochQuays.boarding_direction(_platforms.get(profile.id, []), int(profile.platform_ways[0])) != Vector2.ZERO:
 				continue # The two surveyed platform back edges now own this guardrail.
@@ -555,6 +565,10 @@ func _landmark(owner: Node3D, model: Dictionary) -> void:
 	var is_haras_front: bool = GameEdition.id() == "angers" and model.get("source_building_key", "") == HarasFrontage.SOURCE_KEY and poly.size() == 4
 	var is_maison_bleue: bool = GameEdition.id() == "angers" and model.get("source_building_key", "") == "0,-8:467"
 	if view.city: view.city.replace_hangar(poly, str(model.kind) == "church" or is_haras_front or is_maison_bleue)
+	if GameEdition.id() == "angers" and model.id == "marengo-aerial":
+		if view.city: view.city.add_building_obstacle(poly,_floor(poly[2],by_name[key("Les Gares")])+3.10,1.08)
+		stats.landmarks += 1
+		return
 	var f := _frame(poly); var c: Vector2 = f.c
 	var base := view.ground_at(_v(c, 0)); var h := float(model.height_m)
 	var roof_rise := float({"church": 10.5, "townhouse": 2.6, "theatre": 3.2, "iceparc": 2.4, "congress": 2.4}.get(str(model.kind), .4))

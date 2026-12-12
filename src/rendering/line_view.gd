@@ -461,16 +461,18 @@ func _track(parent: Node3D, id: String) -> void:
 	var tufts = [] if geometric and not DayNight.low_quality else null   # gazon détaillé (P4) : PC seulement
 	var is_angers := city != null and str(net.meta.get("source_id","")) == "angers" and GameEdition.id() == "angers"
 	var pavement := Callable()
+	var shoulder_finish := Callable()
 	if is_angers:
 		if _angers_bed_neighbours == null:
 			_angers_bed_neighbours = TrackView.BedNeighbours.new()
 			for neighbour_id: String in net.graph.edges:
 				_angers_bed_neighbours.add_axis(neighbour_id, _track_points(neighbour_id), _track_offset(neighbour_id))
+		shoulder_finish = CityScene.AngersStreetSurfaces.gares_shoulder.bind(city)
 		pavement = func(p: Vector3) -> bool:
 			if no_skirt.call(p): return false
 			var xz := Vector2((p.x - city.position.x) / city.scale.x, p.z - city.position.z)
 			return CityScene.AngersStreetSurfaces.paved_at(xz)
-	TrackView.build(g, pts, o, nature, fallback, paved, float(info.get("gauge_mm", 1435)) / 1000.0, no_skirt if not works.is_empty() else Callable(), ground_at if city != null and city.has_terrain else Callable(), near, tufts, pavement, _angers_bed_neighbours, id)
+	TrackView.build(g, pts, o, nature, fallback, paved, float(info.get("gauge_mm", 1435)) / 1000.0, no_skirt if not works.is_empty() else Callable(), ground_at if city != null and city.has_terrain else Callable(), near, tufts, pavement, _angers_bed_neighbours, id, shoulder_finish)
 	if tufts != null and not tufts.is_empty():
 		if pavement.is_valid():
 			tufts = tufts.filter(func(t: Transform3D) -> bool: return not pavement.call(t.origin))
@@ -501,6 +503,8 @@ func _track_grass(parent: Node3D, tufts: Array) -> void:
 		mmi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
 		parent.add_child(mmi)
 
+const AngersGaresBridge := preload("res://src/rendering/angers_gares.gd")
+
 ## Ouvrages d'une voie (intervalles calculés par tools/import/terrain.py) : pont (dalle, garde-corps, piles),
 ## tunnel (tube, portails), trémie (murs de soutènement).
 func _structures(g: _Geo, id: String) -> void:
@@ -511,6 +515,7 @@ func _structures(g: _Geo, id: String) -> void:
 	var inner := -2.6 if info.get("physical", false) else -lateral(id, 0.0) - 0.05   # axe commun (moitié de l'ouvrage côté voie opposée)
 	for sp in info.get("bridge", []):
 		var a := clampf(float(sp[0]), 0.0, L); var b := clampf(float(sp[1]), 0.0, L)
+		if AngersGaresBridge.contains_span(self,_frame(id,(a+b)*.5).origin): continue
 		var n := maxi(1, ceili((b - a) / 5.0))
 		for i in n:
 			var f0 := _frame(id, a + (b - a) * i / n); var f1 := _frame(id, a + (b - a) * (i + 1) / n)
